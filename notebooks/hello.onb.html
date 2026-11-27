@@ -44,10 +44,10 @@
 
     Cells with a `width` share a row. Drag the border between them, or use the merge button on the left of a cell. The two below are 50 % each.
   </script>
-  <script id="7" type="module" width="32">
+  <script id="7" type="module" width="55">
     const kind = view(Inputs.select(["dot", "line", "bar"], {label: "Mark", value: "dot"}));
   </script>
-  <script id="8" type="module" width="68">
+  <script id="8" type="module" width="45">
     const pts = d3.range(24).map((i) => ({x: i, y: 10 + 6 * Math.sin(i / 3) + (i % 5)}));
     const mark = {dot: Plot.dot, line: Plot.line, bar: Plot.barY}[kind];
     display(Plot.plot({width: 380, height: 180, marks: [mark(pts, {x: "x", y: "y"})]}));

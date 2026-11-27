@@ -16,6 +16,8 @@ LOP is **not affiliated with Observable, Inc.** and is not a replacement for the
 It is compatible with the Observable ecosystem. Notebooks are stored in the standard Notebook Kit HTML format used by Observable Notebook Kit and Observable Desktop. They can be version-controlled, diffed, copied, renamed, shared and edited with ordinary tools. There is no account system, database or proprietary storage layer sitting between you and your work.
 
 
+![A notebook in LOP: an input, two charts side by side and a Data table](docs/screenshots/overview.png)
+
 ### Designed for exploration
 
 Several parts of the UI deliberately differ from Observable where those changes make exploratory work faster or reduce friction. The interface prioritizes rapid iteration, experimentation and visual feedback. Examples include:
@@ -122,6 +124,8 @@ Open <http://127.0.0.1:3000> in your browser.
 | **View** (sliders icon) | A small panel with the settings of the page, remembered in this browser: **Theme** (Light, the default; Dark; Auto, which follows the system; in VS Code the page always follows the VS Code theme), **Cell Marker** (**Always**: the grey line at the left of every closed cell; **On hover**: no line until the pointer is over the cell; a blue line for open code stays in both), and **Toolbar** (**Auto**: labels while they fit, icons when the window is narrow; **Icons + text**; **Icons**). Esc or a click outside closes it. |
 | **Outline** | Slides a panel in from the right edge that lists **every cell** of the notebook in order. The panel lies *over* the notebook, so the cells underneath keep their width. Headings (Markdown `#` headings and HTML `<h1>`–`<h6>`) are shown as text, indented by level. Every other cell is shown under the heading it belongs to, with a badge naming its kind, and a one-line preview (a leading `//` comment if there is one, otherwise the first line). Every entry starts with the number of its cell. Badges: `MD`, `HTML`, `TeX`, `DOT`, `OJS` (classic Observable JavaScript cells), `JS` (plain code), `Chart` (uses Plot, D3, SVG, canvas, Mermaid), `Table` (`DataTable`), `Input` (`view(...)` and `Inputs.…`), `Data` (`FileAttachment`, `fetch`, `d3.csv`, …) and `Import`. Click an entry to scroll to it; the entry you are reading is marked, and the list updates while you type. Close it with **✕** or by clicking **Outline** again. |
 
+![The Outline panel lists every cell of the notebook](docs/screenshots/outline.png)
+
 At the very end of a notebook, below a thin line, are the **Deleted cells** button and, at the right end of that line, a small rabbit with "LOP - Local Observable Plot" (decoration only, not part of the notebook file):
 
 - **Deleted cells:** Unfolds a list, right below the button, with every cell you deleted from this notebook, newest first: when it was deleted, which position it had, and its code. **Restore** puts the cell back at its old position (or at the end if the notebook got shorter) and runs it; the small **✕** removes it from the list for good, and **Delete all** (top right of the list, two clicks like deleting a cell: the first arms it) empties the whole list. Entries older than **30 days** are removed for real: a few seconds after a notebook is shown (never while it opens) the page asks the server to check, and the server does so at most once every 6 hours. The list is kept in a file (`notebooks/.trash/<notebook>.json`, the last 200 cells), so it survives a reload and later sessions; renaming the notebook moves it along. The button, the ✕ in the list's title or Esc closes it again. In the VS Code version the list is kept in the workspace's `.vscode/lop/trash/` and entries older than 30 days are removed for real.
@@ -131,6 +135,8 @@ At the very end of a notebook, below a thin line, are the **Deleted cells** butt
 ### Cells and their gutter
 
 Move the mouse into the left margin of a cell and two columns of small buttons appear, the first one 15 px from the window's edge. The column next to the cell has the everyday buttons; the **⋯** button opens a second column to its left with the rest.
+
+![The two columns of cell buttons, with the second column opened by the ⋯ button](docs/screenshots/cell-gutter.png)
 
 | Button | Where | Action |
 |---|---|---|
@@ -241,6 +247,8 @@ A JavaScript cell is the body of an ES module. The rules that matter in day-to-d
 The **+** button on the bar between two cells opens the Add cell menu. It is modelled on the menu of the same name in Observable: a compact panel with a filter field at the top and a list of cell types below, grouped into labelled sections. Each entry has an icon, a name and a one-line description.
 
 ### Using the menu
+
+![The Add cell menu with its filter field and sections](docs/screenshots/add-cell-menu.png)
 
 - **Open it** with the **+** button of the bar where the new cell should go. A second click on the same **+** closes it again. The menu opens below the button, or above it when there is more room there.
 - **Add an example chart type** with the blue text button **Add Example Chart Type** in the bar (next to **+ Code**). It opens the same menu, headed "Add Example Chart Type", with only the entries that show something: the *Plot* section, *Maps*, *Trees and networks*, *Graphics* (D3, SVG and canvas starters) and *Sample data*, 40 in all. Filtering, keyboard use and what happens on a choice are identical. While it is open the button is highlighted.
@@ -422,6 +430,8 @@ display(DataTable(
 ```
 
 ### What you see
+
+![The Data table with profile charts, a filter and the toolbar](docs/screenshots/data-table.png)
 
 The table is laid out like the original, from top to bottom:
 
