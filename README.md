@@ -11,9 +11,10 @@ LOP is a local notebook environment that combines the modern Observable Notebook
 
 LOP is meant for teaching and research and provides a low-threshold entry point for Visual Data Analytics. It edits Observable Notebook Kit files (`.onb.html` or `.onb`) and runs on your own machine, so notebooks and data stay local. It is made for beginners as well as experts: beginners get a more **visually and interactively guided** approach to data exploration, while experts can still focus on code-based work with all the regular library features available from Observable.
 
+LOP is **not affiliated with Observable, Inc.** and is not a replacement for the official online editor. It provides some new features that are not included in the official Observable libraries, such as **full-width cells**, **side-by-side cells** and a **deleted cells bin**, as well as replacements for the abandoned **Data Table** and **Example Chart Menu/Library**. If the official libraries add similar features later, LOP will try to adopt those instead.
+
 It is compatible with the Observable ecosystem. Notebooks are stored in the standard Notebook Kit HTML format used by Observable Notebook Kit and Observable Desktop. They can be version-controlled, diffed, copied, renamed, shared and edited with ordinary tools. There is no account system, database or proprietary storage layer sitting between you and your work.
 
-LOP is **not affiliated with Observable, Inc.** and is not a replacement for the official online editor. It provides some new features that are not included in the official Observable libraries, such as **full-width cells**, **side-by-side cells** and a **deleted cells bin**, as well as replacements for the abandoned **Data Table** and **Example Chart Menu/Library**. If the official libraries add similar features later, LOP will try to adopt those instead.
 
 ### Designed for exploration
 

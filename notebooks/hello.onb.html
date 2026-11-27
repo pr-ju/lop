@@ -33,10 +33,10 @@
 
     Move the slider. The chart below uses `n` and redraws by itself, no "run all" needed.
   </script>
-  <script id="4" type="module" pinned>
+  <script id="4" type="module">
     const n = view(Inputs.range([2, 30], {label: "Bars", step: 1, value: 10}));
   </script>
-  <script id="5" type="module" pinned>
+  <script id="5" type="module">
     Plot.barY(d3.range(n).map((i) => ({i, v: 3 + 2 * Math.sin(i / 2)})), {x: "i", y: "v", fill: "steelblue"}).plot({width, height: 220})
   </script>
   <script id="6" type="text/markdown">
@@ -44,10 +44,10 @@
 
     Cells with a `width` share a row. Drag the border between them, or use the merge button on the left of a cell. The two below are 50 % each.
   </script>
-  <script id="7" type="module" pinned width="45">
+  <script id="7" type="module" width="32">
     const kind = view(Inputs.select(["dot", "line", "bar"], {label: "Mark", value: "dot"}));
   </script>
-  <script id="8" type="module" pinned width="55">
+  <script id="8" type="module" width="68">
     const pts = d3.range(24).map((i) => ({x: i, y: 10 + 6 * Math.sin(i / 3) + (i % 5)}));
     const mark = {dot: Plot.dot, line: Plot.line, bar: Plot.barY}[kind];
     display(Plot.plot({width: 380, height: 180, marks: [mark(pts, {x: "x", y: "y"})]}));
@@ -57,7 +57,7 @@
 
     Put a CSV file into the `files` folder and read it with `FileAttachment("name.csv").csv({typed: true})`. Here is a small table made in code instead, shown with `Inputs.table`. The *Add Data Table* button makes an editable table of a data file instead.
   </script>
-  <script id="10" type="module" pinned>
+  <script id="10" type="module">
     const fruit = [
       {name: "Apple", sweet: 7, price: 0.5},
       {name: "Lemon", sweet: 1, price: 0.4},
@@ -67,7 +67,7 @@
     ];
     display(Inputs.table(fruit));
   </script>
-  <script id="11" type="module" pinned>
+  <script id="11" type="module">
     Plot.plot({width, height: 200, marginLeft: 60, marks: [Plot.barX(fruit, {x: "sweet", y: "name", sort: {y: "x", reverse: true}, fill: "price"}), Plot.ruleX([0])], color: {legend: true, label: "price"}})
   </script>
   <script id="12" type="text/markdown">
@@ -75,14 +75,14 @@
 
     A `Mutable` value can be changed from an event handler. Every cell that reads it updates.
   </script>
-  <script id="13" type="module" pinned>
+  <script id="13" type="module">
     const clicks = Mutable(0);
     const bump = () => { clicks.value++; };
   </script>
-  <script id="14" type="module" pinned>
+  <script id="14" type="module">
     display(htl.html`<button onclick=${bump}>Clicked ${clicks} times</button>`);
   </script>
-  <script id="15" type="module" pinned>
+  <script id="15" type="module">
     mermaid`graph LR
       Data --> Plot
       Plot --> Chart
