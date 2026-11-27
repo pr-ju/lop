@@ -1,0 +1,30 @@
+<!doctype html>
+<notebook theme="air">
+  <title>Penguin explorer</title>
+  <script id="1" type="text/markdown">
+    # Penguin explorer
+    
+    A small tour: an input, two charts side by side, and a Data table.
+  </script>
+  <script id="2" type="module">
+    const bins = view(Inputs.range([5, 40], {label: "Bins", value: 18, step: 1}));
+  </script>
+  <script id="3" type="module" width="50">
+    const penguins = await FileAttachment("penguins.csv").csv({typed: true});
+    display(Plot.plot({
+      marginLeft: 50, height: 280, width: 520,
+      color: {legend: true},
+      marks: [Plot.dot(penguins, {x: "flipper_length_mm", y: "body_mass_g", fill: "species"})]
+    }));
+  </script>
+  <script id="4" type="module" width="50">
+    display(Plot.plot({
+      height: 280, width: 520,
+      y: {grid: true},
+      marks: [Plot.rectY(penguins, Plot.binX({y: "count"}, {x: "body_mass_g", fill: "species", thresholds: bins})), Plot.ruleY([0])]
+    }));
+  </script>
+  <script id="5" type="module">
+    display(DataTable(penguins, {name: "pens", height: 330, filters: [{col: "sex", op: "is", value: "FEMALE"}], sort: [{col: "body_mass_g", dir: "desc"}]}));
+  </script>
+</notebook>

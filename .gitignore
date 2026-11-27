@@ -3,9 +3,11 @@ node_modules/
 *.bak
 
 # your data and notebooks stay local; the server creates both folders on first start
-files/
+files/*
+!files/penguins.csv
 notebooks/*
 !notebooks/hello.onb.html
+!notebooks/penguin-explorer.onb.html
 
 # VS Code extension: build output, test tooling, packages
 vscode/node_modules/
