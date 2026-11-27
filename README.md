@@ -16,7 +16,7 @@ LOP is **not affiliated with Observable, Inc.** and is not a replacement for the
 It is compatible with the Observable ecosystem. Notebooks are stored in the standard Notebook Kit HTML format used by Observable Notebook Kit and Observable Desktop. They can be version-controlled, diffed, copied, renamed, shared and edited with ordinary tools. There is no account system, database or proprietary storage layer sitting between you and your work.
 
 
-![A notebook in LOP: an input, two charts side by side and a Data table](docs/screenshots/overview.png)
+<img src="docs/screenshots/overview.png" alt="A notebook in LOP: an input, two charts side by side and a Data table" width="720">
 
 ### Designed for exploration
 
@@ -112,8 +112,8 @@ Open <http://127.0.0.1:3000> in your browser.
 | Control | What it does |
 |---|---|
 | **Notebooks** (book icon) | Opens a list of the notebooks in the notebooks folder. Click one to open it, or choose **+ New notebook**. Hover a row and click its **✕** to delete that notebook: the first click turns the button into a red **Delete?** (it disarms after three seconds or when the pointer leaves the row), the second click removes the file. The deletion is permanent. If you delete the notebook you are in, the editor switches to another one, or creates an empty `Untitled` notebook if none is left. |
-| **Add Example Chart** | Opens the chart and example chooser (the same menu as the **Add Example Chart Type** button in the bars between cells) and inserts the chosen cell after the cell you last clicked or typed in, or at the end of the notebook if you have not touched a cell yet. |
-| **Add Data File** | Choose one or more files (CSV, TSV, JSON, Excel, XML, images, …). They are copied into the `files/` folder (an existing file is never overwritten: `x.csv` becomes `x-2.csv`). CSV, TSV and JSON files appear as a **Data table** cell; Excel (`.xlsx`), XML and image files as a code cell that reads them; other files only get a message with the `FileAttachment("name")` line to use. The cell goes after the cell you last clicked in, or at the end. The **Add Data File** button in the bars between cells does the same at that place. |
+| **Add Example Chart** | Opens the chart and example chooser (the same menu as the **+ Example Chart** button in the bars between cells) and inserts the chosen cell after the cell you last clicked or typed in, or at the end of the notebook if you have not touched a cell yet. |
+| **Add Data File** | Choose one or more files (CSV, TSV, JSON, Excel, XML, images, …). They are copied into the `files/` folder (an existing file is never overwritten: `x.csv` becomes `x-2.csv`). CSV, TSV and JSON files appear as a **Data table** cell; Excel (`.xlsx`), XML and image files as a code cell that reads them; other files only get a message with the `FileAttachment("name")` line to use. The cell goes after the cell you last clicked in, or at the end. The **+ Data File** button in the bars between cells does the same at that place. |
 | **Fork** (copy icon) | Makes a copy of the notebook and opens it, with the cursor in the title field so you can rename it right away. The copy's title is the old title plus ` Fork` (`Pre Post Lecture Fork`; `Fork 2`, `Fork 3`, … if that already exists). Its file name follows the title rules above and is a `.onb` notebook: `Pre_Post_Lecture_Fork.onb.html`. The copy is a plain file copy, so nothing else is shared with the original. |
 | **Search** | Searches the *source code* of every cell (case-insensitive). See below. |
 | **Title field** (centred) | The title of the notebook. It is stored as typed in the file's `<title>` and shown in the browser tab; spaces and most characters are fine. These are not accepted: `/ \ : * ? " < > | # %` and the dot `.` (the `.html` extension is added to the file name automatically). A refused character never enters the title; it flashes in red in the field, where it was typed, and a small bubble below names it (for example “/” is not allowed in a title). The same applies to pasted text. When you finish editing (leave the field or press Enter), the notebook's **file is renamed** to match. The file name is made from the title: spaces and any character other than letters, digits, `_` and `-` become `_` (repeated `_` collapse, and `_` and `-` at the start and end are dropped), so `Penguin study (v2)` becomes `Penguin_study_v2.html`. A notebook whose file name ends in `.onb` (every fork does) keeps that ending: `Penguin_study_v2.onb.html`. The name is at most 100 characters. If a notebook with that name already exists, the file keeps its name and a message says so. |
@@ -124,19 +124,31 @@ Open <http://127.0.0.1:3000> in your browser.
 | **View** (sliders icon) | A small panel with the settings of the page, remembered in this browser: **Theme** (Light, the default; Dark; Auto, which follows the system; in VS Code the page always follows the VS Code theme), **Cell Marker** (**Always**: the grey line at the left of every closed cell; **On hover**: no line until the pointer is over the cell; a blue line for open code stays in both), and **Toolbar** (**Auto**: labels while they fit, icons when the window is narrow; **Icons + text**; **Icons**). Esc or a click outside closes it. |
 | **Outline** | Slides a panel in from the right edge that lists **every cell** of the notebook in order. The panel lies *over* the notebook, so the cells underneath keep their width. Headings (Markdown `#` headings and HTML `<h1>`–`<h6>`) are shown as text, indented by level. Every other cell is shown under the heading it belongs to, with a badge naming its kind, and a one-line preview (a leading `//` comment if there is one, otherwise the first line). Every entry starts with the number of its cell. Badges: `MD`, `HTML`, `TeX`, `DOT`, `OJS` (classic Observable JavaScript cells), `JS` (plain code), `Chart` (uses Plot, D3, SVG, canvas, Mermaid), `Table` (`DataTable`), `Input` (`view(...)` and `Inputs.…`), `Data` (`FileAttachment`, `fetch`, `d3.csv`, …) and `Import`. Click an entry to scroll to it; the entry you are reading is marked, and the list updates while you type. Close it with **✕** or by clicking **Outline** again. |
 
-![The Outline panel lists every cell of the notebook](docs/screenshots/outline.png)
-
 At the very end of a notebook, below a thin line, are the **Deleted cells** button and, at the right end of that line, a small rabbit with "LOP - Local Observable Plot" (decoration only, not part of the notebook file):
 
 - **Deleted cells:** Unfolds a list, right below the button, with every cell you deleted from this notebook, newest first: when it was deleted, which position it had, and its code. **Restore** puts the cell back at its old position (or at the end if the notebook got shorter) and runs it; the small **✕** removes it from the list for good, and **Delete all** (top right of the list, two clicks like deleting a cell: the first arms it) empties the whole list. Entries older than **30 days** are removed for real: a few seconds after a notebook is shown (never while it opens) the page asks the server to check, and the server does so at most once every 6 hours. The list is kept in a file (`notebooks/.trash/<notebook>.json`, the last 200 cells), so it survives a reload and later sessions; renaming the notebook moves it along. The button, the ✕ in the list's title or Esc closes it again. In the VS Code version the list is kept in the workspace's `.vscode/lop/trash/` and entries older than 30 days are removed for real.
 
+<img src="docs/screenshots/deleted-cells.png" alt="The list of deleted cells with Restore buttons" width="640">
+
 **Search.** When you type into the search field, every cell whose code contains the text gets an **orange left border** while its code is closed, and the number of matching cells is shown beside the field. Open a matching cell (its border turns blue as usual) and the matched words are highlighted in orange inside the code. Searching never opens or closes a cell for you and never changes what is saved. Press **Esc** in the field, or empty it, to clear everything.
+
+<img src="docs/screenshots/search.png" alt="Searching for “bins”: matching cells get an orange border, the matches in an open cell are highlighted" width="720">
+
+#### Header controls in action
+
+**Outline.** The panel slides in from the right and lists every cell with its kind and a one-line preview. Click an entry to jump to that cell:
+
+<img src="docs/screenshots/outline.png" alt="The Outline panel lists every cell of the notebook" width="560">
+
+**View.** The sliders button opens the settings of the page: Theme, Cell Marker and Toolbar.
+
+<img src="docs/screenshots/view-panel.png" alt="The View panel: theme, cell marker and toolbar" width="320">
 
 ### Cells and their gutter
 
 Move the mouse into the left margin of a cell and two columns of small buttons appear, the first one 15 px from the window's edge. The column next to the cell has the everyday buttons; the **⋯** button opens a second column to its left with the rest.
 
-![The two columns of cell buttons, with the second column opened by the ⋯ button](docs/screenshots/cell-gutter.png)
+<img src="docs/screenshots/cell-gutter.png" alt="The two columns of cell buttons, with the second column opened by the ⋯ button" width="560">
 
 | Button | Where | Action |
 |---|---|---|
@@ -153,6 +165,8 @@ Move the mouse into the left margin of a cell and two columns of small buttons a
 
 **Cells side by side.** A cell can have a **width** (a percentage, the `width` attribute in the file: `<script id="2" type="module" width="50">`). A cell without a width, or with 100, has a row of its own, as always. Cells with a width are placed next to each other, left to right, until their widths add up to 100; a cell that does not fit starts the next row. A row of 100 is full.
 
+<img src="docs/screenshots/side-by-side.png" alt="Three cells side by side (34 / 33 / 33), with the buttons of the middle cell open in the gap" width="720">
+
 - **Merge:** the merge button in the left column moves the cell into the row above, and all cells of that row get the same width: two cells 50 / 50, three 34 / 33 / 33, then 25 each, up to six per row. If the cell was in the middle of its own row it jumps to the end of the row above; the cells it leaves share its width.
 - **Resize:** hover a cell's left border where it touches the cell before it: the pointer becomes ↔. Drag it to move the line between the two cells; their total stays the same (minimum 10% each). A click on that border without dragging still shows or hides the code.
 - **Space between cells:** every cell keeps a strip of 90 px at its left for its buttons, so in a row the buttons of the second cell appear in the gap between the two cells. Equal widths give equal content.
@@ -163,7 +177,7 @@ A cell's code is **open** or **closed**. A closed cell shows only its output. If
 
 ### Light and dark
 
-![The same notebook in the dark theme](docs/screenshots/overview-dark.png)
+<img src="docs/screenshots/overview-dark.png" alt="The same notebook in the dark theme" width="720">
 
 The page follows the **browser's setting** (`prefers-color-scheme`): with a dark system theme the whole editor is dark, and it switches live when the system does, without a reload. In **VS Code** it follows the VS Code theme instead: the page takes the editor's own background and text colours, so it matches any theme (dark, light, high contrast), and it changes when you switch themes.
 
@@ -250,10 +264,10 @@ The **+** button on the bar between two cells opens the Add cell menu. It is mod
 
 ### Using the menu
 
-![The Add cell menu with its filter field and sections](docs/screenshots/add-cell-menu.png)
+<img src="docs/screenshots/add-cell-menu.png" alt="The Add cell menu with its filter field and sections" width="360">
 
 - **Open it** with the **+** button of the bar where the new cell should go. A second click on the same **+** closes it again. The menu opens below the button, or above it when there is more room there.
-- **Add an example chart type** with the blue text button **Add Example Chart Type** in the bar (next to **+ Code**). It opens the same menu, headed "Add Example Chart Type", with only the entries that show something: the *Plot* section, *Maps*, *Trees and networks*, *Graphics* (D3, SVG and canvas starters) and *Sample data*, 40 in all. Filtering, keyboard use and what happens on a choice are identical. While it is open the button is highlighted.
+- **Add an example chart type** with the blue text button **+ Example Chart** in the bar (next to **+ Code**). It opens the same menu, headed "Add Example Chart Type", with only the entries that show something: the *Plot* section, *Maps*, *Trees and networks*, *Graphics* (D3, SVG and canvas starters) and *Sample data*, 40 in all. Filtering, keyboard use and what happens on a choice are identical. While it is open the button is highlighted.
 - **Filter it** by typing. Every word you type must appear somewhere in an entry's name, description, section title or id, so `bar` finds all the bar charts and `time line` finds the line charts that mention time. The first match is selected automatically.
 - **Choose an entry** with the mouse, or move the selection with **↑ / ↓** and press **Enter**.
 - **Close it** with **Esc**, by clicking outside, by scrolling the page, or by resizing the window.
@@ -433,7 +447,7 @@ display(DataTable(
 
 ### What you see
 
-![The Data table with profile charts, a filter and the toolbar](docs/screenshots/data-table.png)
+<img src="docs/screenshots/data-table.png" alt="The Data table with profile charts, a filter and the toolbar" width="720">
 
 The table is laid out like the original, from top to bottom:
 
@@ -478,6 +492,8 @@ The charts are interactive:
 - **Click the ∅ mark** to select the missing values.
 
 A selection narrows the table right away, but it is *pending*: it is not part of the filters yet. A small ✕ in the column header clears it. Press **Save** to turn all pending selections into real filters (`is in …` for categories, a pair of `>=` / `<` conditions for ranges, `is null` for missing values); the Filter tab opens so you can see them.
+
+<img src="docs/screenshots/data-table-selection.png" alt="Gentoo selected in the species chart: the table is narrowed, the hovered row is marked in every chart, and Save is ready" width="720">
 
 ### The toolbar
 
@@ -532,6 +548,8 @@ The **+** button (in the toolbar of a `DataTable(…)` cell) adds a new column c
 - **?** opens a searchable list of ready-made examples. It starts with the basics (reference another cell's value, reference a column, row number, currency to number, extract text before or after a character …), followed by the groups *String operations* (uppercase, trim, slice, contains …), *Numbers* (sum, ratio, percent, round …), *Dates* (year, month, weekday, days between …) and *Conditions* (if/else, three groups, default for missing values …). Click one to paste it, with `COLUMN` pre-selected so you can type the real column name over it.
 - **Done** adds the column. It is stored in your code in the `derive` option as an expression string.
 - Expression columns have a `{}` button in their header that reopens the editor. There you can change the expression or rename and **Delete** the column.
+
+<img src="docs/screenshots/derived-column.png" alt="The derived-column editor with the examples list" width="720">
 
 The same columns can be written by hand. `derive` accepts both forms:
 
@@ -708,6 +726,10 @@ The page talks to the server through a small JSON API. You do not need it for no
 ## 10. Using it in VS Code
 
 The editor also exists as a VS Code extension (folder `vscode/`). It opens files that end in **`.onb.html`** or **`.onb`** in the same notebook editor, inside an editor tab; every other `.html` file opens as usual. There is no server: the page and the extension talk by messages, and the extension answers them with the same code (`core.js`) that `server.js` uses.
+
+<img src="docs/screenshots/vscode_extension_light.png" alt="The LOP notebook editor inside VS Code, light theme" width="720">
+
+<img src="docs/screenshots/vscode_extension_dark.png" alt="The same notebook in VS Code with a dark theme" width="720">
 
 **Build and install**
 

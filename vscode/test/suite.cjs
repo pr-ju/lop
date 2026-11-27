@@ -172,7 +172,7 @@ exports.run = async () => {
   await until("Mermaid", () => inLibs("!!document.querySelector('#nb svg[id^=\"mermaid\"], #nb svg[id^=\"m\"] .node, #nb .node')"), 40000);
   await until("md", () => inLibs("document.querySelector('#nb strong')?.textContent === 'bold'"), 40000);
   // "Add Data Table" in the bar above the first cell: a Data table cell appears at the top and shows its rows
-  assert.deepStrictEqual(await inLibs("[...document.querySelector('#nb .add').querySelectorAll('button')].map((x) => x.textContent).slice(1, 4)"), ["Add Example Chart Type", "Add Data Table", "+ Code"], "the bar order");
+  assert.deepStrictEqual(await inLibs("[...document.querySelector('#nb .add').querySelectorAll('button')].map((x) => x.textContent).slice(1, 4)"), ["+ Example Chart", "+ Data Table", "+ Data File"], "the bar order");
   await inLibs("document.querySelector('#nb .add .dtx').click(); 1");
   await until("Add Data Table", () => inLibs("document.querySelectorAll('#nb .cell').length === 12 && document.querySelectorAll('#nb .cell')[0].querySelectorAll('.dt tbody tr').length > 10"), 40000);
   assert.strictEqual(await inLibs("document.querySelector('#nb .out.error')?.textContent ?? ''"), "", "the new table shows no error");

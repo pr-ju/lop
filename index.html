@@ -899,7 +899,7 @@ function pickDataFile(getIndex) {
 }
 
 function makeBar(getIndex) {
-  const b = el("div", "add", '<button class="more" title="Add cell…">+</button><button class="chartsx">Add Example Chart Type</button><button class="dtx" title="Insert a Data table: filter, sort and summarize tabular data">Add Data Table</button><button class="dfx" title="Choose a data file (CSV, TSV, JSON, …): it is copied into the files folder and shown as a Data table">Add Data File</button><button data-t="module">+ Code</button><button data-t="text/markdown">+ Markdown</button><button data-t="text/html">+ HTML</button>');
+  const b = el("div", "add", '<button class="more" title="Add cell…">+</button><button class="chartsx">+ Example Chart</button><button class="dtx" title="Insert a Data table: filter, sort and summarize tabular data">+ Data Table</button><button class="dfx" title="Choose a data file (CSV, TSV, JSON, …): it is copied into the files folder and shown as a Data table">+ Data File</button><button data-t="module">+ Code</button><button data-t="text/markdown">+ Markdown</button><button data-t="text/html">+ HTML</button>');
   b.querySelector(".more").onclick = (e) => openAddMenu(e.currentTarget, b, getIndex);
   b.querySelector(".chartsx").onclick = (e) => openAddMenu(e.currentTarget, b, getIndex, "chart");
   b.querySelector(".dtx").onclick = async () => { // the "Data table" entry of the Add cell menu, inserted right away

@@ -21,43 +21,96 @@
     <path d="M53 69l-12 -2M53 72l-12 3M75 69l12 -2M75 72l12 3" stroke="#ececec" stroke-width="1" stroke-linecap="round" opacity=".85"/>
     <g><ellipse cx="51" cy="116" rx="9.5" ry="6" fill="#b9b9b9"/><path d="M47 113v5M51 112.5v5.5M55 113v5" stroke="#8a8a8a" stroke-width="1.3" stroke-linecap="round"/></g><g transform="translate(128 0) scale(-1 1)"><ellipse cx="51" cy="116" rx="9.5" ry="6" fill="#b9b9b9"/><path d="M47 113v5M51 112.5v5.5M55 113v5" stroke="#8a8a8a" stroke-width="1.3" stroke-linecap="round"/></g></g></svg></g><text class="w" x="152" y="102">LOP</text><text class="t" x="156" y="135">Local Observable Plot</text></svg></div>
   </script>
-  <script id="2" type="text/markdown">
+  <script id="2" type="module">
+    // Data table — Filter, sort and summarize tabular data
+    display(DataTable(
+      // 1st argument: the data, an array of objects (here: sample rows; use your own variable
+      // or `await FileAttachment("data.csv").csv({typed: true})`).
+      Array.from({length: 200}, (_, i) => ({
+        id: i + 1,
+        group: ["A", "B", "C"][i % 3],
+        expected: 20 + (i * 7) % 50,
+        guessed: 20 + (i * 13) % 55
+      })),
+      // 2nd argument: options. Everything is optional; remove or add lines as you like.
+      // The Save button of the table writes filters, sort, columns, slice, types and widths into this object,
+      // the "+" button adds new columns to `derive`, and the name field writes `name`.
+      {
+        // ---- data -------------------------------------------------------------------------------
+        // name: "pens",                 // other cells can use the shown rows (with derived columns, filters,
+        //                               // sort, search...) as the variable `pens`
+        derive: {                        // extra columns: (row, index) => value, or an expression string
+          gediff: (d) => d.guessed - d.expected,
+          ratio: "row.guessed / row.expected"   // `row` (or `d`), `index`; other cells' names work too
+        },
+
+        // ---- starting state (also what Save writes) -------------------------------------------
+        // filters: [{col: "group", op: "is", value: "A"}],   // ops: string "is", "is not", "contains", "does not contain",
+        //                                                    //   "is in", "is not in", "is null", "is not null"
+        //                                                    // number: "=", "≠", "<", ">", "<=", ">=", "is in", ...
+        //                                                    // date: "is before", "is after", "is on or before", "is on or after"
+        //                                                    // boolean: "=", "≠", "is null", "is not null"
+        // sort: [{col: "expected", dir: "desc"}],            // dir: "asc" | "desc"; several entries = tie-breakers
+        // columns: ["id", "group", "gediff"],                // show only these columns (in the data order)
+        // slice: [0, 100],                                   // show rows from (included) to (excluded); null = to the end
+        // types: {id: "string", group: "string"},            // override the detected type: "string", "number", "integer",
+        //                                                    //   "date", "boolean", "object"
+        // widths: {group: 200},                              // column widths in px (columns you resized)
+
+        // ---- appearance (all sizes in px) -------------------------------------------------------
+        height: 400,                     // maximum height of the table body, it scrolls beyond that (default 620)
+        // profileHeight: 30,            // height of the summary charts in the column headers
+        // rowHeight: 20,                // height of a table row
+        // lineHeight: 1.2,              // line-height factor of the cell text (default: the row height)
+        // columnWidth: 150,             // default width of a column
+        // minColumnWidth: 70,           // narrowest / widest a column may be (also when dragging)
+        // maxColumnWidth: 400,
+        // indexColumnWidth: 44,         // width of the row-number column
+        // rootFontSize: 13,             // font size of the cells and headers
+        // columnLabelFontSize: 13,      // font size of the column names
+        // color: "#333",                // text colour of the cells
+        // fontFamily: "Inter, sans-serif",
+        // toolbar: false,               // hide the Filter / Columns / Sort / Slice bar
+      }
+    ));
+  </script>
+  <script id="3" type="text/markdown">
     # Hello LOP
 
     A notebook is a list of **cells**. Text cells are Markdown, code cells are JavaScript. Edit any cell and press **Shift-Enter** to run it. Everything here is saved in this one file.
 
     This page is a short tour. Change something and watch what follows.
   </script>
-  <script id="3" type="text/markdown">
+  <script id="4" type="text/markdown">
     ## 1. Cells react to each other
 
     Move the slider. The chart below uses `n` and redraws by itself, no "run all" needed.
   </script>
-  <script id="4" type="module">
+  <script id="5" type="module">
     const n = view(Inputs.range([2, 30], {label: "Bars", step: 1, value: 10}));
   </script>
-  <script id="5" type="module">
+  <script id="6" type="module">
     Plot.barY(d3.range(n).map((i) => ({i, v: 3 + 2 * Math.sin(i / 2)})), {x: "i", y: "v", fill: "steelblue"}).plot({width, height: 220})
   </script>
-  <script id="6" type="text/markdown">
+  <script id="7" type="text/markdown">
     ## 2. Cells side by side
 
     Cells with a `width` share a row. Drag the border between them, or use the merge button on the left of a cell. The two below are 50 % each.
   </script>
-  <script id="7" type="module" width="55">
+  <script id="8" type="module" width="55">
     const kind = view(Inputs.select(["dot", "line", "bar"], {label: "Mark", value: "dot"}));
   </script>
-  <script id="8" type="module" width="45">
+  <script id="9" type="module" width="45">
     const pts = d3.range(24).map((i) => ({x: i, y: 10 + 6 * Math.sin(i / 3) + (i % 5)}));
     const mark = {dot: Plot.dot, line: Plot.line, bar: Plot.barY}[kind];
     display(Plot.plot({width: 380, height: 180, marks: [mark(pts, {x: "x", y: "y"})]}));
   </script>
-  <script id="9" type="text/markdown">
+  <script id="10" type="text/markdown">
     ## 3. Your own data
 
     Put a CSV file into the `files` folder and read it with `FileAttachment("name.csv").csv({typed: true})`. Here is a small table made in code instead, shown with `Inputs.table`. The *Add Data Table* button makes an editable table of a data file instead.
   </script>
-  <script id="10" type="module">
+  <script id="11" type="module">
     const fruit = [
       {name: "Apple", sweet: 7, price: 0.5},
       {name: "Lemon", sweet: 1, price: 0.4},
@@ -67,28 +120,28 @@
     ];
     display(Inputs.table(fruit));
   </script>
-  <script id="11" type="module">
+  <script id="12" type="module">
     Plot.plot({width, height: 200, marginLeft: 60, marks: [Plot.barX(fruit, {x: "sweet", y: "name", sort: {y: "x", reverse: true}, fill: "price"}), Plot.ruleX([0])], color: {legend: true, label: "price"}})
   </script>
-  <script id="12" type="text/markdown">
+  <script id="13" type="text/markdown">
     ## 4. A little state
 
     A `Mutable` value can be changed from an event handler. Every cell that reads it updates.
   </script>
-  <script id="13" type="module">
+  <script id="14" type="module">
     const clicks = Mutable(0);
     const bump = () => { clicks.value++; };
   </script>
-  <script id="14" type="module">
+  <script id="15" type="module">
     display(htl.html`<button onclick=${bump}>Clicked ${clicks} times</button>`);
   </script>
-  <script id="15" type="module">
+  <script id="16" type="module">
     mermaid`graph LR
       Data --> Plot
       Plot --> Chart
       Inputs --> Plot`
   </script>
-  <script id="16" type="text/markdown">
+  <script id="17" type="text/markdown">
     ## Where to go next
 
     - **Add** a cell with the big **+** between cells. The menu also has example charts and a Data table.
