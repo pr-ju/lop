@@ -163,6 +163,8 @@ A cell's code is **open** or **closed**. A closed cell shows only its output. If
 
 ### Light and dark
 
+![The same notebook in the dark theme](docs/screenshots/overview-dark.png)
+
 The page follows the **browser's setting** (`prefers-color-scheme`): with a dark system theme the whole editor is dark, and it switches live when the system does, without a reload. In **VS Code** it follows the VS Code theme instead: the page takes the editor's own background and text colours, so it matches any theme (dark, light, high contrast), and it changes when you switch themes.
 
 - Charts drawn with Plot, the inspector's object output, Inputs, KaTeX and the Data table all follow the theme. Plot's default marks use the text colour (light on dark); give a mark an explicit `fill` to choose its own.
