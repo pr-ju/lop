@@ -4,22 +4,27 @@
     <img alt="LOP: Local Observable Plot" src="assets/logo-light.png" width="420">
   </picture>
 </p>
+
 # LOP: Local Observable Plot
 
 LOP is a local notebook environment that combines the modern Observable Notebook Kit format with many of the workflows that made earlier versions of Observable especially effective for learning, analysis, prototyping and data exploration.
 
+LOP is meant for teaching and research and provides a low-threshold entry point for Visual Data Analytics. It edits Observable Notebook Kit files (`.onb.html` or `.onb`) and runs on your own machine, so notebooks and data stay local. It is made for beginners as well as experts: beginners get a more **visually and interactively guided** approach to data exploration, while experts can still focus on code-based work with all the regular library features available from Observable.
+
 It is compatible with the Observable ecosystem. Notebooks are stored in the standard Notebook Kit HTML format used by Observable Notebook Kit and Observable Desktop. They can be version-controlled, diffed, copied, renamed, shared and edited with ordinary tools. There is no account system, database or proprietary storage layer sitting between you and your work.
+
+LOP is **not affiliated with Observable, Inc.** and is not a replacement for the official online editor. It provides some new features that are not included in the official Observable libraries, such as **full-width cells**, **side-by-side cells** and a **deleted cells bin**, as well as replacements for the abandoned **Data Table** and **Example Chart Menu/Library**. If the official libraries add similar features later, LOP will try to adopt those instead.
 
 ### Designed for exploration
 
-Several parts of the UI deliberately differ from Observable where those changes make exploratory work faster or reduce friction.The interface prioritizes rapid iteration, experimentation and visual feedback. Examples include:
+Several parts of the UI deliberately differ from Observable where those changes make exploratory work faster or reduce friction. The interface prioritizes rapid iteration, experimentation and visual feedback. Examples include:
 
-- Utilizing the entire width of a notebook
-- More flexibilty in notebooks with cells that can sit side by side in rows of adjustable width
-- Streamlined cell operations,
-- aGlobal code toggle,
-- Integrated data exploration tools,
-- A large built-in template catalogue.
+- Using the entire width of a notebook
+- Cells that can sit side by side in rows of adjustable width
+- Streamlined cell operations
+- A global code toggle
+- Integrated data exploration tools
+- A large built-in template catalogue
 
 ### Add Cell Menu
 
@@ -46,10 +51,17 @@ A large part of analytical work happens before the final visualization exists. L
 - column summaries,
 - derived columns,
 - data inspection,
-- reactive outputs,
-
+- reactive outputs.
 
 Unlike many visual table tools, DataTable has no hidden state. Changes can be written back into notebook code, allowing the notebook itself to remain the complete and readable representation of the analysis.
+
+### VS Code extension
+
+The project also provides code for a VS Code extension that lets you edit Notebook Kit files in VS Code (see [Using it in VS Code](#10-using-it-in-vs-code)). The extension is not yet published on the VS Code Marketplace, but it can be installed from source. Deliberately, it does not use the official VS Code notebook API, so that it can provide the new features described above.
+
+### Status and feedback
+
+LOP is open source and free for noncommercial use (see [License](#license)). It is a side project, mainly for InfoVis teaching, and still in an early stage of development. Feedback and bug reports are welcome as GitHub issues. If you are interested in contributing or discussing future features, please contact the author via GitHub. Please forgive slow replies to issues.
 
 
 
@@ -70,8 +82,6 @@ Unlike many visual table tools, DataTable has no hidden state. Changes can be wr
 
 ---
 
----
-
 ## 1. Quick start
 
 **Requirements**
@@ -88,7 +98,7 @@ npm start
 
 Open <http://127.0.0.1:3000> in your browser.
 
-**What happens on the first start.** The server creates a `notebooks/` folder and a `files/` folder next to `server.js`. If `notebooks/` contains no notebook yet, it also writes a small `hello.html`. This sample notebook has a Markdown heading, a slider (`view(Inputs.range(…))`) whose value is the number of bars in a Plot bar chart in the next cell, a LaTeX formula, and a button that increments a counter kept in a `Mutable` variable. It is worth opening once: it shows that changing the slider re-runs only the cells that depend on it.
+**What happens on the first start.** The server creates a `notebooks/` folder and a `files/` folder next to `server.js`. The repository ships a first notebook, `notebooks/hello.onb.html` ("Hello LOP"), a short tour with examples: open it first. If `notebooks/` contains no notebook at all, the server writes a small `hello.html` instead. That sample notebook has a Markdown heading, a slider (`view(Inputs.range(…))`) whose value is the number of bars in a Plot bar chart in the next cell, a LaTeX formula, and a button that increments a counter kept in a `Mutable` variable. It is worth opening once: it shows that changing the slider re-runs only the cells that depend on it.
 
 > **A word on security.** A notebook cell is arbitrary JavaScript, and the server can read and write files in its folders. For that reason it only listens on `127.0.0.1`. Do not change `HOST` to expose it to a network, and only open notebooks you trust.
 
@@ -100,6 +110,7 @@ Open <http://127.0.0.1:3000> in your browser.
 |---|---|
 | **Notebooks** (book icon) | Opens a list of the notebooks in the notebooks folder. Click one to open it, or choose **+ New notebook**. Hover a row and click its **✕** to delete that notebook: the first click turns the button into a red **Delete?** (it disarms after three seconds or when the pointer leaves the row), the second click removes the file. The deletion is permanent. If you delete the notebook you are in, the editor switches to another one, or creates an empty `Untitled` notebook if none is left. |
 | **Add Example Chart** | Opens the chart and example chooser (the same menu as the **Add Example Chart Type** button in the bars between cells) and inserts the chosen cell after the cell you last clicked or typed in, or at the end of the notebook if you have not touched a cell yet. |
+| **Add Data File** | Choose one or more files (CSV, TSV, JSON, Excel, XML, images, …). They are copied into the `files/` folder (an existing file is never overwritten: `x.csv` becomes `x-2.csv`). CSV, TSV and JSON files appear as a **Data table** cell; Excel (`.xlsx`), XML and image files as a code cell that reads them; other files only get a message with the `FileAttachment("name")` line to use. The cell goes after the cell you last clicked in, or at the end. The **Add Data File** button in the bars between cells does the same at that place. |
 | **Fork** (copy icon) | Makes a copy of the notebook and opens it, with the cursor in the title field so you can rename it right away. The copy's title is the old title plus ` Fork` (`Pre Post Lecture Fork`; `Fork 2`, `Fork 3`, … if that already exists). Its file name follows the title rules above and is a `.onb` notebook: `Pre_Post_Lecture_Fork.onb.html`. The copy is a plain file copy, so nothing else is shared with the original. |
 | **Search** | Searches the *source code* of every cell (case-insensitive). See below. |
 | **Title field** (centred) | The title of the notebook. It is stored as typed in the file's `<title>` and shown in the browser tab; spaces and most characters are fine. These are not accepted: `/ \ : * ? " < > | # %` and the dot `.` (the `.html` extension is added to the file name automatically). A refused character never enters the title; it flashes in red in the field, where it was typed, and a small bubble below names it (for example “/” is not allowed in a title). The same applies to pasted text. When you finish editing (leave the field or press Enter), the notebook's **file is renamed** to match. The file name is made from the title: spaces and any character other than letters, digits, `_` and `-` become `_` (repeated `_` collapse, and `_` and `-` at the start and end are dropped), so `Penguin study (v2)` becomes `Penguin_study_v2.html`. A notebook whose file name ends in `.onb` (every fork does) keeps that ending: `Penguin_study_v2.onb.html`. The name is at most 100 characters. If a notebook with that name already exists, the file keeps its name and a message says so. |
@@ -199,7 +210,7 @@ The page loads the Observable runtime, the standard library and any `npm:` impor
 | `text/html` | HTML | HTML, with `${…}` interpolation. |
 | `application/x-tex` | TeX | A TeX formula, typeset as a block. |
 | `text/vnd.graphviz` | DOT | A Graphviz diagram written in DOT. |
-| `application/vnd.observable.javascript` | OJS | Classic Observable JavaScript, such as `name = expression`. See [Known limitations](#11-known-limitations). |
+| `application/vnd.observable.javascript` | OJS | Classic Observable JavaScript, such as `name = expression`. See [Known limitations](#12-known-limitations). |
 | `application/x-datatable` | DT | The legacy stand-alone Data table cell. It is kept only so that older notebooks still open. New tables are made with `DataTable(…)` in a JS cell. |
 
 Markdown and HTML cells render when you leave them. Use the cell's ‹› button to show their source again.
@@ -217,7 +228,7 @@ A JavaScript cell is the body of an ES module. The rules that matter in day-to-d
 
 ### Files and imports
 
-- **`FileAttachment("data.csv")`** reads a file and offers `.csv()`, `.tsv()`, `.json()`, `.text()`, `.blob()`, `.arrayBuffer()`, `.image()` and `.url()`. Pass `{typed: true}` to `.csv()` or `.tsv()` to get numbers and dates instead of strings. A full `https://…` address is fetched as it is. Local names are looked up in the `files/` folder first, then next to the notebooks, then in subfolders of both. The notebook `.html` files themselves are never served.
+- **`FileAttachment("data.csv")`** reads a file and offers `.csv()`, `.tsv()`, `.json()`, `.text()`, `.blob()`, `.arrayBuffer()`, `.image()`, `.xml()`, `.html()`, `.xlsx()` and `.url()`. Pass `{typed: true}` to `.csv()` or `.tsv()` to get numbers and dates instead of strings. `.xlsx()` returns a workbook with `.sheetNames` and `.sheet(nameOrIndex, {headers: true})` (rows as objects, or arrays with `headers: false`). A full `https://…` address is fetched as it is. Local names are looked up in the `files/` folder first, then next to the notebooks, then in subfolders of both. The notebook `.html` files themselves are never served.
 - **`import`** declarations are rewritten so that they work in the browser:
   - `import * as d3array from "npm:d3-array"` loads from jsDelivr (`/+esm`); a bare name such as `"d3-array"` is treated the same way. Packages that jsDelivr cannot bundle fall back to esm.sh.
   - `jsr:` specifiers load through esm.sh, and `https://…` URLs are used unchanged.
@@ -676,6 +687,7 @@ The page talks to the server through a small JSON API. You do not need it for no
 | `POST /api/notebooks/:name/rename` | Rename a notebook's file. Body: `{"to": "new name"}`. Answers 409 if the name is taken. |
 | `POST /api/transpile` | Compile one cell with Notebook Kit's `transpile()`. The result is a generated ES module that the page then loads, so `import.meta` and relative URLs work inside cells. |
 | `GET /api/files` | The `.csv`, `.tsv` and `.json` files that the Data table's source menu offers. |
+| `POST /api/files` | Add a data file to the `files/` folder: body `{name, data}` with the file content as base64. Never overwrites (`x.csv` becomes `x-2.csv`); returns the stored name. |
 | `GET /api/templates` | The catalogue of the Add cell menu. |
 | `GET /api/export/:name` | The notebook as a stand-alone page (the preview). With `?download=1` the data files are embedded and the page is sent as a file. |
 | `GET /files/<path>` | A data file or local module for `FileAttachment` and `import`. |
@@ -689,7 +701,7 @@ The editor also exists as a VS Code extension (folder `vscode/`). It opens files
 ```sh
 npm install                 # once, in the project root
 cd vscode && npm install    # once: the test tooling
-npm run package             # builds vscode/lop-0.1.0.vsix
+npm run package             # builds vscode/lop-0.1.10.vsix
 ```
 
 Then *Extensions → … → Install from VSIX…*. For development, open the `vscode/` folder in VS Code and press F5.

@@ -130,6 +130,17 @@ exports.run = async () => {
   await until("plain .onb renders", async () => (await api.evalIn(vscode.Uri.file(plain), "document.querySelector('#nb h1')?.textContent")) === "Plain");
   console.log("ok  a .onb file opens");
 
+  // ---- Add Data File: a chosen file is copied into the files folder and shown as a Data table cell (the file dialog itself can't be driven, so the chosen file is handed to the page's file input)
+  const plainUri = vscode.Uri.file(plain);
+  await api.evalIn(plainUri, `(() => { const click = HTMLInputElement.prototype.click; HTMLInputElement.prototype.click = function () { if (this.type !== "file") click.call(this); };
+    document.querySelector("#adddata").click();
+    const dt = new DataTransfer(); dt.items.add(new File(["city,pop\\nBerlin,3.7\\nRome,2.8\\n"], "cities.csv", {type: "text/csv"}));
+    const input = document.querySelector("input[type=file]"); input.files = dt.files; input.dispatchEvent(new Event("change"));
+    HTMLInputElement.prototype.click = click; return true; })()`);
+  await until("the file is copied into the files folder", () => fs.existsSync(path.join(filesDir, "cities.csv")));
+  await until("a Data table cell shows it", async () => (await api.evalIn(plainUri, "document.querySelector('#nb .cell-dt')?.innerText.includes('Berlin')")) === true);
+  console.log("ok  Add Data File: copied into files/, shown as a Data table");
+
   // ---- the standard library's packages and the font are the extension's own files: nothing is requested from a CDN
   const external = () => page("performance.getEntriesByType('resource').map((r) => r.name).filter((n) => /jsdelivr|esm\\.sh|unpkg|googleapis|gstatic|observableusercontent/.test(n))");
   assert.deepStrictEqual(await external(), [], "d3, Plot, Inputs and the font come from the extension");

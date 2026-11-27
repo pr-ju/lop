@@ -46,7 +46,7 @@ header{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:6px 10px;
 header button,.add button{border:1px solid var(--c-cccccc, #ccc);background:var(--c-ffffff, #fff);border-radius:4px;padding:2px 8px;font:13px var(--sans)}
 header button:hover{background:var(--c-e9e9e9, #e9e9e9)}
 #footrow{display:flex;align-items:center}#footname{margin-left:auto;margin-right:8px;color:var(--c-888888, #888);font:13px var(--sans);user-select:none}#footlogo{height:36px;width:36px;user-select:none;opacity:.9}   /* a small surprise at the very end of the notebook; it is not part of the file */
-header button:not(#addchart) svg,#trashbtn svg{color:var(--c-666666, #666)}   /* the toolbar symbols are a quiet grey, lighter than the labels (Add Example Chart keeps its blue) */
+header button:not(#addchart):not(#adddata) svg,#trashbtn svg{color:var(--c-666666, #666)}   /* the toolbar symbols are a quiet grey, lighter than the labels (Add Example Chart keeps its blue) */
 html.lines-hidden .cell:not(.code){border-left-color:var(--c-ffffff, #fff)}html.lines-hidden .cell:hover:not(.code){border-left-color:var(--c-d3d3d3, #d3d3d3)}   /* View ▸ Cell Marker ▸ On hover: no line until you hover; open-code (blue) lines stay */
 #viewbtn{padding:2px 7px}
 html.tb-icons header .lbl,html.tb-icons #footrow .lbl{display:none}html.tb-icons header button svg,html.tb-icons #footrow button svg{margin-right:0!important}html.tb-icons #status svg{margin-right:0}   /* toolbar: icons only (chosen, or automatic when the labels do not fit) */
@@ -54,7 +54,7 @@ html.tb-icons header .lbl,html.tb-icons #footrow .lbl{display:none}html.tb-icons
 #viewmenu.open{display:flex}#viewmenu .row{display:flex;align-items:center;justify-content:space-between;gap:18px}#viewmenu .seg{display:flex;border:1px solid var(--c-cccccc, #ccc);border-radius:6px;overflow:hidden}
 #viewmenu .seg button{border:0;border-radius:0;border-right:1px solid var(--c-cccccc, #ccc);background:var(--c-ffffff, #fff);padding:3px 10px;font:13px var(--sans);cursor:pointer}#viewmenu .seg button:last-child{border-right:0}
 #viewmenu .seg button.on{background:var(--c-eef2fc, #eef2fc);color:var(--blue);font-weight:600}body.vs #viewmenu [data-k=theme]{display:none}   /* in VS Code the page follows the VS Code theme */.add button:hover{background:var(--c-f3f3f3, #f3f3f3)}
-#addchart{color:var(--blue);border-color:var(--c-b9c6ee, #b9c6ee)!important}#addchart.open{background:var(--c-eef2fc, #eef2fc)!important}
+#addchart,#adddata{color:var(--blue);border-color:var(--c-b9c6ee, #b9c6ee)!important}#addchart.open,#adddata.open{background:var(--c-eef2fc, #eef2fc)!important}
 #list{position:absolute;top:44px;left:12px;width:280px;max-height:70vh;overflow:auto;background:var(--c-ffffff, #fff);border:1px solid var(--c-cccccc, #ccc);border-radius:6px;box-shadow:0 6px 20px #0002;display:none;font:14px var(--sans)}
 #list.open{display:block}
 #exportmenu{position:fixed;top:44px;right:12px;z-index:20;min-width:260px;background:var(--c-ffffff, #fff);border:1px solid var(--c-cccccc, #ccc);border-radius:6px;box-shadow:0 6px 20px #0002;display:none;font:14px var(--sans);padding:4px 0}
@@ -156,7 +156,7 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 .add .more::after{top:0;bottom:0;left:5px;width:4px}
 .add .more:hover,.add.open .more{background:none;color:var(--blue)}
 /* "Add Example Chart Type": a text button in the bar that opens the Add cell menu with the chart and example entries only */
-.add .chartsx,.add .dtx{color:var(--blue);border-color:var(--c-b9c6ee, #b9c6ee)}.add.chartmode.open .chartsx{background:var(--c-eef2fc, #eef2fc)}
+.add .chartsx,.add .dtx,.add .dfx{color:var(--blue);border-color:var(--c-b9c6ee, #b9c6ee)}.add.chartmode.open .chartsx{background:var(--c-eef2fc, #eef2fc)}
 .add.chartmode.open .more{color:var(--c-d3d3d3, #d3d3d3)}   /* the + is not the button that opened this menu */
 .add:hover,.add:only-child,.add.open{opacity:1}
 /* completion popup */
@@ -208,6 +208,7 @@ body.vs a,body.vs a:hover{color:-webkit-link}
 <header>
   <button id="menu" title="Notebooks: open, create or delete"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px"><rect x="4.5" y="3" width="15" height="18" rx="2.2"/><path d="M8.5 3v18M12.5 8h4M12.5 12h4"/></svg><span class="lbl">Notebooks</span></button><div id="list"></div>
   <button id="addchart" title="Insert an example chart (or other example) after the cell you are in"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px;overflow:visible"><g fill="currentColor" stroke="none"><rect x="1.5" y="7.5" width="4" height="14" rx="1"/><rect x="7" y="11" width="4" height="10.5" rx="1"/><rect x="12.5" y="17.8" width="4" height="3.7" rx="1"/></g><path d="M18.8 1.2v14M11.8 8.2h14"/></svg><span class="lbl">Add Example Chart</span></button>
+  <button id="adddata" title="Add a data file (CSV, TSV, JSON, …) to the files folder and show it as a Data table"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px;overflow:visible"><path d="M14 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8z"/><path d="M14 2.5V8h5.5M12 11.5v6M9 14.5h6"/></svg><span class="lbl">Add Data File</span></button>
   <button id="fork" title="Make a copy of this notebook and open it"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px"><rect x="9" y="9" width="12" height="12" rx="2.2"/><path d="M5.5 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v.5"/></svg><span class="lbl">Fork</span></button>
   <input id="search" type="search" placeholder="Search…" spellcheck="false" title="Search all cells; cells with a match get an orange marker (Esc clears)"><span id="searchcount"></span>
   <span id="titlewrap"><input id="title" placeholder="Untitled" spellcheck="false" title="Notebook title"><div id="titleflash" hidden aria-hidden="true"></div><div id="titletip" hidden></div></span>
@@ -333,7 +334,18 @@ const FileAttachment = (file, base) => { // resolves inside the server's files/ 
     const d3 = await builtinValue("d3"), text = await get().then((r) => r.text());
     return d3.dsvFormat(delimiter).parse(text, typed ? d3.autoType : undefined);
   };
-  return {name, url: pageUrl, text: () => get().then((r) => r.text()), json: () => get().then((r) => r.json()),
+  const xml = (mime = "application/xml") => get().then((r) => r.text()).then((t) => new DOMParser().parseFromString(t, mime));
+  const xlsx = async () => {   // the same ExcelJS copy as the standard library; like Observable's: .sheetNames, and .sheet(nameOrIndex, {headers: true}) -> rows as objects (headers: false -> arrays)
+    const ExcelJS = await (await builtinValue("require"))("exceljs@4.4.0/dist/exceljs.min.js"), wb = new ExcelJS.Workbook(); await wb.xlsx.load(await get().then((r) => r.arrayBuffer()));
+    const plain = (v) => (v && typeof v === "object" && !(v instanceof Date) ? (v.result ?? v.text ?? v.richText?.map((t) => t.text).join("") ?? String(v)) : v ?? null);
+    return {sheetNames: wb.worksheets.map((w) => w.name), sheet(which, {headers = true} = {}) {
+      const ws = typeof which === "number" ? wb.worksheets[which] : wb.getWorksheet(which); if (!ws) throw new Error(`Sheet not found: ${which}`);
+      const rows = []; ws.eachRow((row) => rows.push(Array.from({length: row.cellCount}, (_, i) => plain(row.getCell(i + 1).value))));
+      if (!headers) return rows;
+      const [head = [], ...rest] = rows; return rest.map((row) => Object.fromEntries(head.map((k, i) => [String(k ?? `column${i + 1}`), row[i] ?? null])));
+    }};
+  };
+  return {name, xml, html: () => xml("text/html"), xlsx, url: pageUrl, text: () => get().then((r) => r.text()), json: () => get().then((r) => r.json()),
     blob: () => get().then((r) => r.blob()), arrayBuffer: () => get().then((r) => r.arrayBuffer()),
     csv, tsv: (o) => csv({...o, delimiter: "\t"}),
     image: () => new Promise((ok, no) => { const i = new Image; i.onload = () => ok(i); i.onerror = () => no(new Error(`Cannot load ${name}`)); pageUrl().then((u) => { i.src = u; }, no); })};
@@ -857,14 +869,44 @@ function chooseTemplate(it, at0 = am.getIndex()) {
   runCells(it.run === false ? made : [...made, main]);
 }
 
+// "Add Data File": choose files, copy them into the files folder (the server or the extension does that), and show each table file as a Data table cell
+const dataPicker = Object.assign(el("input"), {type: "file", multiple: true, hidden: true}); document.body.append(dataPicker);
+const toBase64 = (buf) => { const u = new Uint8Array(buf); let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+function pickDataFile(getIndex) {
+  dataPicker.onchange = async () => {
+    const files = [...dataPicker.files]; dataPicker.value = ""; let at = getIndex(); const made = [], notes = [];
+    for (const f of files) {
+      let r; try { r = await api("files", {method: "POST", body: {name: f.name, data: toBase64(await f.arrayBuffer())}}); } catch (e) { r = {error: e.message}; }
+      if (!r || r.error) { notes.push(`${f.name}: ${r?.error ?? "not added"}`); continue; }
+      if (/\.(csv|tsv|json)$/i.test(r.name)) {
+        const have = known().declared; let name = r.name.replace(/\.[^.]+$/, "").replace(/[^\p{L}\p{N}_$]+/gu, "_").replace(/^(\d)/, "_$1") || "data", k = name, j = 2;
+        while (have.has(k)) k = name + j++;
+        made.push(insert(at++, {type: DT, value: JSON.stringify({source: {file: r.name}, name: k}), pinned: false, open: false}));
+      } else if (/\.(xlsx|xml|png|jpe?g|gif|svg|webp)$/i.test(r.name)) {   // a ready-made cell that reads the file
+        const have = known().declared, q = JSON.stringify(r.name), ext = r.name.split(".").pop().toLowerCase();
+        let name = r.name.replace(/\.[^.]+$/, "").replace(/[^\p{L}\p{N}_$]+/gu, "_").replace(/^(\d)/, "_$1") || "data", k = name, j = 2;
+        while (have.has(k)) k = name + j++;
+        const code = ext === "xlsx" ? `// ${r.name}: the first sheet as a table. workbook.sheetNames lists all sheets; workbook.sheet("name", {headers: true}) reads another.\nconst ${k} = await FileAttachment(${q}).xlsx();\ndisplay(Inputs.table(${k}.sheet(${k}.sheetNames[0], {headers: true})));`
+          : ext === "xml" ? `// ${r.name}: the parsed document (${k}.documentElement is its root element)\nconst ${k} = await FileAttachment(${q}).xml();\ndisplay(htl.html\`<pre style="white-space:pre-wrap">\${new XMLSerializer().serializeToString(${k})}</pre>\`);`
+          : `// ${r.name}\nconst ${k} = await FileAttachment(${q}).image();\ndisplay(${k});`;
+        made.push(insert(at++, {type: "module", value: code, pinned: true, open: true}));
+      } else notes.push(`${r.name} added: read it with FileAttachment("${r.name}")`);
+    }
+    if (made.length) runCells(made);
+    showToast(notes.length ? notes.join(" | ") : `${files.length > 1 ? files.length + " files" : files[0]?.name} added to the files folder`, false);
+  };
+  dataPicker.click();
+}
+
 function makeBar(getIndex) {
-  const b = el("div", "add", '<button class="more" title="Add cell…">+</button><button class="chartsx">Add Example Chart Type</button><button class="dtx" title="Insert a Data table: filter, sort and summarize tabular data">Add Data Table</button><button data-t="module">+ Code</button><button data-t="text/markdown">+ Markdown</button><button data-t="text/html">+ HTML</button>');
+  const b = el("div", "add", '<button class="more" title="Add cell…">+</button><button class="chartsx">Add Example Chart Type</button><button class="dtx" title="Insert a Data table: filter, sort and summarize tabular data">Add Data Table</button><button class="dfx" title="Choose a data file (CSV, TSV, JSON, …): it is copied into the files folder and shown as a Data table">Add Data File</button><button data-t="module">+ Code</button><button data-t="text/markdown">+ Markdown</button><button data-t="text/html">+ HTML</button>');
   b.querySelector(".more").onclick = (e) => openAddMenu(e.currentTarget, b, getIndex);
   b.querySelector(".chartsx").onclick = (e) => openAddMenu(e.currentTarget, b, getIndex, "chart");
   b.querySelector(".dtx").onclick = async () => { // the "Data table" entry of the Add cell menu, inserted right away
     const at = getIndex(), it = (tplCatalog ?? await loadTemplates()).sections.flatMap((s) => s.items).find((i) => i.id === "data-table");
     if (it?.code) chooseTemplate(it, at); else insert(at, {type: "module", value: "display(DataTable(Array.from({length: 20}, (_, i) => ({id: i + 1, square: i * i}))));", pinned: false, open: false});
   };
+  b.querySelector(".dfx").onclick = () => pickDataFile(getIndex);
   b.querySelectorAll("[data-t]").forEach((x) => x.onclick = () => insert(getIndex(), {type: x.dataset.t, value: "", pinned: x.dataset.t === "module"}));
   return b;
 }
@@ -1089,6 +1131,7 @@ let activeCell = null;
 const noteActive = (e) => { const c = cells.find((x) => x.el === e.target.closest?.(".cell")); if (c) activeCell = c; };
 document.addEventListener("focusin", noteActive); document.addEventListener("pointerdown", noteActive, true);
 $("#addchart").onclick = (e) => openAddMenu(e.currentTarget, e.currentTarget, () => { const i = cells.indexOf(activeCell); return i >= 0 ? i + 1 : cells.length; }, "chart");
+$("#adddata").onclick = () => pickDataFile(() => { const i = cells.indexOf(activeCell); return i >= 0 ? i + 1 : cells.length; });
 $("#menu").onclick = () => { refreshList(); $("#list").classList.toggle("open"); };
 $("#runall").onclick = () => runCells(cells);
 // Export: the page that /api/export builds (the notebook's results and inputs only). Preview opens it; Download embeds the data files.

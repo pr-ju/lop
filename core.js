@@ -12,7 +12,7 @@ import {ojsToModern, ojsToExpression} from "./ojs.js";
 import {rewriteImports} from "./imports.js";
 import {buildExport} from "./export.js";
 
-export const MIME = {".csv": "text/csv", ".tsv": "text/tab-separated-values", ".json": "application/json", ".txt": "text/plain", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".svg": "image/svg+xml", ".html": "text/html", ".js": "text/javascript"};
+export const MIME = {".csv": "text/csv", ".tsv": "text/tab-separated-values", ".json": "application/json", ".txt": "text/plain", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".svg": "image/svg+xml", ".webp": "image/webp", ".xml": "text/xml", ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ".html": "text/html", ".js": "text/javascript"};
 const TPL_EXT = {"module": ".js", "text/markdown": ".md", "text/html": ".html", "application/x-tex": ".tex", "text/vnd.graphviz": ".dot", "application/x-datatable": ".json"};
 const OJS_TYPE = "application/vnd.observable.javascript";
 const cdn = (s) => `https://cdn.jsdelivr.net/npm/${s}${/\.m?js$/.test(s) ? "" : "/+esm"}`;
@@ -118,6 +118,20 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
     const f = await findFile(rel);
     return f ? {type: MIME[path.extname(f).toLowerCase()] ?? "application/octet-stream", bytes: await fs.readFile(f)} : null;
   }
+  // Copy a data file (name and base64 content, as the page sends it) into the files folder. An existing file is never overwritten: "x.csv" becomes "x-2.csv".
+  async function addDataFile(name, data) {
+    if (typeof data !== "string" || typeof name !== "string") throw new Error("A file name and its content are needed");
+    if (data.length > 140e6) throw new Error("The file is too large (limit: about 100 MB)");
+    const base = path.basename(name.replace(/\\/g, "/")).trim().replace(/[^\p{L}\p{N}._ -]+/gu, "_").replace(/^[.\s]+/, "").slice(0, 120);
+    if (!base) throw new Error("This file name cannot be used");
+    const ext = path.extname(base), stem = base.slice(0, base.length - ext.length);
+    await fs.mkdir(filesDir, {recursive: true});
+    let n = base, k = 2;
+    for (;;) {
+      try { await fs.writeFile(path.join(filesDir, n), Buffer.from(data, "base64"), {flag: "wx"}); return {name: n}; }
+      catch (e) { if (e.code !== "EEXIST") throw e; n = `${stem}-${k++}${ext}`; }
+    }
+  }
   async function listDataFiles() { // data files a Data table cell can use as its source
     const found = new Set();
     for (const root of [filesDir, dir]) {
@@ -175,6 +189,7 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
     const ok = (b, status = 200) => ({status, body: b}), fail = (status, message) => ({status, body: {error: message}});
     try {
       if (p === "/api/files" && method === "GET") return ok(await listDataFiles());
+      if (p === "/api/files" && method === "POST") return ok(await addDataFile(body.name, body.data)); // a data file chosen in the page: copied into the files folder
       if (p === "/api/trash/prune" && method === "POST") { // deleted cells older than 30 days are removed for real; asked by the page a few seconds after a notebook is shown, done at most every 6 hours
         if (!trashDir) return fail(404, "Deleted cells are not kept in this version");
         const due = Date.now() - lastPrune >= 6 * 36e5; if (due) lastPrune = Date.now();
