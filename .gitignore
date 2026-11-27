@@ -1,0 +1,16 @@
+node_modules/
+.DS_Store
+*.bak
+
+# your data and notebooks stay local; the server creates both folders on first start
+files/
+notebooks/*
+!notebooks/hello.onb.html
+
+# VS Code extension: build output, test tooling, packages
+vscode/node_modules/
+vscode/dist/
+vscode/media/
+vscode/.vscode-test/
+*.vsix
+vscode/.cache/

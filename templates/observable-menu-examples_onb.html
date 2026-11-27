@@ -1,0 +1,125 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Observable Add-menu Examples</title>
+<style>body{font:16px system-ui;max-width:1100px;margin:40px auto;padding:0 24px}section{margin:3rem 0}h2{border-bottom:1px solid #ddd;padding-bottom:.35rem}code{font-family:ui-monospace,monospace}</style>
+<h1>Observable Add-menu Examples</h1>
+<p>Runnable Notebook Kit-style examples corresponding to the options shown in the supplied Observable add menu. The visualization examples use Observable Plot/D3 and small embedded datasets so the examples remain self-contained.</p>
+
+<section>
+<h2>External resources and credentials</h2>
+<p><strong>Most examples below are self-contained.</strong> The following menu items need something outside this notebook. Each affected item is also preceded by a highlighted Markdown-style note at its point of use.</p>
+<ul>
+<li><strong>SQL query</strong>: requires a configured database connection and, where applicable, credentials.</li>
+<li><strong>File attachment</strong>: requires a local file attached to the notebook.</li>
+<li><strong>Cloud file</strong>: requires a Google Drive or Microsoft cloud-file connection and authorization.</li>
+<li><strong>Fetch from URL</strong>: requires an accessible external HTTP(S) URL; authentication may also be required by the target API.</li>
+<li><strong>Interactive map / Leaflet</strong>: a true Leaflet basemap requires external map tiles. The included example deliberately uses Plot geography instead, so it runs without tile credentials.</li>
+<li><strong>Graphviz</strong>: rendering DOT requires a Graphviz renderer/package. The notebook includes runnable DOT source without assuming a remote service.</li>
+<li><strong>Mermaid</strong>: rendering Mermaid syntax requires the Mermaid package. The notebook includes runnable Mermaid source without assuming a remote service.</li>
+<li><strong>Import notebook</strong>: requires the notebook/module URL or identifier to import.</li>
+<li><strong>Import library</strong> and <strong>Require library</strong>: package loading requires package resolution/network access unless dependencies are already cached locally.</li>
+</ul>
+</section>
+<h2>Setup and sample data</h2>
+<script type="module" id="cell-setup">
+import * as Plot from "npm:@observablehq/plot";
+import * as d3 from "npm:d3";
+const penguins = [
+ {species:"Adelie",island:"Torgersen",bill_length_mm:39.1,bill_depth_mm:18.7,flipper_length_mm:181,body_mass_g:3750,sex:"Male"},
+ {species:"Adelie",island:"Biscoe",bill_length_mm:37.8,bill_depth_mm:18.3,flipper_length_mm:174,body_mass_g:3400,sex:"Female"},
+ {species:"Chinstrap",island:"Dream",bill_length_mm:50.0,bill_depth_mm:19.5,flipper_length_mm:196,body_mass_g:3900,sex:"Male"},
+ {species:"Chinstrap",island:"Dream",bill_length_mm:46.5,bill_depth_mm:17.9,flipper_length_mm:192,body_mass_g:3500,sex:"Female"},
+ {species:"Gentoo",island:"Biscoe",bill_length_mm:46.1,bill_depth_mm:13.2,flipper_length_mm:211,body_mass_g:4500,sex:"Female"},
+ {species:"Gentoo",island:"Biscoe",bill_length_mm:50.0,bill_depth_mm:16.3,flipper_length_mm:230,body_mass_g:5700,sex:"Male"}
+];
+const cars = d3.range(40).map(i=>({name:`Car ${i+1}`, mpg:15+(i%13)+Math.sin(i)*2, horsepower:70+(i*17)%160, weight:1800+(i*83)%2500, year:new Date(1970+i%13,0,1), origin:["USA","Europe","Japan"][i%3]}));
+const olympians = d3.range(60).map(i=>({name:`Athlete ${i+1}`, sport:["Athletics","Swimming","Cycling","Rowing","Gymnastics"][i%5], country:["USA","GBR","GER","FRA","JPN","SWE"][i%6], age:18+(i*7)%22, weight:50+(i*11)%55, medal:["Gold","Silver","Bronze",null][i%4]}));
+const pizza = d3.range(36).map(i=>({date:new Date(2026,i%12,1), product:["Margherita","Pepperoni","Veggie","Hawaii","Funghi","Diavola"][i%6], category:["Classic","Meat","Vegetarian"][i%3], sales:120+(i*37)%300, units:10+(i*9)%35}));
+const hierarchy={name:"Notebook",children:[{name:"Data",children:[{name:"Tables",value:4},{name:"Files",value:4}]},{name:"Plots",children:[{name:"Statistical",value:12},{name:"Maps",value:1},{name:"Networks",value:8}]},{name:"Inputs",children:[{name:"Controls",value:13},{name:"Text",value:10}]}]};
+const nodes=["JavaScript","Data","Plot","D3","Inputs","Text"].map(id=>({id}));
+const links=[["JavaScript","Data"],["Data","Plot"],["Plot","D3"],["JavaScript","Inputs"],["JavaScript","Text"]].map(([source,target])=>({source,target}));
+</script>
+
+<section><h2>Plot</h2>
+<script type="module">display(Plot.plot({marks:[Plot.auto(penguins,{x:"flipper_length_mm",y:"body_mass_g",color:"species"})]}));</script>
+<script type="module">display(Plot.areaY(pizza,{x:"date",y:"sales",tip:true}).plot({title:"Area chart"}));</script>
+<script type="module">display(Plot.plot({title:"Band area chart",marks:[Plot.areaY(pizza,{x:"date",y1:d=>d.sales-40,y2:d=>d.sales+40,fillOpacity:.5})]}));</script>
+<script type="module">display(Plot.plot({title:"Stacked area chart",color:{legend:true},marks:[Plot.areaY(pizza,Plot.stackY({x:"date",y:"sales",fill:"category"}))]}));</script>
+<script type="module">display(Plot.plot({title:"Arrow chart",marks:[Plot.arrow(cars.slice(0,12),{x1:"horsepower",y1:"mpg",x2:d=>d.horsepower+15,y2:d=>d.mpg+2})]}));</script>
+<script type="module">display(Plot.barY(olympians,Plot.groupX({y:"count"},{x:"sport",tip:true})).plot({title:"Bar chart"}));</script>
+<script type="module">display(Plot.barX(olympians,Plot.groupY({x:"count"},{y:"country",tip:true})).plot({title:"Horizontal bar chart"}));</script>
+<script type="module">display(Plot.rectY(pizza,Plot.binX({y:"sum"},{x:"date",y:"sales",tip:true})).plot({title:"Temporal bar chart"}));</script>
+<script type="module">display(Plot.boxX(penguins,{x:"body_mass_g",y:"species"}).plot({title:"Box plot"}));</script>
+<script type="module">display(Plot.cell(olympians.slice(0,30),{x:d=>d.country,y:d=>d.sport,fill:"age",tip:true}).plot({title:"Cell chart",color:{legend:true}}));</script>
+<script type="module">display(Plot.dot(penguins,{x:"flipper_length_mm",y:"body_mass_g",fx:"island",fill:"species"}).plot({title:"Faceted chart",color:{legend:true}}));</script>
+<script type="module">display(Plot.rectY(cars,Plot.binX({y:"count"},{x:"mpg",tip:true})).plot({title:"Histogram chart"}));</script>
+<script type="module">display(Plot.line(pizza,{x:"date",y:"sales",stroke:"product"}).plot({title:"Line chart",color:{legend:true}}));</script>
+<script type="module">const m=d3.rollups(pizza,v=>d3.mean(v,d=>d.sales),d=>d.date).sort((a,b)=>a[0]-b[0]); const ma=m.map((d,i)=>({date:d[0],value:d3.mean(m.slice(Math.max(0,i-2),i+1),x=>x[1])})); display(Plot.lineY(ma,{x:"date",y:"value"}).plot({title:"Moving average line chart"}));</script>
+<script type="module">display(Plot.line(pizza,{x:"date",y:"sales",stroke:"product"}).plot({title:"Multi-series line chart",color:{legend:true}}));</script>
+<script type="module">display(Plot.dot(penguins,{x:"flipper_length_mm",y:"body_mass_g",fill:"species",tip:true}).plot({title:"Scatterplot chart",color:{legend:true},grid:true}));</script>
+<script type="module">display(Plot.tickX(cars,{x:"mpg",stroke:"origin"}).plot({title:"Tick chart",color:{legend:true}}));</script>
+<script type="module">const t=d3.rollups(olympians,v=>v.length,d=>d.country).sort((a,b)=>d3.descending(a[1],b[1])).slice(0,10); display(Plot.barX(t,{x:1,y:0,sort:{y:"-x"},tip:true}).plot({title:"Top 10 bar chart",marginLeft:80}));</script>
+<script type="module">const t=d3.rollups(pizza,v=>d3.sum(v,d=>d.sales),d=>d.product).sort((a,b)=>d3.descending(a[1],b[1])).slice(0,10); display(Plot.barX(t,{x:1,y:0,sort:{y:"-x"},tip:true}).plot({title:"Weighted top 10 bar chart",marginLeft:100}));</script>
+<script type="module">display(Plot.dot(cars,Plot.hexbin({r:"count"},{x:"horsepower",y:"mpg",fill:"currentColor"})).plot({title:"Hexbin chart"}));</script>
+<script type="module">display(Plot.dotX(cars,Plot.dodgeY({x:"mpg",r:4})).plot({title:"Beeswarm chart"}));</script>
+<script type="module">display(Plot.plot({title:"Linear regression",marks:[Plot.dot(cars,{x:"horsepower",y:"mpg"}),Plot.linearRegressionY(cars,{x:"horsepower",y:"mpg"})]}));</script>
+<script type="module">display(Plot.voronoi(cars,{x:"horsepower",y:"mpg",stroke:"currentColor"}).plot({title:"Voronoi diagram"}));</script>
+<script type="module">display(Plot.density(cars,{x:"horsepower",y:"mpg",stroke:"density"}).plot({title:"Density contours",color:{legend:true}}));</script>
+</section>
+
+<section><h2>Map</h2><blockquote><strong>External-resource note:</strong> Observable’s menu describes this as an interactive Leaflet map. A true Leaflet basemap normally fetches external map tiles. To keep this notebook self-contained, the following example uses Observable Plot’s geographic projection, sphere, and graticule instead.</blockquote><script type="module">const pts=[{city:"Stockholm",lon:18.0686,lat:59.3293},{city:"Jönköping",lon:14.1618,lat:57.7826},{city:"Gothenburg",lon:11.9746,lat:57.7089}]; display(Plot.plot({title:"Interactive-style geographic point map",projection:"mercator",marks:[Plot.sphere(),Plot.graticule(),Plot.dot(pts,{x:"lon",y:"lat",r:5,tip:true,title:"city"})]}));</script></section>
+
+<section><h2>Trees and Networks</h2>
+<script type="module">const root=d3.hierarchy(hierarchy); const tree=d3.tree().nodeSize([30,120])(root); display(Plot.plot({title:"Tidy tree",axis:null,height:300,marks:[Plot.link(tree.links(),{x1:d=>d.source.y,y1:d=>d.source.x,x2:d=>d.target.y,y2:d=>d.target.x}),Plot.dot(tree.descendants(),{x:d=>d.y,y:d=>d.x,r:4}),Plot.text(tree.descendants(),{x:d=>d.y,y:d=>d.x,text:d=>d.data.name,dx:7,textAnchor:"start"})]}));</script>
+<script type="module">{const r=d3.pack().size([500,350]).padding(3)(d3.hierarchy(hierarchy).sum(d=>d.value||0));const svg=d3.create("svg").attr("viewBox",[0,0,500,350]);svg.selectAll("circle").data(r.descendants()).join("circle").attr("cx",d=>d.x).attr("cy",d=>d.y).attr("r",d=>d.r).attr("fill",d=>d.children?"#ddd":"#6b8afd").attr("stroke","white");svg.selectAll("text").data(r.leaves()).join("text").attr("x",d=>d.x).attr("y",d=>d.y).attr("text-anchor","middle").text(d=>d.data.name);display(svg.node())}</script>
+<script type="module">{const r=d3.partition().size([500,250])(d3.hierarchy(hierarchy).sum(d=>d.value||0));const svg=d3.create("svg").attr("viewBox",[0,0,500,250]);svg.selectAll("rect").data(r.descendants()).join("rect").attr("x",d=>d.y0).attr("y",d=>d.x0).attr("width",d=>d.y1-d.y0).attr("height",d=>d.x1-d.x0).attr("fill",d=>d3.schemeTableau10[d.depth%10]).attr("stroke","white");display(svg.node())}</script>
+<script type="module">{const r=d3.partition().size([2*Math.PI,200])(d3.hierarchy(hierarchy).sum(d=>d.value||0));const arc=d3.arc().startAngle(d=>d.x0).endAngle(d=>d.x1).innerRadius(d=>d.y0).outerRadius(d=>d.y1);const svg=d3.create("svg").attr("viewBox",[-220,-220,440,440]);svg.selectAll("path").data(r.descendants().filter(d=>d.depth)).join("path").attr("d",arc).attr("fill",d=>d3.schemeTableau10[d.depth%10]).attr("stroke","white");display(svg.node())}</script>
+<script type="module">{const r=d3.treemap().size([500,300]).padding(2)(d3.hierarchy(hierarchy).sum(d=>d.value||0));const svg=d3.create("svg").attr("viewBox",[0,0,500,300]);svg.selectAll("rect").data(r.leaves()).join("rect").attr("x",d=>d.x0).attr("y",d=>d.y0).attr("width",d=>d.x1-d.x0).attr("height",d=>d.y1-d.y0).attr("fill","#6b8afd");svg.selectAll("text").data(r.leaves()).join("text").attr("x",d=>d.x0+5).attr("y",d=>d.y0+16).text(d=>d.data.name);display(svg.node())}</script>
+<script type="module">{const ns=nodes.map(d=>({...d})),ls=links.map(d=>({...d}));d3.forceSimulation(ns).force("link",d3.forceLink(ls).id(d=>d.id).distance(80)).force("charge",d3.forceManyBody().strength(-150)).force("center",d3.forceCenter(250,160)).stop().tick(200);const svg=d3.create("svg").attr("viewBox",[0,0,500,320]);svg.selectAll("line").data(ls).join("line").attr("x1",d=>d.source.x).attr("y1",d=>d.source.y).attr("x2",d=>d.target.x).attr("y2",d=>d.target.y).attr("stroke","#999");svg.selectAll("circle").data(ns).join("circle").attr("cx",d=>d.x).attr("cy",d=>d.y).attr("r",12).attr("fill","#6574cd");svg.selectAll("text").data(ns).join("text").attr("x",d=>d.x+15).attr("y",d=>d.y+4).text(d=>d.id);display(svg.node())}</script>
+<blockquote><strong>External-resource note, Graphviz:</strong> DOT rendering requires a Graphviz renderer/package. The cell below provides DOT source and does not require credentials or a remote rendering service.</blockquote>
+<script type="module">const dot=`digraph { JavaScript -> Data; Data -> Plot; Plot -> D3; JavaScript -> Inputs; }`; display(html`<pre><b>Graphviz / DOT source</b>\n${dot}</pre>`);</script>
+<blockquote><strong>External-resource note, Mermaid:</strong> Diagram rendering requires Mermaid to be installed/resolved. The cell below provides Mermaid source without depending on an external rendering service.</blockquote>
+<script type="module">const mermaid=`graph LR\n  JavaScript --> Data\n  Data --> Plot\n  Plot --> D3\n  JavaScript --> Inputs`; display(html`<pre><b>Mermaid source</b>\n${mermaid}</pre>`);</script>
+</section>
+
+<section><h2>Inputs</h2>
+<script type="module">display(Inputs.button("Button",{reduce:()=>new Date()}));</script>
+<script type="module">display(Inputs.checkbox(["Adelie","Chinstrap","Gentoo"],{label:"Checkbox"}));</script>
+<script type="module">display(Inputs.color({label:"Color",value:"#4269d0"}));</script>
+<script type="module">display(Inputs.date({label:"Date",value:new Date()}));</script>
+<script type="module">display(Inputs.file({label:"File"}));</script>
+<script type="module">display(Inputs.radio(["Plot","D3","SVG"],{label:"Radio",value:"Plot"}));</script>
+<script type="module">display(Inputs.range([0,100],{label:"Range",value:50,step:1}));</script>
+<script type="module">display(Inputs.search(penguins,{label:"Search"}));</script>
+<script type="module">display(Inputs.select(["Penguins","Olympians","Cars","Pizza Paradise"],{label:"Select"}));</script>
+<script type="module">display(Inputs.text({label:"Text",placeholder:"Type here"}));</script>
+<script type="module">display(Inputs.textarea({label:"Textarea",placeholder:"Multiple lines"}));</script>
+<script type="module">display(Inputs.toggle({label:"Toggle"}));</script>
+<script type="module">display(Inputs.form({name:Inputs.text({label:"Name"}),enabled:Inputs.toggle({label:"Enabled"}),amount:Inputs.range([0,10])}));</script>
+</section>
+
+<section><h2>Text</h2><h1>Heading 1</h1><h2>Heading 2</h2><h3>Heading 3</h3><ul><li>Bulleted list</li><li>Second item</li></ul><ol><li>Numbered list</li><li>Second item</li></ol><blockquote>Blockquote</blockquote><figure><svg viewBox="0 0 240 80" width="240"><rect width="240" height="80" fill="#eee"/><circle cx="60" cy="40" r="25" fill="#6574cd"/><path d="M100 65L140 20l35 30 25-20 30 35z" fill="#777"/></svg><figcaption>Image / figure</figcaption></figure><pre><code>const greeting = "Code block";</code></pre><hr><p>Mathematical formula: <span>∫₀¹ x² dx = ⅓</span></p></section>
+
+<section><h2>Graphics</h2>
+<script type="module">{const data=d3.range(20).map(i=>({x:i,y:20+15*Math.sin(i/2)}));const x=d3.scaleLinear([0,19],[40,500]),y=d3.scaleLinear([0,40],[250,20]);const svg=d3.create("svg").attr("viewBox",[0,0,540,280]);svg.append("g").attr("transform","translate(0,250)").call(d3.axisBottom(x));svg.append("g").attr("transform","translate(40,0)").call(d3.axisLeft(y));svg.append("path").datum(data).attr("fill","none").attr("stroke","#4269d0").attr("stroke-width",2).attr("d",d3.line().x(d=>x(d.x)).y(d=>y(d.y)));display(svg.node())}</script>
+<script type="module">display(svg`<svg viewBox="0 0 300 120" width="300"><path d="M150 105 C20 35 65 0 150 55 C235 0 280 35 150 105" fill="#e66"/></svg>`);</script>
+<script type="module">{const c=document.createElement("canvas");c.width=500;c.height=180;const x=c.getContext("2d");x.fillStyle="#f3f3f3";x.fillRect(0,0,500,180);for(let i=0;i<80;i++){x.fillStyle=`hsl(${i*9%360} 60% 55%)`;x.beginPath();x.arc(10+(i*47)%480,10+(i*31)%160,4,0,2*Math.PI);x.fill()}display(c)}</script>
+</section>
+
+<section><h2>Data, Tables, Sample data and Imports</h2>
+<blockquote><strong>External resource + credentials, SQL query:</strong> Requires a configured database connection. Depending on the database, credentials or an authenticated connector are required. No credentials are embedded in this notebook.</blockquote>
+<p><b>SQL query:</b> requires a configured database connection, so no self-contained connection can be embedded safely.</p>
+<script type="module">display(Inputs.table(penguins,{label:"Data table"}));</script>
+<script type="module">display(Inputs.table(cars,{label:"JavaScript table"}));</script>
+<table><thead><tr><th>Markdown table</th><th>Value</th></tr></thead><tbody><tr><td>Example</td><td>1</td></tr></tbody></table>
+<table border="1" cellpadding="6"><tr><th>HTML table</th><th>Value</th></tr><tr><td>Example</td><td>1</td></tr></table>
+<blockquote><strong>External data, File attachment:</strong> Requires a file supplied by the user and attached to the notebook. The filename in the template must match the attachment.</blockquote>
+<p><b>File attachment:</b> <code>const file = await FileAttachment("data.csv").csv({typed: true});</code></p>
+<blockquote><strong>External data + authorization, Cloud file:</strong> Requires a configured Google or Microsoft cloud-file provider and permission to read the selected file.</blockquote>
+<p><b>Cloud file:</b> configured interactively because credentials/provider access are notebook-specific.</p>
+<blockquote><strong>External data/network, Fetch from URL:</strong> Requires an accessible HTTP(S) endpoint. Public endpoints need no credentials; protected APIs may require authentication and may be subject to CORS restrictions.</blockquote>
+<p><b>Fetch from URL:</b> <code>const response = await fetch(url); const data = await response.json();</code></p>
+<script type="module">display(Inputs.table(penguins,{label:"Penguins sample"}));display(Inputs.table(olympians.slice(0,12),{label:"Olympians sample"}));display(Inputs.table(cars.slice(0,12),{label:"Cars sample"}));display(Inputs.table(pizza.slice(0,12),{label:"Pizza Paradise sample"}));</script>
+<blockquote><strong>External resource, imports:</strong> Import notebook requires a real notebook/module location. npm and legacy require imports need package resolution/network access unless the dependency is already available locally or cached.</blockquote>
+<p><b>Import notebook:</b> notebook-specific URL/name required.</p><p><b>Import library:</b> <code>import * as d3 from "npm:d3";</code></p><p><b>Require library:</b> legacy Observable notebooks use <code>require("d3")</code>; modern Notebook Kit should prefer npm imports.</p>
+</section>

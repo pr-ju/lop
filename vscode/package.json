@@ -1,0 +1,102 @@
+{
+  "name": "lop",
+  "displayName": "LOP: Local Observable Plot",
+  "description": "LOP (Local Observable Plot): an unofficial editor for Observable Notebook Kit notebooks (*.onb.html, *.onb) inside VS Code: reactive cells, charts, inputs and a Data table.",
+  "icon": "images/icon.png",
+  "version": "0.1.10",
+  "publisher": "lop",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "private": true,
+  "repository": {"type": "git", "url": "https://github.com/pr-ju/lop.git", "directory": "vscode"},
+  "homepage": "https://github.com/pr-ju/lop",
+  "bugs": {"url": "https://github.com/pr-ju/lop/issues"},
+  "type": "module",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Notebooks",
+    "Visualization"
+  ],
+  "main": "./dist/extension.cjs",
+  "scripts": {
+    "build": "node build.mjs",
+    "package": "node build.mjs && npx --yes @vscode/vsce package --no-dependencies",
+    "test": "node build.mjs && node test/run.mjs"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "Notebook cells are programs; they only run in a workspace you trust."
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "lop.notebook",
+        "displayName": "LOP Notebook",
+        "selector": [
+          {
+            "filenamePattern": "*.onb.html"
+          },
+          {
+            "filenamePattern": "*.onb"
+          }
+        ],
+        "priority": "default"
+      }
+    ],
+    "commands": [
+      {
+        "command": "lop.newNotebook",
+        "title": "New LOP Notebook",
+        "category": "Create"
+      },
+      {
+        "command": "lop.exportHtml",
+        "title": "Export as HTML Page…",
+        "category": "LOP"
+      },
+      {
+        "command": "lop.showOutput",
+        "title": "Show Log",
+        "category": "LOP"
+      }
+    ],
+    "menus": {
+      "file/newFile": [
+        {
+          "command": "lop.newNotebook",
+          "group": "notebook"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "lop.newNotebook",
+          "when": "explorerResourceIsFolder",
+          "group": "navigation@5"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "lop.exportHtml",
+          "when": "activeCustomEditorId == lop.notebook"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Observable Notebooks",
+      "properties": {
+        "lop.filesFolder": {
+          "type": "string",
+          "default": "files",
+          "markdownDescription": "Folder with the data files that `FileAttachment(\"x.csv\")` reads and that the Data table offers as sources, and with local `.js` modules. Relative to the workspace folder; an absolute path works too. The notebook's own folder is always searched as well."
+        }
+      }
+    }
+  },
+  "devDependencies": {
+    "@vscode/test-electron": "^2.5.2"
+  }
+}

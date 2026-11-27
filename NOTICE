@@ -1,0 +1,17 @@
+LOP: Local Observable Plot
+Copyright (c) 2026 pr-ju
+https://github.com/pr-ju/lop
+
+Licensed under the PolyForm Noncommercial License 1.0.0 (see LICENSE).
+Free for noncommercial use, including education, research and personal use.
+
+If you pass this software on, or publish a changed version or a work based
+on it, you must keep the LICENSE file and the Required Notice line from it,
+and make clear that it comes from this project: LOP, https://github.com/pr-ju/lop
+
+Commercial use needs a separate licence from the author.
+Contact: pr-ju@gmx-topmail.de
+
+LOP is an unofficial tool for Observable Notebook Kit files. "Observable" is a
+name of Observable, Inc.; this project is not affiliated with or endorsed by it.
+Third-party components keep their own licences: see THIRD-PARTY-NOTICES.

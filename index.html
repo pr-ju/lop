@@ -1,0 +1,1273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notebooks</title>
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEyklEQVR4nMRXS0ijVxS+efiOz+iMmOLCaseCZZRAN127KYTCgKsuuipIEXwU6gNhXFghXbgQSncF1zItblqptovS6hQcO2XoonSEUfGBGt/xEU0y33fnnp/fTJI/IwweuNyb+zjnO985594/bnXL4la3LLcOwJttcXh4+F4ikQhjWJFMJv8pKCjoHRkZSXBtfHy8yOfz3eP45OTkv76+vjOOOzo6PI2NjeMul+s+zux7PJ6vRkdH/89kw5Vpob+/PwQljzDMk7na2tpPCgsLP4fSNqzVoblghEtJAN1A/zfAfL+9vf2DnMH6BfaHxsbGZnMGMDQ0dDcejz/HYR9/5+fnK7/fr+CxcrvdusG2bsaIbgCh2/Hxsdrb21OxWExURrD33XA4fJhqK20IcPBLdD4gV2VlZaqqqkp5vV7daJTzdgAUANbA2PMMmFL7+/vq4OCAy34A60QfTrWVLglJ62f0pLS0VFVUVGjDNEoDMhZAeXl51m/2so/z5eXlGgxBQeenaWy9DqCnp4fJc4cKioqKrnkr9GczLvvYiw72cOiD7u7uu7kw0EjvGXehnO3i4kItLCyoSCRihUFACLDNzU21uLiozs/PrfBwnfuYI9hz3xEAjAe4WbwUYWLNzc2plZUV/dueePJ7Y2NDzczM6L2mOiygJkHfS7XnTQPgHdvYMlRdXa06OztZikKpury8tBjCHaFaW1tVIBDQeWPirvVw3YAN5AKgWg5cXV1pD2iMc8FgUCeV0Ds7+6q029vbLRYODw/V8vKyBZ6laGOqyhEANpeK1zzMJKLRkpISXY4UekdpaGi4dpZgeV8QxNnZmS5BsmRjsjgXBjz0kN4z8U5PT7XHLCkxwvm1tTV92cgcqS8uLlaSwFtbWxoEE5JzAjoXBk7Fe8Z6fX1dNTc3J4+OjlxCM5OKBuvq6vQZAqRREezVVcGkJHMEbPIh6ggASLd4mJlMxVS2s7OTBJWu+fl5bZRKCXB3d1crrqmp0UmId0AD5hzKNYlQ8LnQ8yYH1h0BQJ7Knc6aN6DcpJmyurpqxVSEV65UA1kzIXSRdtFhmHriCACbfom/Cpi2SDZYVhSCoAHSXVlZqdckYZkPzBseZeM6wdqARjH+LdWeJ3ViaWkpinrmXRDk4fr6ev0Kiod8ZCQMpJ2Nc/zNhJWsJzh5GQ3IrycnJ391BEBpamr6CYm2hv5DeO+zP780ztJ8TZFhh+GQuicosLWNcvwCxifS2Ur7STY1NRVva2ubg4Ja/paYs8yoNJNwjc1+g6J876CKfs90JuM3YW9v7wt+hokyxpUAnIThsH+coP01ODj44o0BUHD4sVwicsE4CXNC9hvwT7PtzwoAir5DiwkI3mxOIjefaTGc+1bdFMDAwABD8FA8ygUAK0H2o38IHc/UTQFQ4NE3oPFPJhergFkejUavXUQcc858/+lEhPHHPOuk36VykOnp6Qcw8og1LtnNV48JZ0BaN568CyjLB6FQ6Ecn3Tn9M4KhhIxpXF5LEY7lnrB9ijnHSzkzwKIvQ/NOTEx8jEvoI3jmB9VPIP/iEdLfeHiwnrW0tLyPSysI6iN4iv/o6ur6mdi4rNK8grkCIEPkmW+GxzR3lnNMDLIVN40Azs3cjQC8dXkJAAD//zbgKocAAAAGSURBVAMAZEQRQ8m5HRwAAAAASUVORK5CYII=">   <!-- the lop rabbit -->
+<script>try { const t = localStorage.getItem("obsTheme"); if (localStorage.getItem("obsLines") === "hidden") document.documentElement.classList.add("lines-hidden"); if (!window.__OBS_VSCODE__ && (t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches))) document.documentElement.classList.add("dark"); } catch {}</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@observablehq/inspector@5/dist/inspector.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap">
+<style>
+:root{--blue:var(--c-3b5fc0, #3b5fc0);--line:var(--c-e6e6e6, #e6e6e6);--serif:"Poppins",system-ui,-apple-system,"Segoe UI",sans-serif;--sans:"Poppins",system-ui,-apple-system,"Segoe UI",sans-serif;--sans-serif:var(--sans);--mono:"Source Code Pro",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;padding:0;font:300 16px/1.6 var(--serif);color:var(--c-111111, #111);background:var(--c-ffffff, #fff)}   /* padding: VS Code adds its own to webview pages */
+button,select{font:inherit;cursor:pointer}
+header{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 16px;background:var(--c-ffffff, #fff);border-bottom:1px solid var(--c-e4e4e4, #e4e4e4);font:14px var(--sans)}
+#status{color:var(--c-777777, #777)}#status svg{vertical-align:-.2em;margin-right:4px}
+#status.saved svg{color:var(--c-666666, #666)}   /* the symbol inside: the same grey as the toolbar symbols */
+#status svg .ring{stroke:var(--c-cccccc, #ccc)}   /* the ring: the grey of the button borders, in every state */#status.error{color:var(--c-c0392b, #c0392b)}#status.saving svg{color:var(--c-666666, #666)}#status svg .spin{transform-box:view-box;transform-origin:12px 12px;animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+/* outline: slides in over the notebook from the right; it never changes the width of the notebook underneath */
+#outline{position:fixed;top:46px;right:0;bottom:0;width:300px;max-width:85vw;z-index:20;background:var(--c-ffffff, #fff);border-left:1px solid var(--line);display:flex;flex-direction:column;font:14px var(--sans);transform:translateX(100%);visibility:hidden;transition:transform .22s ease,visibility 0s .22s}
+#outline.open{transform:translateX(0);visibility:visible;box-shadow:-8px 0 24px #0002;transition:transform .22s ease}
+#outline .oh{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+#outline .oh button{border:0;background:none;font-size:14px;color:var(--c-777777, #777);cursor:pointer;border-radius:4px;padding:2px 6px}#outline .oh button:hover{background:var(--c-f3f3f3, #f3f3f3);color:var(--c-111111, #111)}
+#outline .items{overflow:auto;padding:6px 0;flex:1}
+#outline .it{display:flex;align-items:baseline;gap:8px;padding:4px 14px;cursor:pointer;color:var(--c-333333, #333);line-height:1.35;border-left:3px solid transparent;overflow-wrap:anywhere}
+#outline .it:hover{background:var(--c-f3f3f3, #f3f3f3)}#outline .it.l0{font-weight:600}
+#outline .it.active{border-left-color:var(--blue);background:var(--c-eef2fc, #eef2fc);color:var(--blue)}
+#outline .none{padding:14px;color:var(--c-888888, #888)}
+/* every cell is listed: headings as text, all other cells with a badge for their kind and a one-line preview */
+#outline .it.cellrow{align-items:center;padding-top:3px;padding-bottom:3px;font-size:13px;color:var(--c-555555, #555)}
+#outline .it.cellrow .txt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#outline .it.cellrow .txt.empty{color:var(--c-aaaaaa, #aaa);font-style:italic}
+#outline .it .n{flex:none;min-width:18px;text-align:right;color:var(--c-aaaaaa, #aaa);font:400 11px var(--sans)} /* the cell number, before everything else, in its own column */
+#outline .it .n + *{margin-left:calc(var(--l) * 14px)} /* the indentation by heading level starts after the number */
+#outline .it.head .ht{flex:1;min-width:0;overflow-wrap:anywhere}
+#outline .kind{flex:none;min-width:40px;text-align:center;font:700 10px/1 var(--sans);letter-spacing:.2px;padding:4px 5px;border-radius:5px;background:var(--c-eeeeee, #eee);color:var(--c-666666, #666)} /* one look for every kind: the label tells them apart */
+#titlewrap{flex:1 1 120px;min-width:120px;position:relative}   /* never squeezed away: when the window is narrow the toolbar wraps instead */
+#titleflash{position:absolute;inset:0;text-align:center;padding:3px 8px;border:1px solid transparent;border-radius:4px;font:500 15px/1.4 var(--sans);white-space:pre;overflow:hidden;pointer-events:none;color:var(--c-111111, #111)} /* mirror of the title field: shows the refused letter in red for a moment */
+#titleflash mark{background:#c0392b22;color:var(--c-c0392b, #c0392b);border-radius:3px}
+#title.flashing{color:transparent;caret-color:var(--c-111111, #111)}
+#titletip{position:absolute;top:calc(100% + 3px);z-index:30;background:var(--c-c0392b, #c0392b);color:var(--c-ffffff, #fff);font:12px/1 var(--sans);padding:5px 8px;border-radius:6px;white-space:nowrap;box-shadow:0 2px 8px #0003;pointer-events:none}
+#search{flex:0 1 150px;min-width:100px;border:1px solid var(--c-cccccc, #ccc);border-radius:4px;padding:2px 8px;font:13px var(--sans)}#searchcount{color:var(--c-777777, #777);font-size:12px;min-width:56px}
+.cell.hit:not(.code),.cell.hit:not(.code):hover{border-left-color:var(--c-f5a623, #f5a623)} /* orange while closed; open cells are blue as usual */
+.hl mark{background:#f5a62366;color:inherit;border-radius:2px;padding:0}
+header button,.add button{border:1px solid var(--c-cccccc, #ccc);background:var(--c-ffffff, #fff);border-radius:4px;padding:2px 8px;font:13px var(--sans)}
+header button:hover{background:var(--c-e9e9e9, #e9e9e9)}
+#footrow{display:flex;align-items:center}#footname{margin-left:auto;margin-right:8px;color:var(--c-888888, #888);font:13px var(--sans);user-select:none}#footlogo{height:36px;width:36px;user-select:none;opacity:.9}   /* a small surprise at the very end of the notebook; it is not part of the file */
+header button:not(#addchart) svg,#trashbtn svg{color:var(--c-666666, #666)}   /* the toolbar symbols are a quiet grey, lighter than the labels (Add Example Chart keeps its blue) */
+html.lines-hidden .cell:not(.code){border-left-color:var(--c-ffffff, #fff)}html.lines-hidden .cell:hover:not(.code){border-left-color:var(--c-d3d3d3, #d3d3d3)}   /* View ▸ Cell Marker ▸ On hover: no line until you hover; open-code (blue) lines stay */
+#viewbtn{padding:2px 7px}
+html.tb-icons header .lbl,html.tb-icons #footrow .lbl{display:none}html.tb-icons header button svg,html.tb-icons #footrow button svg{margin-right:0!important}html.tb-icons #status svg{margin-right:0}   /* toolbar: icons only (chosen, or automatic when the labels do not fit) */
+#viewmenu{position:fixed;right:16px;z-index:60;display:none;flex-direction:column;gap:8px;padding:12px 14px;background:var(--c-ffffff, #fff);border:1px solid var(--c-cccccc, #ccc);border-radius:8px;box-shadow:0 6px 24px #0003;font:13px var(--sans)}
+#viewmenu.open{display:flex}#viewmenu .row{display:flex;align-items:center;justify-content:space-between;gap:18px}#viewmenu .seg{display:flex;border:1px solid var(--c-cccccc, #ccc);border-radius:6px;overflow:hidden}
+#viewmenu .seg button{border:0;border-radius:0;border-right:1px solid var(--c-cccccc, #ccc);background:var(--c-ffffff, #fff);padding:3px 10px;font:13px var(--sans);cursor:pointer}#viewmenu .seg button:last-child{border-right:0}
+#viewmenu .seg button.on{background:var(--c-eef2fc, #eef2fc);color:var(--blue);font-weight:600}body.vs #viewmenu [data-k=theme]{display:none}   /* in VS Code the page follows the VS Code theme */.add button:hover{background:var(--c-f3f3f3, #f3f3f3)}
+#addchart{color:var(--blue);border-color:var(--c-b9c6ee, #b9c6ee)!important}#addchart.open{background:var(--c-eef2fc, #eef2fc)!important}
+#list{position:absolute;top:44px;left:12px;width:280px;max-height:70vh;overflow:auto;background:var(--c-ffffff, #fff);border:1px solid var(--c-cccccc, #ccc);border-radius:6px;box-shadow:0 6px 20px #0002;display:none;font:14px var(--sans)}
+#list.open{display:block}
+#exportmenu{position:fixed;top:44px;right:12px;z-index:20;min-width:260px;background:var(--c-ffffff, #fff);border:1px solid var(--c-cccccc, #ccc);border-radius:6px;box-shadow:0 6px 20px #0002;display:none;font:14px var(--sans);padding:4px 0}
+#exportmenu.open{display:block}#exportmenu div{display:flex;justify-content:space-between;gap:16px;padding:7px 12px;cursor:pointer}#exportmenu div:hover{background:var(--c-f3f3f3, #f3f3f3)}#exportmenu small{color:var(--c-888888, #888)}
+#list div{display:flex;justify-content:space-between;padding:7px 12px;cursor:pointer}#list div:hover{background:var(--c-f3f3f3, #f3f3f3)}#list small{color:var(--c-888888, #888);margin-left:auto}
+#list .nbdel{border:0;background:none;color:var(--c-b5b5b5, #b5b5b5);font:12px var(--sans);padding:0 4px;border-radius:4px;visibility:hidden;margin-left:10px;cursor:pointer}
+#list div:hover .nbdel{visibility:visible}#list .nbdel:hover{color:var(--c-c0392b, #c0392b)}#list .nbdel.armed{visibility:visible;background:var(--c-c0392b, #c0392b);color:var(--c-ffffff, #fff);padding:1px 7px}
+main{box-sizing:content-box;width:max(90vw,704px);max-width:calc(100% - 128px);margin:0;padding:16px 16px 40vh 112px}   /* left-aligned: the left padding holds the cell numbers and the two button columns, whose outer edge is 15px from the window's edge */
+#title{width:100%;min-width:0;text-align:center;border:1px solid transparent;border-radius:4px;outline:0;background:transparent;color:var(--c-111111, #111);font:500 15px/1.4 var(--sans);padding:3px 8px}
+#title:hover{background:var(--c-e9e9e9, #e9e9e9)}#title:focus{background:var(--c-ffffff, #fff);border-color:var(--c-cccccc, #ccc)}
+#problems{display:none;font:13px/1.5 var(--sans);background:var(--c-fff4f4, #fff4f4);border:1px solid var(--c-f0c4c4, #f0c4c4);border-radius:6px;padding:8px 12px;margin:0 0 14px;color:var(--c-8a1020, #8a1020)}
+#problems.show{display:block}#problems small{color:var(--c-aa6666, #a66)}
+/* cells */
+.cell,.out :is(h1,h2,h3,h4,h5,h6){scroll-margin-top:62px}
+.cell{position:relative;border-left:4px solid var(--c-ececec, #ececec);transition:border-color .12s;padding:0 0 0 10px;margin:3px 0 3px -14px}
+.cell.code{border-left-color:var(--blue)}
+.cell:hover:not(.code){border-left-color:var(--c-d3d3d3, #d3d3d3)}
+.cellnum{position:absolute;left:-14px;transform:translateX(-50%);white-space:nowrap;top:9px;font:300 12px/1 var(--sans);color:var(--c-b8b8b8, #b8b8b8);user-select:none;pointer-events:none;transition:color .12s}
+.cell:hover .cellnum{color:var(--c-8f8f8f, #8f8f8f)}
+.linehit{position:absolute;left:-4px;top:0;bottom:0;width:12px;cursor:pointer} /* the line itself is a click target for show/hide code */
+/* Side by side: a cell with a width (percent, the `width` attribute) shares its row with the cells after it until the widths add up to 100; the next one starts a new row. layout() sets
+   --w and .rowmid (a cell that is not the first of its row: it keeps a 90px strip at its left for its buttons, where the neighbour's border would be). Its left border drags the width. */
+#nb{display:flex;flex-wrap:wrap;margin-right:-2px}   /* 2px of slack so that rounding never pushes the last cell of a full row down */
+#nb>.add{flex:0 0 100%}#nb>.add.skip{display:none}   /* one "add" bar per row: below its last cell */
+/* every cell of a row has the same strip (90px) at its left: the first one's lies in the page margin. A cell's share is w% of (row width + strip), so equal widths give equal content */
+.cell{flex:0 0 calc(var(--w, 100) * 1% + (var(--w, 100) / 100 - 1) * 90px + 14px);box-sizing:border-box;min-width:0}
+.cell.rowmid{margin-left:76px}
+.cell.rowmid .linehit{left:-7px;width:18px;cursor:col-resize}.cell.rowmid:has(.linehit:hover){border-left-color:var(--blue)}
+body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!important}
+.cell::before{content:"";position:absolute;left:-87px;top:0;bottom:0;width:87px} /* invisible hover strip: hovering the margin reveals the gutter */
+.gutter{position:absolute;left:-87px;top:0;bottom:0;width:63px;display:flex;gap:3px;opacity:0;pointer-events:none}   /* two columns: .gout (move up, move down, delete) left of .gin (run, code, output, type) next to the cell */
+.gutter .gcol{align-self:flex-start;position:sticky;z-index:6;top:56px;display:flex;flex-direction:column;gap:3px;padding-top:3px} /* follows you down a long cell, below the sticky header */
+.cell:hover .gutter,.cell:has(textarea:focus) .gutter{opacity:1;pointer-events:auto}
+.cell:has(textarea:focus){z-index:2}.cell:hover{z-index:3} /* the hovered cell's (tall) gutter always wins over neighbours' */
+.gutter button{width:30px;height:24px;border-radius:7px;border:1px solid var(--c-cccccc, #ccc);background:var(--c-ffffff, #fff);color:var(--blue);padding:0;font-size:11px}
+.gutter button:hover{background:var(--blue);color:var(--c-ffffff, #fff)}
+.gutter .typebtn{font:700 9px/1 var(--sans);letter-spacing:-.3px}
+.gutter .up{margin-top:6px}   /* output + type, then a small gap, then move up / down / delete */
+.gutter .tool{color:var(--c-555555, #555);font-size:14px;line-height:1;padding:0 0 1px;display:flex;align-items:center;justify-content:center}
+.gutter .tool:hover{background:var(--c-555555, #555);color:var(--c-ffffff, #fff)}
+.gutter .del:hover,.gutter .del.armed{background:var(--c-c0392b, #c0392b);border-color:var(--c-c0392b, #c0392b)}
+.gutter .del{position:relative}
+.gutter .del.armed{color:var(--c-ffffff, #fff)}
+.gutter .merge.off{opacity:.35;pointer-events:none}
+#toast{position:fixed;left:16px;bottom:16px;z-index:70;display:none;align-items:center;gap:12px;max-width:calc(100vw - 32px);background:var(--c-333333, #333);color:var(--c-ffffff, #fff);font:13px var(--sans);padding:8px 8px 8px 14px;border-radius:8px;box-shadow:0 4px 16px #0004}
+#trashfoot{margin:36px 0 0;padding:14px 0 0;border-top:1px solid var(--c-d9d9d9, #d9d9d9);font:13px var(--sans)}   /* the end of the notebook: a line, then the button */
+#footrow>button{border:1px solid var(--c-cccccc, #ccc);background:var(--c-ffffff, #fff);border-radius:4px;padding:2px 8px;font:13px var(--sans);cursor:pointer}#footrow>button:hover{background:var(--c-e9e9e9, #e9e9e9)}
+#trash{display:none;flex-direction:column;margin-top:10px;width:min(560px,100%);max-height:60vh;background:var(--c-ffffff, #fff);border:1px solid var(--c-cccccc, #ccc);border-radius:8px;font:13px var(--sans)}
+#trash.open{display:flex}
+#trash .trh{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--c-eeeeee, #eee);font-weight:600}#trash .trsub{flex:1;font-weight:400;color:var(--c-888888, #888)}
+#trash .trall{border:1px solid var(--c-cccccc, #ccc);background:var(--c-ffffff, #fff);border-radius:4px;padding:1px 8px;font:12px var(--sans);cursor:pointer;color:inherit}#trash .trall:hover,#trash .trall.armed{background:var(--c-c0392b, #c0392b);border-color:var(--c-c0392b, #c0392b);color:var(--c-ffffff, #fff)}
+#trash .trx{border:0;background:none;font-size:14px;color:var(--c-666666, #666);cursor:pointer;padding:0 2px}#trash .trx:hover{color:var(--c-c0392b, #c0392b)}
+#trash .trlist{overflow:auto}#trash .none{padding:18px 14px;color:var(--c-888888, #888);text-align:center}
+#trash .tr{padding:8px 12px;border-bottom:1px solid var(--c-f0f0f0, #f0f0f0)}#trash .tr:last-child{border-bottom:0}
+#trash .trm{display:flex;align-items:center;gap:8px;color:var(--c-666666, #666);font-size:12px}#trash .trm .when{flex:1}
+#trash .badge{font:700 9px/1 var(--sans);color:var(--blue);border:1px solid var(--c-cccccc, #ccc);border-radius:5px;padding:3px 5px}
+#trash .trm button{border:1px solid var(--c-cccccc, #ccc);background:var(--c-ffffff, #fff);border-radius:4px;padding:2px 8px;font:12px var(--sans);cursor:pointer}#trash .trm .restore{color:var(--blue);border-color:var(--c-b9c6ee, #b9c6ee)}#trash .trm .restore:hover{background:var(--c-eef2fc, #eef2fc)}#trash .trm .forget:hover{color:var(--c-c0392b, #c0392b)}
+#trash pre{margin:6px 0 0;padding:6px 8px;background:var(--c-f7f7f7, #f7f7f7);font:12px/1.45 var(--mono);max-height:8.7em;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--c-24292e, #24292e)}
+#toast.show{display:flex}#toast button{background:var(--c-ffffff, #fff);color:var(--c-222222, #222);border:0;border-radius:5px;padding:3px 10px;font:600 12px var(--sans);cursor:pointer}#toast button:hover{background:var(--c-e8eefc, #e8eefc)}#toast button[hidden]{display:none}
+.cell.deleting{border-left-color:var(--c-c0392b, #c0392b)!important}   /* while "Click again to delete this cell" is showing: the cell's line turns red, and back to its own colour when the pointer leaves the button */
+.gutter .del.armed::after{content:"Click again to delete this cell";position:absolute;left:36px;top:50%;transform:translateY(-50%);white-space:nowrap;background:var(--c-c0392b, #c0392b);color:var(--c-ffffff, #fff);font:12px/1 var(--sans);padding:6px 9px;border-radius:7px;box-shadow:0 2px 8px #0003;pointer-events:none;z-index:5}
+.gutter .hid.off{color:var(--c-bbbbbb, #bbb)}
+.gutter .gout{visibility:hidden}.cell.tools .gutter .gout{visibility:visible}   /* the left column is opened and closed by the "⋯" button of that cell; only one cell has it open, and that cell keeps its buttons showing while the pointer is elsewhere; the column's space stays reserved so nothing moves */
+.cell.tools{z-index:4}.cell.tools .gutter{opacity:1;pointer-events:auto}   /* above the hovered neighbour (z-index 3): the open column is never covered, so it can always be closed */
+.cell.tools .gutter .gmore{background:var(--c-e8eefc, #e8eefc);color:var(--blue)}
+#typemenu{position:fixed;z-index:60;display:none;min-width:170px;background:var(--c-ffffff, #fff);border:1px solid var(--c-cccccc, #ccc);border-radius:6px;box-shadow:0 6px 20px #0003;font:13px var(--sans);padding:4px 0}
+#typemenu div{padding:5px 12px;cursor:pointer}#typemenu div:hover{background:var(--c-eef2fc, #eef2fc)}#typemenu div.sel{font-weight:700;color:var(--blue)}
+.gutter .tog{font-size:26px;line-height:1;padding:0 0 4px;display:flex;align-items:center;justify-content:center} /* bigger symbol, same 26px button */
+.cell.code .tog{background:var(--c-e8eefc, #e8eefc)}
+/* editor: transparent textarea over a highlighted <pre> */
+.editor{position:relative;background:var(--c-f7f7f7, #f7f7f7);display:none;margin-top:4px}
+.cell.code .editor{display:block}
+.editor pre,.editor textarea{margin:0;padding:6px 8px;border:0;font:13px/1.55 var(--mono);letter-spacing:normal;tab-size:2;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal}
+.editor pre{position:absolute;inset:0;pointer-events:none;color:var(--c-24292e, #24292e);overflow:hidden}
+.editor textarea{position:relative;display:block;width:100%;resize:none;overflow:hidden;outline:0;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--c-111111, #111)}
+.editor textarea::selection{background:#b4d5fe99}
+.kw{color:var(--c-d73a49, #d73a49)}.lit,.num{color:var(--c-005cc5, #005cc5)}.str{color:var(--c-0b7a4b, #0b7a4b)}.com{color:var(--c-6a737d, #6a737d);font-style:italic}.ref{color:var(--c-032f62, #032f62);font-weight:600}.bi{color:var(--c-6f42c1, #6f42c1)}
+.out{min-height:1.4em;padding:5px 0;overflow-x:auto}
+.cell-dt .out{overflow:visible;padding:3px 0}
+.cell-dt .editor,.cell-dt .peek,.cell-dt .gutter .tog,.cell-dt .gutter .typebtn,.cell-dt .linehit{display:none}
+.cell.code .out:empty,.cell.ran:not(.code) .out:empty{display:none} /* an empty output takes no space: the code peek takes its place */
+.out.pending{opacity:.45}
+.cell.hiddenout .out{display:none}
+.peek{display:none;padding:5px 0;font:12.5px/1.5 var(--mono);color:var(--c-8a8a8a, #8a8a8a);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.peek:empty::before{content:"empty cell";color:var(--c-bbbbbb, #bbb);font:12px var(--sans)}
+.cell.ran:not(.code) .out:empty ~ .peek,.cell.ran.hiddenout:not(.code) .peek{display:block} /* closed cell without output: show the first line of its code */
+.out.error{color:var(--c-b00020, #b00020);font:13px var(--mono);white-space:pre-wrap}
+.out.error details{font:12px var(--sans);color:var(--c-555555, #555);margin-top:6px}.out.error pre{max-height:260px;overflow:auto;font:12px var(--mono)}
+.out h1,.out h2,.out h3{font-family:var(--sans)}
+.out :is(h1,h2,h3,h4,h5,h6,p,ul,ol,blockquote,pre,table,figure):first-child{margin-top:0}
+.out :is(h1,h2,h3,h4,h5,h6,p,ul,ol,blockquote,pre,table,figure):last-child{margin-bottom:0}
+/* insert bars */
+.add{height:22px;display:flex;align-items:center;justify-content:center;gap:6px;opacity:0;transition:opacity .1s;position:relative}
+.add::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px dashed var(--c-cccccc, #ccc);z-index:0}
+.add button{position:relative;z-index:1;padding:0 8px;font-size:12px;line-height:17px}
+.add .more{position:absolute;left:-19px;top:50%;margin-top:-7px;width:14px;height:14px;padding:0;border:0;border-radius:0;background:none;font-size:0;color:var(--c-d3d3d3, #d3d3d3)}  /* borderless plus, stroke = cell line width (4px), centred on the line */
+.add .more::before,.add .more::after{content:"";position:absolute;background:currentColor;transition:background .12s}
+.add .more::before{left:0;right:0;top:5px;height:4px}
+.add .more::after{top:0;bottom:0;left:5px;width:4px}
+.add .more:hover,.add.open .more{background:none;color:var(--blue)}
+/* "Add Example Chart Type": a text button in the bar that opens the Add cell menu with the chart and example entries only */
+.add .chartsx,.add .dtx{color:var(--blue);border-color:var(--c-b9c6ee, #b9c6ee)}.add.chartmode.open .chartsx{background:var(--c-eef2fc, #eef2fc)}
+.add.chartmode.open .more{color:var(--c-d3d3d3, #d3d3d3)}   /* the + is not the button that opened this menu */
+.add:hover,.add:only-child,.add.open{opacity:1}
+/* completion popup */
+/* "Add cell" menu */
+#addmenu{position:fixed;z-index:70;display:none;flex-direction:column;width:330px;background:var(--c-ffffff, #fff);border:1px solid var(--c-d6d6d6, #d6d6d6);border-radius:10px;box-shadow:0 10px 32px #0003;font:300 14px var(--sans);overflow:hidden}
+#addmenu.show{display:flex}
+#addmenu .mh{flex:none;padding:12px 12px 0;font-weight:500;font-size:13px;color:var(--c-555555, #555)}
+#addmenu .filter{flex:none;margin:8px;padding:7px 10px;font:300 14px var(--sans);border:1px solid var(--c-cfd3da, #cfd3da);border-radius:8px;outline:0;background:var(--c-ffffff, #fff)}
+#addmenu .filter:focus{border-color:var(--c-6b82d6, #6b82d6);box-shadow:0 0 0 2px #6b82d633}
+#addmenu .list{flex:1;overflow:auto;border-top:1px solid var(--c-e8e8e8, #e8e8e8);padding-bottom:6px}
+#addmenu .sec{padding:14px 12px 4px;margin-top:6px;border-top:1px solid var(--c-e8e8e8, #e8e8e8);color:var(--c-8a8a8a, #8a8a8a);font-size:12.5px}
+#addmenu .sec:first-child{margin-top:0;border-top:0}
+#addmenu .mi{display:flex;align-items:center;gap:10px;padding:5px 10px 5px 12px;cursor:pointer}
+#addmenu .mi .mt{flex:1;min-width:0;line-height:1.3}
+#addmenu .mi b{display:block;font-weight:400;font-size:14.5px}
+#addmenu .mi small{display:block;color:var(--c-8a8a8a, #8a8a8a);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#addmenu .mi .ico{flex:none;width:34px;height:34px;border-radius:8px;overflow:hidden}
+#addmenu .mi .ico svg{width:34px;height:34px;display:block}
+#addmenu .mi.basic .ico{border-radius:50%;width:30px;height:30px}#addmenu .mi.basic .ico svg{width:30px;height:30px}
+#addmenu .mi.sel{background:var(--c-3b55b5, #3b55b5);color:var(--c-ffffff, #fff)}#addmenu .mi.sel small{color:var(--c-d6defa, #d6defa)}
+#addmenu .none{padding:16px 12px;color:var(--c-999999, #999)}
+#addmenu .note{padding:6px 12px;color:var(--c-b36b00, #b36b00);font-size:12px;background:var(--c-fff8ec, #fff8ec);border-bottom:1px solid var(--c-f0e0c0, #f0e0c0)}
+#ac{position:fixed;z-index:50;display:none;min-width:220px;max-height:232px;overflow:auto;background:var(--c-ffffff, #fff);border:1px solid var(--c-cccccc, #ccc);border-radius:6px;box-shadow:0 6px 20px #0003;font:13px var(--mono)}
+#ac div{display:flex;gap:8px;align-items:center;padding:3px 8px;cursor:pointer}
+#ac div.sel{background:var(--c-dbe7ff, #dbe7ff)}
+#ac small{margin-left:auto;color:var(--c-888888, #888);font:11px var(--sans);padding-left:12px}
+#ac i{font:700 10px var(--sans);width:16px;height:16px;border-radius:3px;text-align:center;line-height:16px;background:var(--c-eeeeee, #eee);color:var(--c-555555, #555);font-style:normal}
+body.vs #menu,body.vs #list{display:none!important}   /* inside VS Code, files are opened and managed by VS Code */
+/* VS Code styles a few elements for its own themes (code, kbd, blockquote, links, the scrollbar track); the notebook keeps its own look in every theme */
+html:has(body.vs){scrollbar-color:auto}
+body.vs :is(code,kbd){color:inherit;background:none;border:0;border-radius:0;box-shadow:none;padding:0;vertical-align:baseline}
+body.vs blockquote{background:none;border-color:inherit}
+body.vs a,body.vs a:hover{color:-webkit-link}
+#ac i.function{background:var(--c-ece3fb, #ece3fb);color:var(--c-6f42c1, #6f42c1)}#ac i.variable{background:var(--c-dfe6f5, #dfe6f5);color:var(--c-032f62, #032f62)}#ac i.property{background:var(--c-dbe7ff, #dbe7ff);color:var(--c-1a4fb5, #1a4fb5)}#ac i.keyword{background:var(--c-fde0e3, #fde0e3);color:var(--c-d73a49, #d73a49)}#ac i.builtin{background:var(--c-fdf0d5, #fdf0d5);color:var(--c-a15c00, #a15c00)}
+
+/* ---- colours. Every colour of this stylesheet and of the Data table is written var(--c-rrggbb, #rrggbb): the light theme is the fallback.
+   The dark theme (:root.dark, set when the browser or the VS Code theme is dark) gives each of them a dark value; in VS Code (:root.vst) the greys are
+   mixed from the theme's own editor background and foreground, so the page matches any theme. A new colour written plainly stays the same in dark. */
+:root.dark{color-scheme:dark;--c-005cc5:#2c8fff;--c-032f62:#81b6f5;--c-0b7a4b:#69eab3;--c-111111:#dfdfdf;--c-1a4fb5:#447ff1;--c-1f2f7a:#6a7cd2;--c-222222:#d1d1d1;--c-24292e:#bfc5cb;--c-2b7bb9:#65ade5;--c-2d3a55:#93a3c2;--c-2f46a6:#5f77dc;--c-3047bb:#6e81e3;--c-333333:#c4c4c4;--c-3b55b5:#7a8fdc;--c-3b55d9:#8092ef;--c-3b5fc0:#819be0;--c-444444:#b6b6b6;--c-4b63b8:#8fa0da;--c-555555:#a8a8a8;--c-666666:#9a9a9a;--c-6a737d:#9ea6af;--c-6b82d6:#899de6;--c-6d7686:#a3aab6;--c-6f42c1:#a889e0;--c-6f86d6:#8a9ee5;--c-777777:#8c8c8c;--c-7d93d2:#90a4df;--c-888888:#7e7e7e;--c-8a1020:#e3586a;--c-8a6d00:#f6d557;--c-8a8a8a:#7d7d7d;--c-8b94a5:#adb4c2;--c-8d96a6:#adb5c2;--c-8f8f8f:#797979;--c-999999:#707070;--c-9aa3b2:#adb5c3;--c-9fb1e3:#384568;--c-a15c00:#f5a73f;--c-a9b2cf:#474d61;--c-a9c2f0:#2b3e62;--c-aa6666:#cfa0a0;--c-aaaaaa:#636363;--c-aab2c0:#abb4c4;--c-b00020:#f42f53;--c-b36b00:#ffa31a;--c-b3b9c5:#4e525a;--c-b42318:#f34c3f;--c-b5b5b5:#5a5a5a;--c-b8b8b8:#575757;--c-b9c6ee:#2b3656;--c-bbbbbb:#555555;--c-c0392b:#e87569;--c-c0509a:#de91c4;--c-c9d0e6:#31374a;--c-cccccc:#474747;--c-cdd5f1:#262e49;--c-cfd3da:#3b3f45;--c-cfd6e4:#333945;--c-d3d3d3:#414141;--c-d3d8e3:#333842;--c-d5d9e6:#313441;--c-d5dbe6:#313641;--c-d6d6d6:#3f3f3f;--c-d6defa:#1b2545;--c-d73a49:#ee818c;--c-d89a2a:#f0c578;--c-d9534f:#ed8683;--c-d9d9d9:#3c3c3c;--c-dbe2ee:#29303d;--c-dbe7ff:#142444;--c-dcdfe6:#31343b;--c-dfe3ea:#2d3139;--c-dfe3ee:#292d3a;--c-dfe6f5:#212a3c;--c-e3b25c:#f2c87e;--c-e3e8ef:#282e36;--c-e3eaf5:#212a38;--c-e4e4e4:#333333;--c-e6e6e6:#323232;--c-e6eaf2:#252a35;--c-e6edf7:#1f2937;--c-e8e8e8:#303030;--c-e8eefc:#172139;--c-e9e9e9:#2f2f2f;--c-e9ebef:#292c31;--c-e9eff7:#1f2834;--c-ece3fb:#26193c;--c-ececec:#2d2d2d;--c-eeeeee:#2b2b2b;--c-eef1f6:#21262f;--c-eef2fb:#192133;--c-eef2fc:#171f34;--c-f0c4c4:#4f2828;--c-f0dcb4:#5a4a2a;--c-f0e0c0:#524428;--c-f0f0f0:#2a2a2a;--c-f1f4fb:#192030;--c-f1f5fa:#1b242f;--c-f3f3f3:#272727;--c-f3f6fb:#1a212e;--c-f3f6fd:#151e31;--c-f5a623:#ffc970;--c-f7f7f7:#242424;--c-f7f8fa:#232323;--c-f7f9fd:#161e2c;--c-f8f9fc:#212121;--c-fde0e3:#3f161a;--c-fdf0d5:#473818;--c-fff4f4:#340f0f;--c-fff8ec:#392a11;--c-ffffff:#1d1d1d}
+/* the Observable inspector (object output) takes its colours from these variables; Plot, KaTeX and Inputs follow the text colour */
+:root.dark{--syntax_normal:#d8dee9;--syntax_comment:#8b949e;--syntax_number:#79c0ff;--syntax_keyword:#ff7b72;--syntax_atom:#7ee787;--syntax_string:#a5d6ff;--syntax_error:#5c1d2e;--syntax_unknown_variable:#9aa4b2;--syntax_known_variable:#8cc8ff;--syntax_key:#d2a8ff}
+:root.dark .observablehq--error,:root.dark .observablehq--red{color:#ff7b72}
+:root.dark .dt .cats.dim .seg:not(.hl),:root.dark .dt .cats.hasel .seg:not(.sel){color:#9aa3b5}   /* the labels of dimmed Data table categories (white on pale in light) */
+:root.dark .observablehq input:not([type=range]):not([type=checkbox]):not([type=radio]),:root.dark .observablehq select,:root.dark .observablehq textarea{background:var(--c-ffffff,#fff);color:inherit}
+:root.vst{--c-111111:color-mix(in srgb, var(--vscode-editor-background, #fff) 7%, var(--vscode-editor-foreground, #000));--c-222222:color-mix(in srgb, var(--vscode-editor-background, #fff) 13%, var(--vscode-editor-foreground, #000));--c-333333:color-mix(in srgb, var(--vscode-editor-background, #fff) 20%, var(--vscode-editor-foreground, #000));--c-444444:color-mix(in srgb, var(--vscode-editor-background, #fff) 27%, var(--vscode-editor-foreground, #000));--c-555555:color-mix(in srgb, var(--vscode-editor-background, #fff) 33%, var(--vscode-editor-foreground, #000));--c-666666:color-mix(in srgb, var(--vscode-editor-background, #fff) 40%, var(--vscode-editor-foreground, #000));--c-777777:color-mix(in srgb, var(--vscode-editor-background, #fff) 47%, var(--vscode-editor-foreground, #000));--c-888888:color-mix(in srgb, var(--vscode-editor-background, #fff) 53%, var(--vscode-editor-foreground, #000));--c-8a8a8a:color-mix(in srgb, var(--vscode-editor-background, #fff) 54%, var(--vscode-editor-foreground, #000));--c-8f8f8f:color-mix(in srgb, var(--vscode-editor-background, #fff) 56%, var(--vscode-editor-foreground, #000));--c-999999:color-mix(in srgb, var(--vscode-editor-background, #fff) 60%, var(--vscode-editor-foreground, #000));--c-aaaaaa:color-mix(in srgb, var(--vscode-editor-background, #fff) 67%, var(--vscode-editor-foreground, #000));--c-b5b5b5:color-mix(in srgb, var(--vscode-editor-background, #fff) 71%, var(--vscode-editor-foreground, #000));--c-b8b8b8:color-mix(in srgb, var(--vscode-editor-background, #fff) 72%, var(--vscode-editor-foreground, #000));--c-bbbbbb:color-mix(in srgb, var(--vscode-editor-background, #fff) 73%, var(--vscode-editor-foreground, #000));--c-cccccc:color-mix(in srgb, var(--vscode-editor-background, #fff) 80%, var(--vscode-editor-foreground, #000));--c-d3d3d3:color-mix(in srgb, var(--vscode-editor-background, #fff) 83%, var(--vscode-editor-foreground, #000));--c-d6d6d6:color-mix(in srgb, var(--vscode-editor-background, #fff) 84%, var(--vscode-editor-foreground, #000));--c-d9d9d9:color-mix(in srgb, var(--vscode-editor-background, #fff) 85%, var(--vscode-editor-foreground, #000));--c-e4e4e4:color-mix(in srgb, var(--vscode-editor-background, #fff) 89%, var(--vscode-editor-foreground, #000));--c-e6e6e6:color-mix(in srgb, var(--vscode-editor-background, #fff) 90%, var(--vscode-editor-foreground, #000));--c-e8e8e8:color-mix(in srgb, var(--vscode-editor-background, #fff) 91%, var(--vscode-editor-foreground, #000));--c-e9e9e9:color-mix(in srgb, var(--vscode-editor-background, #fff) 91%, var(--vscode-editor-foreground, #000));--c-ececec:color-mix(in srgb, var(--vscode-editor-background, #fff) 93%, var(--vscode-editor-foreground, #000));--c-eeeeee:color-mix(in srgb, var(--vscode-editor-background, #fff) 93%, var(--vscode-editor-foreground, #000));--c-f0f0f0:color-mix(in srgb, var(--vscode-editor-background, #fff) 94%, var(--vscode-editor-foreground, #000));--c-f3f3f3:color-mix(in srgb, var(--vscode-editor-background, #fff) 95%, var(--vscode-editor-foreground, #000));--c-f7f7f7:color-mix(in srgb, var(--vscode-editor-background, #fff) 97%, var(--vscode-editor-foreground, #000));--c-f7f8fa:color-mix(in srgb, var(--vscode-editor-background, #fff) 97%, var(--vscode-editor-foreground, #000));--c-f8f9fc:color-mix(in srgb, var(--vscode-editor-background, #fff) 97%, var(--vscode-editor-foreground, #000));--c-ffffff:color-mix(in srgb, var(--vscode-editor-background, #fff) 100%, var(--vscode-editor-foreground, #000))}
+</style>
+</head>
+<body>
+<header>
+  <button id="menu" title="Notebooks: open, create or delete"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px"><rect x="4.5" y="3" width="15" height="18" rx="2.2"/><path d="M8.5 3v18M12.5 8h4M12.5 12h4"/></svg><span class="lbl">Notebooks</span></button><div id="list"></div>
+  <button id="addchart" title="Insert an example chart (or other example) after the cell you are in"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px;overflow:visible"><g fill="currentColor" stroke="none"><rect x="1.5" y="7.5" width="4" height="14" rx="1"/><rect x="7" y="11" width="4" height="10.5" rx="1"/><rect x="12.5" y="17.8" width="4" height="3.7" rx="1"/></g><path d="M18.8 1.2v14M11.8 8.2h14"/></svg><span class="lbl">Add Example Chart</span></button>
+  <button id="fork" title="Make a copy of this notebook and open it"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px"><rect x="9" y="9" width="12" height="12" rx="2.2"/><path d="M5.5 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v.5"/></svg><span class="lbl">Fork</span></button>
+  <input id="search" type="search" placeholder="Search…" spellcheck="false" title="Search all cells; cells with a match get an orange marker (Esc clears)"><span id="searchcount"></span>
+  <span id="titlewrap"><input id="title" placeholder="Untitled" spellcheck="false" title="Notebook title"><div id="titleflash" hidden aria-hidden="true"></div><div id="titletip" hidden></div></span>
+  <span id="status"></span>
+  <button id="exportbtn" hidden title="Preview the notebook as a page, or download it as one HTML file">Export ▾</button>
+  <button id="runall" title="Run all cells"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-.2em;margin-right:4px"><g fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M2 5.5v13l9-6.5z" opacity=".28"/><path d="M7 5.5v13l9-6.5z" opacity=".55"/><path d="M12 5.5v13l9-6.5z"/></g></svg><span class="lbl">Run all</span></button>
+  <button id="codeall" title="Show or hide the code of every cell"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:3px"><path d="M8.5 6 2.5 12l6 6M15.5 6l6 6-6 6"/></svg><span class="lbl">Code</span></button>
+  <button id="viewbtn" title="View: theme and toolbar" aria-expanded="false"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+  <button id="outlinebtn" title="Show or hide the outline of this notebook" aria-expanded="false"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px"><path d="M10 6h11M14 12h7M14 18h7"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor" stroke="none"/><circle cx="8.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="8.5" cy="18" r="1.3" fill="currentColor" stroke="none"/></svg><span class="lbl">Outline</span></button>
+</header>
+<div id="exportmenu"><div data-k="tab">Preview in a new tab</div><div data-k="window">Preview in a new window</div><div data-k="download">Download as HTML file<small>data files embedded</small></div></div>
+<aside id="outline" aria-label="Outline"><div class="oh"><b>Outline</b><button id="outlineclose" title="Close the outline">✕</button></div><div class="items"></div></aside>
+<main><div id="problems"></div><div id="nb"></div><footer id="trashfoot"><div id="footrow"><button id="trashbtn" title="Cells you deleted from this notebook: look at them and restore them" aria-expanded="false"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12.2a2 2 0 0 0 2 1.8h6a2 2 0 0 0 2-1.8L18 7M9 7V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V7"/></svg><span class="lbl">Deleted cells</span></button><span id="footname">LOP - Local Observable Plot</span><img id="footlogo" alt="lop" title="lop: Local Observable Plot" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4IiB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCI+PGRlZnM+CjxyYWRpYWxHcmFkaWVudCBpZD0iaGVhZCIgY3g9Ii41IiBjeT0iLjQyIiByPSIuNjUiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2I0YjRiNCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzhhOGE4YSIvPjwvcmFkaWFsR3JhZGllbnQ+CjxyYWRpYWxHcmFkaWVudCBpZD0iYm9keSIgY3g9Ii41IiBjeT0iLjMiIHI9Ii44Ij48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNhOWE5YTkiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM3ZjdmN2YiLz48L3JhZGlhbEdyYWRpZW50Pgo8bGluZWFyR3JhZGllbnQgaWQ9ImVhciIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzdhN2E3YSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzVlNWU1ZSIvPjwvbGluZWFyR3JhZGllbnQ+CjxsaW5lYXJHcmFkaWVudCBpZD0idGlsZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2Y0ZjRmNCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2RjZGNkYyIvPjwvbGluZWFyR3JhZGllbnQ+CjwvZGVmcz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2NCA2NCkgc2NhbGUoMS4xNykgdHJhbnNsYXRlKC02NCAtNzUpIj4KPGVsbGlwc2UgY3g9IjY0IiBjeT0iMTIyIiByeD0iMzAiIHJ5PSIzLjUiIGZpbGw9IiMwMDAiIG9wYWNpdHk9Ii4xMiIvPgo8ZWxsaXBzZSBjeD0iNjQiIGN5PSI5MyIgcng9IjMxIiByeT0iMjgiIGZpbGw9InVybCgjYm9keSkiLz4KPGVsbGlwc2UgY3g9IjY0IiBjeT0iMTAxIiByeD0iMTYiIHJ5PSIxOSIgZmlsbD0iI2M0YzRjNCIvPgo8Zz48cGF0aCBkPSJNNDcgMzNDMzcgMjggMjcgMzYgMjUgNTVDMjMgNzEgMjQgODcgMzIgOTBDNDAgOTEgNDMgNzcgNDUgNjNDNDcgNTIgNDkgNDIgNDcgMzNaIiBmaWxsPSJ1cmwoI2VhcikiLz48cGF0aCBkPSJNNDMgNDFDMzUgNDAgMzAgNDkgMzAgNjJDMzAgNjkgMzEgNzcgMzQgNzhDMzggNzcgNDAgNjggNDEgNThDNDIgNTEgNDQgNDYgNDMgNDFaIiBmaWxsPSIjOWE5YTlhIiBvcGFjaXR5PSIuNSIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMjggMCkgc2NhbGUoLTEgMSkiPjxwYXRoIGQ9Ik00NyAzM0MzNyAyOCAyNyAzNiAyNSA1NUMyMyA3MSAyNCA4NyAzMiA5MEM0MCA5MSA0MyA3NyA0NSA2M0M0NyA1MiA0OSA0MiA0NyAzM1oiIGZpbGw9InVybCgjZWFyKSIvPjxwYXRoIGQ9Ik00MyA0MUMzNSA0MCAzMCA0OSAzMCA2MkMzMCA2OSAzMSA3NyAzNCA3OEMzOCA3NyA0MCA2OCA0MSA1OEM0MiA1MSA0NCA0NiA0MyA0MVoiIGZpbGw9IiM5YTlhOWEiIG9wYWNpdHk9Ii41Ii8+PC9nPgo8ZWxsaXBzZSBjeD0iNjQiIGN5PSI1OCIgcng9IjMxIiByeT0iMjUiIGZpbGw9InVybCgjaGVhZCkiLz4KPGVsbGlwc2UgY3g9IjU2IiBjeT0iNjkiIHJ4PSIxMC41IiByeT0iOC41IiBmaWxsPSIjZDBkMGQwIi8+PGVsbGlwc2UgY3g9IjcyIiBjeT0iNjkiIHJ4PSIxMC41IiByeT0iOC41IiBmaWxsPSIjZDBkMGQwIi8+CjxlbGxpcHNlIGN4PSI0OSIgY3k9IjU1IiByeD0iMyIgcnk9IjMuNSIgZmlsbD0iIzI2MjYyNiIvPjxlbGxpcHNlIGN4PSI3OSIgY3k9IjU1IiByeD0iMyIgcnk9IjMuNSIgZmlsbD0iIzI2MjYyNiIvPgo8Y2lyY2xlIGN4PSI0OS45IiBjeT0iNTMuOCIgcj0iMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjg1Ii8+PGNpcmNsZSBjeD0iNzkuOSIgY3k9IjUzLjgiIHI9IjEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii44NSIvPgo8cGF0aCBkPSJNNjAuNiA2Mi41aDYuOGMwIDIuNi0xLjUgNC0zLjQgNHMtMy40LTEuNC0zLjQtNHoiIGZpbGw9IiM2ZjZmNmYiLz4KPHBhdGggZD0iTTY0IDY2LjV2M002NCA2OS41Yy0xLjYgMi42LTQuOCAyLjgtNi40LjRNNjQgNjkuNWMxLjYgMi42IDQuOCAyLjggNi40LjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzY2NiIgc3Ryb2tlLXdpZHRoPSIxLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8cGF0aCBkPSJNNTMgNjlsLTEyIC0yTTUzIDcybC0xMiAzTTc1IDY5bDEyIC0yTTc1IDcybDEyIDMiIHN0cm9rZT0iI2VjZWNlYyIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9Ii44NSIvPgo8Zz48ZWxsaXBzZSBjeD0iNTEiIGN5PSIxMTYiIHJ4PSI5LjUiIHJ5PSI2IiBmaWxsPSIjYjliOWI5Ii8+PHBhdGggZD0iTTQ3IDExM3Y1TTUxIDExMi41djUuNU01NSAxMTN2NSIgc3Ryb2tlPSIjOGE4YThhIiBzdHJva2Utd2lkdGg9IjEuMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEyOCAwKSBzY2FsZSgtMSAxKSI+PGVsbGlwc2UgY3g9IjUxIiBjeT0iMTE2IiByeD0iOS41IiByeT0iNiIgZmlsbD0iI2I5YjliOSIvPjxwYXRoIGQ9Ik00NyAxMTN2NU01MSAxMTIuNXY1LjVNNTUgMTEzdjUiIHN0cm9rZT0iIzhhOGE4YSIgc3Ryb2tlLXdpZHRoPSIxLjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvZz48L2c+PC9zdmc+"></div></footer></main>
+<div id="ac"></div>
+
+<script type="module">
+import {Runtime, Inspector, Library} from "https://cdn.jsdelivr.net/npm/@observablehq/runtime@5.9.9/dist/runtime.js";
+import {highlight, sourceItems, filterItems, scanDecl, esc, OJS, isCode} from "./editor.js";
+import {mountDataTable, DataTable} from "./datatable.js";
+import {patchDataTable, dataArgOf} from "./dtcode.js";
+
+const DT = "application/x-datatable"; // Data table cell: its "code" is a small JSON settings object (source, filters, sort, …)
+const TYPES = {"module": "JavaScript", [OJS]: "Observable JS (classic)", "text/markdown": "Markdown", "text/html": "HTML", "application/x-tex": "TeX", "text/vnd.graphviz": "DOT", [DT]: "Data table"};
+const BADGE = {"module": "JS", "text/markdown": "MD", "text/html": "HTML", "application/x-tex": "TeX", "text/vnd.graphviz": "DOT", [OJS]: "OJS", [DT]: "DT"};
+const EYE = (slash) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/>${slash ? '<path d="M3 3l18 18"/>' : ""}</svg>`;
+const KIND = {function: "ƒ", variable: "v", property: "p", builtin: "b", global: "g", keyword: "k", text: "w"};
+const NOOP = {pending() {}, fulfilled() {}, rejected() {}};
+const $ = (s) => document.querySelector(s);
+const el = (tag, cls, html) => Object.assign(document.createElement(tag), {className: cls ?? "", innerHTML: html ?? ""});
+// ---------- host: this page is served by server.js (HTTP), or lives in a VS Code webview where the extension answers the same requests ----------
+const VS = globalThis.__OBS_VSCODE__ ?? null;            // set by the extension: {name}
+const vscode = VS ? acquireVsCodeApi() : null;
+const waiting = new Map(); let callId = 0;
+const call = (msg) => new Promise((ok) => { waiting.set(++callId, ok); vscode.postMessage({...msg, id: callId}); });
+const api = VS ? (u, o) => call({type: "api", method: o?.method ?? "GET", path: "/api/" + u, body: o?.body})
+  : (u, o) => fetch("/api/" + u, o && {...o, body: JSON.stringify(o.body), headers: {"content-type": "application/json"}}).then((r) => r.json());
+if (VS) {
+  document.body.classList.add("vs");
+  globalThis.__obsSaveFile = (fileName, text) => call({type: "saveFile", fileName, text}).then((r) => r?.error && status(r.error));   // the Data table's CSV export
+  for (const k of ["error", "unhandledrejection"]) addEventListener(k, (e) => vscode.postMessage({type: "log", text: String(e.error?.stack ?? e.reason?.stack ?? e.reason ?? e.message)}));
+}
+const sstat = (s) => status(VS ? "" : s);                // "Saved" is for the file on a server; in VS Code its editor shows what is saved
+const isProse = (c) => c.type === "text/markdown" || c.type === "text/html";
+
+// ---------- theme: dark when the browser's setting says so, in VS Code when the theme is dark ----------
+// Browser: light unless you choose otherwise with the button in the header (Light → Dark → Auto = follow the system), remembered in this browser.
+// VS Code: always the VS Code theme.
+const pref = (key, allowed, dflt) => { try { const t = localStorage.getItem(key); return allowed.includes(t) ? t : dflt; } catch { return dflt; } };
+const themePref = () => pref("obsTheme", ["light", "dark", "auto"], "light"), toolbarPref = () => pref("obsToolbar", ["auto", "text", "icons"], "auto"), linesPref = () => pref("obsLines", ["grey", "hidden"], "grey");
+const viewMenu = Object.assign(el("div", "", `<div class="row" data-k="theme"><span>Theme</span><div class="seg"><button data-v="light">Light</button><button data-v="dark">Dark</button><button data-v="auto" title="Follow the system">Auto</button></div></div>
+  <div class="row" data-k="lines"><span>Cell Marker</span><div class="seg"><button data-v="grey" title="The grey line at the left of every cell is always there">Always</button><button data-v="hidden" title="No line at the left of a cell until you hover it">On hover</button></div></div>
+  <div class="row" data-k="toolbar"><span>Toolbar</span><div class="seg"><button data-v="auto" title="Text while there is room, icons when the window is narrow">Auto</button><button data-v="text">Icons + text</button><button data-v="icons">Icons</button></div></div>`), {id: "viewmenu"});
+document.body.append(viewMenu);
+function renderView() {
+  document.documentElement.classList.toggle("lines-hidden", linesPref() === "hidden");
+  for (const [k, v] of [["theme", themePref()], ["lines", linesPref()], ["toolbar", toolbarPref()]]) viewMenu.querySelectorAll(`[data-k=${k}] button`).forEach((b) => b.classList.toggle("on", b.dataset.v === v));
+}
+function applyTheme() {
+  const b = document.body, hc = b.classList.contains("vscode-high-contrast") && !b.classList.contains("vscode-high-contrast-light"), p = themePref();
+  const dark = VS ? b.classList.contains("vscode-dark") || hc : p === "dark" || (p === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.classList.toggle("dark", dark); document.documentElement.classList.toggle("vst", !!VS);
+  renderView();
+}
+function fitToolbar() {   // "Auto": labels stay while the toolbar fits on one row, otherwise the buttons shrink to icons
+  const root = document.documentElement, mode = toolbarPref();
+  root.classList.toggle("tb-icons", mode === "icons");
+  if (mode === "auto") { root.classList.remove("tb-icons"); if (document.querySelector("header").offsetHeight > 60) root.classList.add("tb-icons"); }
+}
+const toggleView = (on = !viewMenu.classList.contains("open")) => { viewMenu.style.top = document.querySelector("header").offsetHeight + 6 + "px"; viewMenu.classList.toggle("open", on); $("#viewbtn").setAttribute("aria-expanded", String(on)); };
+$("#viewbtn").onclick = () => toggleView();
+viewMenu.addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-v]"); if (!b) return;
+  try { localStorage.setItem({theme: "obsTheme", lines: "obsLines", toolbar: "obsToolbar"}[b.closest(".row").dataset.k], b.dataset.v); } catch {}
+  applyTheme(); fitToolbar();
+});
+document.addEventListener("mousedown", (e) => { if (viewMenu.classList.contains("open") && !viewMenu.contains(e.target) && !e.target.closest("#viewbtn")) toggleView(false); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && viewMenu.classList.contains("open")) toggleView(false); });
+addEventListener("resize", fitToolbar); document.fonts?.ready.then(fitToolbar);
+fitToolbar();
+applyTheme(); matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
+if (VS) new MutationObserver(applyTheme).observe(document.body, {attributes: true, attributeFilter: ["class"]});   // the user switches VS Code's theme
+
+// ---------- runtime ----------
+// In VS Code the standard library's packages (d3, Plot, Inputs, KaTeX, …) are files inside the extension (see vscode/build.mjs): names that match one of them
+// load from there, everything else (your own require("x"), DuckDB, …) still goes through the runtime's usual CDN resolver.
+function libResolver({base, index}) {
+  const fallback = Library.resolveFrom(), NAME = /^((?:@[^/@]+\/)?[^/@]+)(?:@([^/]+))?(?:\/(.*))?$/, pkgs = new Map();
+  for (const p of index) pkgs.set(p.name, [...(pkgs.get(p.name) ?? []), p]);
+  return async (name, from) => {   // async like the default one: the runtime calls .then on require.resolve(…)
+    const m = NAME.exec(name);
+    if (m && !/^(\w+:)|^[.\/\s_]/.test(name)) {
+      const [, pkg, ver, path] = m;
+      for (const p of pkgs.get(pkg) ?? []) {
+        // "d3@7", "d3@7.9.0" (what the runtime asks for: p.asks) or the exact bundled version mean this copy; a bare "d3" only does when a bundled library asks for its own dependency (a bare name from a cell means "the latest")
+        if (ver ? !(p.version === ver || p.asks === ver || p.version.startsWith(ver + ".")) : !(typeof from === "string" && from.startsWith(base))) continue;
+        const file = path ?? p.main;
+        if (p.files.includes(file) || (file.endsWith("/") && p.files.some((f) => f.startsWith(file)))) return `${base}${pkg}@${p.version}/${file}`;
+      }
+    }
+    return fallback(name, from);
+  };
+}
+if (VS?.libs) Library.require = Library.requireFrom(libResolver(VS.libs));
+const lib = new Library();
+const builtinValue = async (n) => (typeof lib[n] === "function" ? lib[n]() : lib[n]);
+const Mutable = (value) => { // Notebook Kit style: const x = Mutable(0); x.value = 1 (in the declaring cell)
+  let change;
+  const G = typeof lib.Generators === "function" ? lib.Generators() : lib.Generators;
+  const g = G.observe((c) => { change = c; if (value !== undefined) c(value); });
+  return Object.defineProperty(g, "value", {get: () => value, set: (v) => void change((value = v))});
+};
+const FileAttachment = (file, base) => { // resolves inside the server's files/ folder; accepts "x.csv", "./x.csv", URLs, {name|path} objects
+  let name = typeof file === "string" ? file : file instanceof URL ? file.href : file?.path ?? file?.name ?? String(file);
+  const remote = /^https?:/.test(name) && new URL(name).origin !== location.origin;
+  if (!remote) { try { if (/^https?:/.test(name)) name = new URL(name).pathname; } catch {} name = decodeURIComponent(name).replace(/^\/?files\//, "").replace(/^(\.\/)+/, "").replace(/^\/+/, ""); }
+  const url = remote ? name : new URL("/files/" + name.split("/").map(encodeURIComponent).join("/"), location.href).href;
+  const notFound = () => new Error(`File not found: ${name} — put it in the files/ folder or next to the notebook.`);
+  const get = VS && !remote   // in VS Code the extension reads the file; the page gets its bytes
+    ? () => call({type: "file", name}).then((r) => (r?.bytes ? new Response(r.bytes, {headers: {"content-type": r.type}}) : Promise.reject(notFound())))
+    : () => fetch(url).then((r) => (r.ok ? r : Promise.reject(new Error(`File not found: ${name} — looked for ${url}. Put it in the files/ folder or next to the notebook.`))));
+  const pageUrl = VS && !remote ? () => get().then((r) => r.blob()).then((b) => URL.createObjectURL(b)) : async () => url;
+  const csv = async ({typed = false, delimiter = ","} = {}) => {
+    const d3 = await builtinValue("d3"), text = await get().then((r) => r.text());
+    return d3.dsvFormat(delimiter).parse(text, typed ? d3.autoType : undefined);
+  };
+  return {name, url: pageUrl, text: () => get().then((r) => r.text()), json: () => get().then((r) => r.json()),
+    blob: () => get().then((r) => r.blob()), arrayBuffer: () => get().then((r) => r.arrayBuffer()),
+    csv, tsv: (o) => csv({...o, delimiter: "\t"}),
+    image: () => new Promise((ok, no) => { const i = new Image; i.onload = () => ok(i); i.onerror = () => no(new Error(`Cannot load ${name}`)); pageUrl().then((u) => { i.src = u; }, no); })};
+};
+const width = () => { // the notebook's `width`: tracks the cell column, so charts sized with it fill the new, wider cells
+  const G = typeof lib.Generators === "function" ? lib.Generators() : lib.Generators, nbEl = $("#nb");
+  return G.observe((notify) => {
+    let w = nbEl.clientWidth; notify(w);
+    const ro = new ResizeObserver(() => { if (nbEl.clientWidth !== w) { w = nbEl.clientWidth; notify(w); } });
+    ro.observe(nbEl);
+    return () => ro.disconnect();
+  });
+};
+// "Save" in a DataTable(data, {...}) cell writes the current filters / sort / columns / slice / types / widths into the cell's options
+// names of other cells are visible inside the expressions of a DataTable's "+" columns (Reference a cell value)
+globalThis.__dtScope = new Proxy({}, {has: (_, k) => typeof k === "string" && k !== "row" && k !== "d" && k !== "index" && values.has(k), get: (_, k) => (typeof k === "string" ? values.get(k) : undefined)});
+// DataTable(data, {name: "pens"}): the table's rows (derived columns, filters, sort, columns, slice applied) become the notebook variable `pens`
+function registerDT(c, host) {
+  const n = host.dtName;
+  if (!/^[A-Za-z_$][\w$]*$/.test(n)) return status(`"${n}" is not a valid variable name`);
+  if (c.dtName === n) return;
+  if (known().declared.has(n)) return status(`The name "${n}" is already used by another cell`);
+  const G = typeof lib.Generators === "function" ? lib.Generators() : lib.Generators;
+  const v = main.variable(NOOP);
+  v.define(n, [], () => G.observe((notify) => { notify(host.value); const f = () => { values.set(n, host.value); notify(host.value); }; host.addEventListener("input", f); return () => host.removeEventListener("input", f); }));
+  c.vars.push(v); c.dtName = n; c.compiled.push(n); values.set(n, host.value);
+  paintAll();
+}
+const dtCellOf = (e) => cells.find((x) => x.el === e.target.closest?.(".cell"));
+const dtIndex = (c, e) => Math.max(0, [...c.out.querySelectorAll(".dt")].filter((d) => d.parentElement?.closest(".dt") == null).indexOf(e.target.closest(".dt")));
+document.addEventListener("datatable-sources", (e) => { const c = dtCellOf(e); if (c) e.detail.respond(listSources(c.dtName)); });
+document.addEventListener("datatable-info", (e) => {
+  const c = dtCellOf(e); if (!c) return;
+  const t = dataArgOf(c.value, dtIndex(c, e)) ?? "", file = /FileAttachment\(\s*["'`]([^"'`]+)/.exec(t)?.[1];
+  e.detail.respond(file ? file : /^[A-Za-z_$][\w$.]*$/.test(t) ? t : "custom data");
+});
+document.addEventListener("datatable-save", (e) => {
+  const cell = e.target.closest?.(".cell"), c = cells.find((x) => x.el === cell);
+  if (!c) return;
+  if ("name" in e.detail && e.detail.name) {
+    const n = e.detail.name;
+    if (!/^[A-Za-z_$][\w$]*$/.test(n)) return status(`"${n}" is not a valid variable name`);
+    if (n !== c.dtName && known().declared.has(n)) return status(`The name "${n}" is already used by another cell`);
+  }
+  const idx = [...c.out.querySelectorAll(".dt")].filter((d) => d.parentElement?.closest(".dt") == null).indexOf(e.target.closest(".dt"));
+  let r; try { r = patchDataTable(c.value, Math.max(0, idx), e.detail); } catch (err) { return status("Could not save into the cell: " + err.message); }
+  if (typeof r !== "string") return status(r.error);
+  if (r === c.value) return;
+  c.ta.value = r; c.value = r; grow(c.ta); paint(c); save(); run(c); status("Settings saved into the cell's options");
+});
+const runtime = new Runtime({...lib, Mutable: () => Mutable, DataTable: () => DataTable, FileAttachment: () => FileAttachment, width});
+const main = runtime.module();
+const builtinSet = new Set([...Object.keys(lib), "DataTable", "display", "view", "invalidation"]);
+const values = new Map(); // last value of every top-level name, for member completion
+
+const render = (v) => { const d = el("div"); new Inspector(d).fulfilled(v); return d; };
+const renderError = (e) => { const d = el("div"); new Inspector(d).rejected(e); return d; };
+
+let name = null, cells = [], uid = 0, timer;
+
+const svg16 = (inner) => `<svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+const RING = '<circle class="ring" cx="12" cy="12" r="10.5" stroke-width="1.5"/>';   // the same for every state; only the symbol inside tells the state
+const STATUS_ICON = {saved: svg16(RING + '<path d="M8 12.3l2.8 2.8L16.2 9.5" stroke-width="2"/>'), saving: svg16(RING + '<path class="spin" d="M12 6.8a5.2 5.2 0 1 0 5.2 5.2" stroke-width="2"/>'), error: svg16(RING + '<path d="M12 7v6.2M12 16.6v.1" stroke-width="2.2"/>')};
+function status(s) {   // a check mark for "Saved", a spinning ring for "Saving…", a warning sign for failures, plain text for everything else
+  const el = $("#status"), k = /^Saved/.test(s) ? "saved" : /^Saving/.test(s) ? "saving" : /failed|^Could not|blocked/i.test(s) ? "error" : "";
+  el.className = k; if (k) el.innerHTML = STATUS_ICON[k] + '<span class="lbl">' + esc(s.replace(/ ✓$/, "")) + "</span>"; else el.textContent = s;
+}
+const snapshot = () => ({title: $("#title").value || "Untitled", cells: cells.map(({type, value, pinned, hidden, attrs}) => ({type, value, pinned, hidden, attrs}))});
+let saving = false;   // a change that has not been sent yet
+function save() {
+  sstat("Saving…"); clearTimeout(timer); saving = true;
+  timer = setTimeout(async () => {
+    saving = false;
+    await api("notebooks/" + encodeURIComponent(name), {method: "PUT", body: snapshot()});
+    sstat("Saved");
+  }, 400);
+}
+
+// Cmd+S / Ctrl+S: an extra, immediate save. It only stops the browser's "Save page as…" dialog from opening;
+// the debounced autosave above is untouched and keeps running.
+async function saveNow() {
+  if (!name) return;
+  sstat("Saving…"); clearTimeout(timer); saving = false;
+  try {
+    await api("notebooks/" + encodeURIComponent(name), {method: "PUT", body: snapshot()});
+    sstat("Saved ✓");
+  } catch (e) { status("Save failed: " + e.message); }
+}
+addEventListener("keydown", (e) => {
+  if (VS) return;   // VS Code saves the file itself (and asks this page for its latest changes first)
+  if ((e.metaKey || e.ctrlKey) && (e.code === "KeyS" || e.key?.toLowerCase() === "s")) { e.preventDefault(); saveNow(); }
+});
+
+function undefine(c) { c.vars.forEach((v) => v.delete()); c.vars = []; c.dtName = null; c.dgen++; c.last = undefined; c.compiled.forEach((n) => values.delete(n)); }
+function fail(c, e) {
+  c.out.className = "out error"; c.out.replaceChildren(renderError(e)); c.err = e; refreshProblems();
+  if (c.debug) { const d = el("details", "", "<summary>compiled code</summary><pre></pre>"); d.querySelector("pre").textContent = c.debug; c.out.append(d); }
+}
+
+function define(c, t, fn) {
+  const direct = t.name ?? null, outputs = direct ? [] : t.outputs, hasView = t.inputs.includes("view");
+  const hasDisplay = hasView || t.inputs.includes("display");
+  const rest = t.inputs.filter((i) => i !== "display" && i !== "view");
+  const dn = `display ${c.id}`, vn = `view ${c.id}`;
+  const mk = (n, ins, def, obs) => { const v = main.variable(obs ?? NOOP); v.define(n, ins, def); c.vars.push(v); };
+
+  if (hasDisplay) { // per-cell display(): the first call after a (re)run clears the previous output
+    mk(dn, rest, () => {
+      const g = ++c.dgen; let first = true;
+      return (value) => {
+        if (g !== c.dgen) throw new Error("stale display");
+        if (first) { c.out.replaceChildren(); first = false; }
+        c.out.append(render(value)); c.last = value; if (value?.dtName) registerDT(c, value); return value;
+      };
+    });
+    if (hasView) mk(vn, [dn, "Generators"], (d, G) => (input) => (d(input), G.input(input)));
+  }
+  const inputs = t.inputs.map((i) => (i === "display" ? dn : i === "view" ? vn : i));
+  mk(direct ?? (outputs.length ? `cell ${c.id}` : null), inputs, fn, {
+    pending() { c.out.classList.add("pending"); },
+    fulfilled(v) {
+      c.out.className = "out"; c.err = null;
+      if (direct) values.set(direct, v);
+      if (!hasView && !outputs.length && v !== undefined && v !== c.last) c.out.replaceChildren(render(v));
+    },
+    rejected(e) { fail(c, e); }
+  });
+  for (const o of outputs) mk(o, [`cell ${c.id}`], (x) => x[o], {...NOOP, fulfilled: (v) => values.set(o, v)});
+}
+
+// ---------- Data table cell ----------
+const isRows = (v) => Array.isArray(v) && v.length > 0 && v[0] !== null && typeof v[0] === "object" && !Array.isArray(v[0]);
+async function listSources(self) {
+  const files = await api("files").catch(() => []);
+  return {cells: [...values].filter(([n, v]) => n !== self && isRows(v)).map(([name]) => ({name, type: "array"})), files: Array.isArray(files) ? files : []};
+}
+function dtSave(c, cfg) { c.dtCfg = cfg; c.value = JSON.stringify(cfg, null, 2); save(); }
+function defineTable(c, cfg0) {
+  const G = typeof lib.Generators === "function" ? lib.Generators() : lib.Generators;
+  const cfg = {...cfg0}, name = /^[A-Za-z_$][\w$]*$/.test(cfg.name ?? "") ? cfg.name : null, src = cfg.source;
+  c.dtCfg = cfg;
+  const view = (data, error) => G.observe((notify) => {
+    let t; try { t = mountDataTable(c.out, data, {
+      cfg, error, label: `cell ${c.id}`,
+      onConfig: (n) => dtSave(c, n), onRows: notify, onRun: () => run(c),
+      listSources: () => listSources(name),
+      onSource: (s) => { dtSave(c, {...c.dtCfg, source: s}); run(c); },
+      onName: (n) => {
+        if (n && !/^[A-Za-z_$][\w$]*$/.test(n)) { status(`"${n}" is not a valid name`); return run(c); }
+        if (n && n !== name && known().declared.has(n)) { status(`The name "${n}" is already used by another cell`); return run(c); }
+        dtSave(c, {...c.dtCfg, name: n || undefined}); run(c);
+      }
+    }); } catch (e) { console.error("Data table failed", e); c.out.replaceChildren(Object.assign(document.createElement("pre"), {style: "color:#c00;white-space:pre-wrap;font:12px monospace;margin:6px 0", textContent: "Data table failed: " + e.message + "\n" + String(e.stack ?? "").split("\n").slice(0, 8).join("\n")})); return () => {}; }
+    return () => t.destroy();
+  });
+  const rowsOf = (d) => (Array.isArray(d) ? d : d && typeof d[Symbol.iterator] === "function" ? Array.from(d) : null);
+  const obs = {
+    pending() { c.out.classList.add("pending"); },
+    fulfilled(v) { c.out.className = "out"; c.err = null; if (name) values.set(name, v); },
+    rejected(e) { fail(c, e); }
+  };
+  const mk = (n, ins, def, o) => { const v = main.variable(o ?? NOOP); v.define(n, ins, def); c.vars.push(v); };
+  const dn = `table data ${c.id}`;
+  if (typeof src === "string" && src !== name && known().declared.has(src)) mk(name, [src], (d) => view(rowsOf(d), rowsOf(d) ? undefined : `${src} is not a table (an array of objects).`), obs);
+  else if (typeof src === "string") mk(name, [], () => view(null, src === name ? "A table cannot use itself as its source." : `The source “${src}” is not defined in this notebook.`), obs);
+  else if (src?.file) {
+    mk(dn, [], async () => { try { const f = FileAttachment(src.file); return /\.tsv$/i.test(src.file) ? await f.tsv({typed: true}) : /\.json$/i.test(src.file) ? await f.json() : await f.csv({typed: true}); } catch (e) { return {error: e.message}; } });
+    mk(name, [dn], (d) => (Array.isArray(d) ? view(d) : view(null, d?.error ?? "That file does not contain a table (a list of rows).")), obs);
+  } else mk(name, [], () => view(null), obs);
+}
+
+// Compile cells in parallel, then swap their definitions in ONE synchronous step, so the runtime always sees the complete graph
+// (no half-defined notebook, no dependence on the order in which cells finish compiling).
+async function prepare(c) {
+  const tok = (c.runTok = (c.runTok ?? 0) + 1);
+  if (!(c.type in TYPES)) return {c, tok, clear: `Unsupported cell type: ${c.type}`};
+  if (c.type === DT) {
+    try { return {c, tok, dt: JSON.parse(c.value.trim() || "{}")}; }
+    catch (e) { return {c, tok, error: new SyntaxError("The Data table settings are not valid JSON: " + e.message)}; }
+  }
+  if (!c.value.trim()) return {c, tok, clear: ""};
+  c.out.classList.add("pending");
+  let t;
+  try { t = await api("transpile", {method: "POST", body: {id: c.id, type: c.type, value: c.value}}); } catch (error) { return {c, tok, error}; }
+  c.debug = t.error ? t.source : `// name: ${t.name ?? "-"}\n// inputs: ${t.inputs}\n// outputs: ${t.outputs}\n${t.body}`;
+  if (t.error) return {c, tok, error: new SyntaxError(t.error)};
+  try {
+    let fn;
+    try { if (t.module) throw 0; fn = (0, eval)(`(${t.body})`); } // plain eval first (sloppy mode, like classic notebooks)
+    catch {                                                        // real module only when needed (import.meta, strict-only syntax)
+      if (!VS) fn = (await import(t.url)).default;
+      else { const u = URL.createObjectURL(new Blob([`export default (${t.body});\n`], {type: "text/javascript"})); try { fn = (await import(u)).default; } finally { URL.revokeObjectURL(u); } }
+    }
+    return {c, tok, t, fn};
+  } catch (error) { return {c, tok, error}; }
+}
+
+async function runCells(list) {
+  const done = await Promise.all(list.map((c) => prepare(c).catch((error) => ({c, tok: c.runTok, error}))));
+  const current = done.filter((p) => p.tok === p.c.runTok); // drop results of runs that were superseded meanwhile
+  current.forEach((p) => undefine(p.c));
+  for (const p of current) {
+    const {c} = p;
+    c.el.classList.add("ran"); // from now on an empty output may show the code peek (avoids a flash while loading)
+    c.compiled = []; c.err = null;
+    if (p.error) fail(c, p.error);
+    else if (p.dt) { c.compiled = /^[A-Za-z_$][\w$]*$/.test(p.dt.name ?? "") ? [p.dt.name] : []; defineTable(c, p.dt); }
+    else if (p.clear != null) { c.out.className = "out"; if (p.clear) c.out.textContent = p.clear; else c.out.replaceChildren(); }
+    else { c.compiled = p.t.name ? [p.t.name] : p.t.outputs; define(c, p.t, p.fn); }
+  }
+  paintAll(); refreshProblems();
+}
+const run = (c) => runCells([c]);
+
+// ---------- highlighting: names defined in ANY cell are recognised everywhere ----------
+function known() {
+  const declared = new Set();
+  for (const c of cells) if (isCode(c.type)) { c.compiled.forEach((n) => declared.add(n)); scanDecl(c.value, c.type === OJS).forEach((n) => declared.add(n)); }
+  for (const c of cells) if (c.type === DT) { try { const n = JSON.parse(c.value).name; if (n) declared.add(n); } catch {} } // a named Data table is a notebook variable too
+  for (const c of cells) if (c.dtName) declared.add(c.dtName);   // DataTable(data, {name}) in a code cell defines that variable too
+  return {declared, builtins: builtinSet};
+}
+let query = "";   // global search text (lowercase)
+function markMatches(root, q) {   // wrap matches in <mark>; text content stays identical, so the textarea overlay stays aligned
+  if (!q) return;
+  const nodes = [], w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());) nodes.push(n);
+  const text = nodes.map((n) => n.data).join("").toLowerCase(), ranges = [];
+  for (let i = text.indexOf(q); i >= 0; i = text.indexOf(q, i + q.length)) ranges.push([i, i + q.length]);
+  let pos = 0;
+  for (const n of nodes) {
+    const s = pos, e = (pos += n.data.length), parts = ranges.filter(([a, b]) => a < e && b > s);
+    if (!parts.length) continue;
+    const f = document.createDocumentFragment(); let cur = 0;
+    for (const [a, b] of parts) {
+      const from = Math.max(a, s) - s, to = Math.min(b, e) - s;
+      if (from > cur) f.append(n.data.slice(cur, from));
+      const m = document.createElement("mark"); m.textContent = n.data.slice(from, to); f.append(m); cur = to;
+    }
+    if (cur < n.data.length) f.append(n.data.slice(cur));
+    n.replaceWith(f);
+  }
+}
+const paint = (c, k = known()) => {
+  c.code.innerHTML = highlight(c.value, c.type, k) + "\n"; markMatches(c.code, query);
+  const first = c.value.split("\n").find((l) => l.trim())?.trim(); // first non-blank line: shown when the cell is closed and has no output
+  c.peek.innerHTML = first ? highlight(first, c.type, k) : "";
+};
+const paintAll = () => { const k = known(); cells.forEach((c) => paint(c, k)); };
+
+// ---------- completion ----------
+const ac = {open: false, items: [], i: 0, from: 0, c: null};
+const acBox = $("#ac"); let acReq = 0;
+
+function caretRect(ta) {
+  const s = getComputedStyle(ta), m = el("div"), mark = el("span");
+  Object.assign(m.style, {position: "fixed", left: "0", top: "0", visibility: "hidden", whiteSpace: "pre-wrap", overflowWrap: "anywhere", font: s.font, padding: s.padding, width: ta.clientWidth + "px", tabSize: s.tabSize});
+  m.textContent = ta.value.slice(0, ta.selectionStart); mark.textContent = "\u200b"; m.append(mark); document.body.append(m);
+  const r = mark.getBoundingClientRect(), t = ta.getBoundingClientRect(), lh = parseFloat(s.lineHeight) || 20;
+  m.remove();
+  return {x: t.left + r.left, y: t.top + r.top + lh, lh};
+}
+
+async function members(path) {
+  const [root, ...rest] = path.split(".");
+  let v;
+  try {
+    if (values.has(root)) v = values.get(root);
+    else if (root in lib) v = await Promise.race([builtinValue(root), new Promise((_, no) => setTimeout(no, 5000))]);
+    else v = globalThis[root];
+    for (const k of rest) v = v?.[k];
+  } catch { return []; }
+  if (v == null) return [];
+  const seen = new Map();
+  try {
+    for (let o = Object(v); o && o !== Object.prototype && o !== Function.prototype; o = Object.getPrototypeOf(o))
+      for (const k of Object.getOwnPropertyNames(o)) {
+        if (seen.has(k) || /^(caller|callee|arguments|constructor)$/.test(k) || !/^[A-Za-z_$][\w$]*$/.test(k)) continue;
+        let fn = false; try { fn = typeof Object.getOwnPropertyDescriptor(o, k).value === "function"; } catch {}
+        seen.set(k, {label: k, type: fn ? "function" : "property", detail: root, rank: 0});
+      }
+  } catch { return []; }
+  return [...seen.values()];
+}
+
+function hideAC() { ac.open = false; acBox.style.display = "none"; ++acReq; }
+function drawAC() {
+  acBox.innerHTML = ac.items.map((it, j) => `<div class="${j === ac.i ? "sel" : ""}" data-j="${j}"><i class="${it.type}">${KIND[it.type] ?? "·"}</i><span>${esc(it.label)}</span><small>${esc(it.detail ?? "")}</small></div>`).join("");
+  const r = caretRect(ac.c.ta);
+  Object.assign(acBox.style, {display: "block", left: Math.max(4, Math.min(r.x, innerWidth - 320)) + "px", top: r.y + "px"});
+  const h = acBox.offsetHeight; // no room below the caret line? show the list above it instead of covering what is being typed
+  if (r.y + h > innerHeight - 8) acBox.style.top = Math.max(8, r.y - r.lh - 4 - h) + "px";
+  acBox.children[ac.i]?.scrollIntoView({block: "nearest"});
+}
+async function showAC(c, force = false) {
+  const req = ++acReq, ta = c.ta, pos = ta.selectionStart, before = ta.value.slice(0, pos);
+  const m = /(?:([\w$]+(?:\.[\w$]+)*)\.)?([\w$]*)$/.exec(before), path = m[1], word = m[2];
+  const line = before.slice(before.lastIndexOf("\n") + 1);
+  if (!isCode(c.type) || ta.selectionStart !== ta.selectionEnd || (!path && !word && !force) || /^\d/.test(word)
+    || /\/\//.test(line) || (line.match(/"/g) || []).length % 2 || (line.match(/'/g) || []).length % 2) return hideAC();
+  const pool = path ? await members(path) : sourceItems(cells, cells.indexOf(c), builtinSet, values);
+  if (req !== acReq) return;
+  const items = filterItems(pool, word);
+  if (!items.length) return hideAC();
+  Object.assign(ac, {open: true, c, items, i: 0, from: pos - word.length});
+  drawAC();
+}
+function acceptAC() {
+  const {c, items, i, from} = ac, it = items[i];
+  c.ta.setRangeText(it.label, from, c.ta.selectionStart, "end");
+  hideAC(); c.noAC = true; c.ta.dispatchEvent(new Event("input"));
+}
+acBox.addEventListener("mousedown", (e) => { e.preventDefault(); const j = e.target.closest("[data-j]")?.dataset.j; if (j != null) { ac.i = +j; acceptAC(); } });
+addEventListener("scroll", hideAC);
+
+// ---------- problems banner: group identical errors, and point "X is not defined" at the cell that should define X ----------
+let probTimer;
+const firstLine = (e) => String(e?.message ?? e).split("\n")[0];
+function refreshProblems() {
+  clearTimeout(probTimer);
+  probTimer = setTimeout(() => {
+    const groups = new Map();
+    cells.forEach((c, i) => { if (c.err) { const m = firstLine(c.err); groups.set(m, [...(groups.get(m) ?? []), i + 1]); } });
+    const box = $("#problems");
+    box.classList.toggle("show", groups.size > 0);
+    box.innerHTML = [...groups].slice(0, 6).map(([m, ids]) => {
+      let hint = "";
+      const nd = /^(.+) is not defined$/.exec(m);
+      if (nd) {
+        const k = cells.findIndex((c) => isCode(c.type) && (c.compiled.includes(nd[1]) || scanDecl(c.value, c.type === OJS).has(nd[1])));
+        hint = k < 0 ? " — no cell defines it" : cells[k].err ? ` — should come from cell ${k + 1}, which failed: ${esc(firstLine(cells[k].err))}` : ` — should come from cell ${k + 1}`;
+      }
+      return `<div>✗ ${esc(m)} <small>(cells ${ids.slice(0, 8).join(", ")}${ids.length > 8 ? ", …" : ""})</small>${hint}</div>`;
+    }).join("") + (groups.size > 6 ? `<div>… and ${groups.size - 6} more kinds of errors</div>` : "");
+  }, 400);
+}
+
+const renumber = () => { cells.forEach((c, i) => { c.num.textContent = i + 1; c.num.title = `Cell ${i + 1}`; }); layout(); outlineSoon(); };
+
+// ---------- rows: cells side by side ----------
+const MIN_W = 10, MAX_COLS = 6;
+const wOf = (c) => { const w = parseFloat(c.attrs.width); return w > 0 && w < 100 ? w : 100; };   // no width, or 100: a row of its own
+function rowsOf() {   // the cells in order, cut into rows: a row is full when its widths add up to 100; a cell that does not fit starts the next one
+  const rows = []; let row = [], sum = 0;
+  for (const c of cells) {
+    const w = wOf(c);
+    if (row.length && sum + w > 100 + 1e-6) { rows.push(row); row = []; sum = 0; }
+    row.push(c); sum += w;
+    if (sum >= 100 - 1e-6) { rows.push(row); row = []; sum = 0; }
+  }
+  if (row.length) rows.push(row);
+  return rows;
+}
+function layout() {
+  rowsOf().forEach((row, ri, rows) => row.forEach((c, k) => {
+    if (row.length > 1 || wOf(c) < 100) c.el.style.setProperty("--w", wOf(c)); else c.el.style.removeProperty("--w");
+    c.el.classList.toggle("rowmid", k > 0);
+    c.add.classList.toggle("skip", k < row.length - 1);
+    const can = ri > 0 && rows[ri - 1].length < MAX_COLS, mb = c.el.querySelector(".merge");
+    mb.classList.toggle("off", !can); mb.title = ri === 0 ? "Merge with the row above (there is none)" : can ? "Merge with the row above: side by side" : `The row above has ${MAX_COLS} cells already`;
+  }));
+}
+const evenSplit = (k) => Array.from({length: k}, (_, i) => Math.floor(100 / k) + (i < 100 % k ? 1 : 0));   // 2 → 50 50, 3 → 34 33 33
+function normalizeWidths() {   // after cells moved or went away: a lone cell is full width again; a row that does not add up to 100 is scaled to it
+  for (const row of rowsOf()) {
+    if (row.length === 1) { delete row[0].attrs.width; continue; }
+    const sum = row.reduce((a, c) => a + wOf(c), 0); if (Math.abs(sum - 100) < 1e-6) continue;
+    const ws = row.map((c) => Math.max(MIN_W, Math.round(wOf(c) * 100 / sum)));
+    ws[ws.length - 1] += 100 - ws.reduce((a, b) => a + b, 0);
+    row.forEach((c, i) => { c.attrs.width = String(ws[i]); });
+  }
+}
+function mergeUp(c) {   // the cell joins the row above; everyone in it gets the same width
+  const rows = rowsOf(), ri = rows.findIndex((r) => r.includes(c)); if (ri < 1 || rows[ri - 1].length >= MAX_COLS) return;
+  const up = rows[ri - 1], last = up.at(-1), from = cells.indexOf(c), nb = $("#nb");
+  if (from !== cells.indexOf(last) + 1) { // it was inside its row, not at the start: it moves up to the end of the row above
+    cells.splice(from, 1); cells.splice(cells.indexOf(last) + 1, 0, c);
+    nb.insertBefore(c.el, last.add.nextSibling); nb.insertBefore(c.add, c.el.nextSibling);
+  }
+  const group = [...up, c], ws = evenSplit(group.length);
+  group.forEach((x, i) => { x.attrs.width = String(ws[i]); });
+  normalizeWidths(); renumber(); save();
+}
+function startResize(c, e) {   // dragging the left border of a cell moves the line between it and the cell before it; the two keep their total
+  const row = rowsOf().find((r) => r.includes(c)), prev = row[row.indexOf(c) - 1], total = wOf(prev) + wOf(c), w0 = wOf(prev), x0 = e.clientX, W = $("#nb").clientWidth + 90;
+  let moved = false; const h = e.currentTarget;
+  h.setPointerCapture(e.pointerId);
+  const mv = (ev) => {
+    const dx = ev.clientX - x0; if (!moved && Math.abs(dx) < 4) return;
+    if (!moved) { moved = true; document.body.classList.add("resizing"); }
+    const w = Math.round(Math.min(total - MIN_W, Math.max(MIN_W, w0 + dx / W * 100)));
+    prev.attrs.width = String(w); c.attrs.width = String(total - w); layout();
+  };
+  const up = () => {
+    h.removeEventListener("pointermove", mv); h.removeEventListener("pointerup", up); h.removeEventListener("pointercancel", up); document.body.classList.remove("resizing");
+    if (moved) { h.dataset.dragged = "1"; save(); }
+  };
+  h.addEventListener("pointermove", mv); h.addEventListener("pointerup", up); h.addEventListener("pointercancel", up);
+}
+
+// ---------- cell type menu ----------
+const typeMenu = el("div"); typeMenu.id = "typemenu"; document.body.append(typeMenu);
+let menuFor = null; // the cell whose type menu is open
+const closeTypeMenu = () => { typeMenu.style.display = "none"; menuFor = null; };
+function setType(c, t) { c.type = t; syncUI(c); paint(c); run(c); save(); outlineSoon(); }
+function openTypeMenu(c) {
+  menuFor = c;
+  const types = Object.fromEntries(Object.entries(c.type in TYPES ? TYPES : {...TYPES, [c.type]: c.type}).filter(([k]) => k !== DT));
+  typeMenu.innerHTML = Object.entries(types).map(([k, v]) => `<div data-t="${esc(k)}" class="${k === c.type ? "sel" : ""}">${esc(v)}</div>`).join("");
+  const r = c.typeBtn.getBoundingClientRect();
+  Object.assign(typeMenu.style, {display: "block", left: r.right + 8 + "px", top: Math.min(r.top, innerHeight - 220) + "px"});
+  typeMenu.onmousedown = (e) => { e.preventDefault(); const t = e.target.dataset.t; closeTypeMenu(); if (t && t !== c.type) setType(c, t); };
+}
+document.addEventListener("mousedown", (e) => { if (!typeMenu.contains(e.target) && !e.target.closest(".typebtn")) closeTypeMenu(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeTypeMenu(); });
+
+// ---------- cells ----------
+const grow = (ta) => { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; };
+function syncUI(c) {
+  c.el.classList.toggle("code", c.open || c.el.classList.contains("editing"));
+  c.el.classList.toggle("prose", isProse(c));
+  c.el.classList.toggle("hiddenout", c.hidden);
+  c.typeBtn.textContent = BADGE[c.type] ?? "?"; c.typeBtn.title = `Cell type: ${TYPES[c.type] ?? c.type} (click to change)`;
+  c.hidBtn.classList.toggle("off", c.hidden); c.hidBtn.innerHTML = EYE(c.hidden); c.hidBtn.title = c.hidden ? "Show output" : "Hide output";
+  requestAnimationFrame(() => grow(c.ta));
+}
+function setEditing(c, on) { c.el.classList.toggle("editing", on); syncUI(c); }
+function focusCell(c) {
+  if (c.el.classList.contains("code")) c.ta.focus(); else c.el.scrollIntoView({block: "nearest"});
+}
+
+// ---------- "Add cell" menu: templates come from the server's templates/ folder ----------
+const FALLBACK = {datasets: {}, sections: [{title: "", items: [
+  {id: "javascript", name: "JavaScript", description: "", type: "module", code: "", icon: ""},
+  {id: "markdown", name: "Markdown", description: "", type: "text/markdown", code: "", icon: ""},
+  {id: "html", name: "HTML", description: "", type: "text/html", code: "", icon: ""}]}]};
+let tplCatalog = null, tplError = null;
+async function loadTemplates() {
+  try {
+    const r = await api("templates");
+    if (r.error || !r.sections) throw new Error(r.error ?? "unexpected response");
+    tplCatalog = r; tplError = null;
+  } catch (e) { tplError = e.message; tplCatalog ??= FALLBACK; }
+  return tplCatalog;
+}
+
+const addMenu = el("div"); addMenu.id = "addmenu";
+addMenu.innerHTML = '<div class="mh" hidden>Add Example Chart Type</div><input class="filter" placeholder="Filter…" spellcheck="false" autocomplete="off"><div class="list"></div>';
+document.body.append(addMenu);
+const amFilter = addMenu.querySelector(".filter"), amList = addMenu.querySelector(".list"), amHead = addMenu.querySelector(".mh");
+const am = {bar: null, getIndex: null, flat: [], sel: 0, mode: null};
+
+function renderAddMenu() {
+  const cat = tplCatalog ?? {sections: []}, words = amFilter.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  am.flat = []; let html = tplError ? `<div class="note">Templates unavailable (${esc(tplError)}) – showing basic cells only.</div>` : "";
+  for (const sec of cat.sections) {
+    const items = sec.items.filter((it) => words.every((w) => `${it.name} ${it.description} ${sec.title} ${it.id}`.toLowerCase().includes(w)));
+    if (!items.length) continue;
+    if (sec.title) html += `<div class="sec" data-sec="${esc(sec.title)}">${esc(sec.title)}</div>`;
+    for (const it of items) {
+      html += `<div class="mi ${it.description ? "" : "basic"}" data-i="${am.flat.length}"><div class="mt"><b>${esc(it.name)}</b>${it.description ? `<small>${esc(it.description)}</small>` : ""}</div><span class="ico">${it.icon}</span></div>`;
+      am.flat.push(it);
+    }
+  }
+  amList.innerHTML = html || `<div class="none">${tplCatalog ? "No matching cell types" : "Loading…"}</div>`;
+  am.sel = Math.min(am.sel, Math.max(0, am.flat.length - 1));
+  markAddMenu();
+  if (am.mode === "chart" && am.jump && !words.length) {   // "Add Example Chart Type": the same menu, already scrolled down to the "Plot" section
+    const sec = amList.querySelector('.sec[data-sec="Plot"]');
+    if (sec) { amList.scrollTop += sec.getBoundingClientRect().top - amList.getBoundingClientRect().top; const first = sec.nextElementSibling?.dataset.i; if (first != null) { am.sel = +first; markAddMenu(false); } }
+  }
+}
+function markAddMenu(scroll = true) {
+  amList.querySelectorAll(".mi.sel").forEach((n) => n.classList.remove("sel"));
+  const n = amList.querySelector(`.mi[data-i="${am.sel}"]`);
+  if (n) { n.classList.add("sel"); if (scroll) n.scrollIntoView({block: "nearest"}); }
+}
+function closeAddMenu() { addMenu.classList.remove("show"); am.bar?.classList.remove("open", "chartmode"); am.bar = null; }
+function openAddMenu(btn, bar, getIndex, mode = null) {
+  if (am.bar === bar && am.mode === mode) return closeAddMenu();   // second click on the same button closes it
+  closeAddMenu(); closeTypeMenu();
+  Object.assign(am, {bar, getIndex, sel: 0, mode, jump: true}); bar.classList.add("open"); bar.classList.toggle("chartmode", mode === "chart");
+  amHead.hidden = true; amFilter.placeholder = "Filter…";
+  amFilter.value = ""; renderAddMenu();
+  const r = btn.getBoundingClientRect(), below = innerHeight - r.bottom - 14, above = r.top - 14, down = below >= 420 || below >= above;
+  Object.assign(addMenu.style, {
+    maxHeight: Math.min(580, down ? below : above) + "px", left: Math.max(8, Math.min(r.left - 24, innerWidth - 342)) + "px",
+    top: down ? r.bottom + 6 + "px" : "auto", bottom: down ? "auto" : innerHeight - r.top + 6 + "px"});
+  addMenu.classList.add("show"); amFilter.focus();
+  loadTemplates().then(() => { if (am.bar === bar) renderAddMenu(); });   // pick up edited template files
+}
+amFilter.addEventListener("input", () => { am.sel = 0; am.jump = false; renderAddMenu(); });
+amFilter.addEventListener("keydown", (e) => {
+  const n = am.flat.length;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (n) { am.sel = (am.sel + (e.key === "ArrowDown" ? 1 : -1) + n) % n; markAddMenu(); } }
+  else if (e.key === "Enter") { e.preventDefault(); if (am.flat[am.sel]) chooseTemplate(am.flat[am.sel]); }
+  else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeAddMenu(); }
+});
+amList.addEventListener("mousemove", (e) => { const i = e.target.closest(".mi")?.dataset.i; if (i != null && +i !== am.sel) { am.sel = +i; markAddMenu(false); } });
+amList.addEventListener("click", (e) => { const i = e.target.closest(".mi")?.dataset.i; if (i != null) chooseTemplate(am.flat[+i]); });
+document.addEventListener("mousedown", (e) => { if (am.bar && !addMenu.contains(e.target) && !am.bar.contains(e.target)) closeAddMenu(); });
+addEventListener("resize", closeAddMenu);
+addEventListener("scroll", (e) => { if (am.bar && !addMenu.contains(e.target)) closeAddMenu(); }, true);
+
+// Insert a template at position i. Sample data that the template needs (penguins, cars, …) is added in front of it if no cell defines it yet.
+function chooseTemplate(it, at0 = am.getIndex()) {
+  const i = at0; closeAddMenu();
+  if (!it.code) return insert(i, {type: it.type, value: "", pinned: it.type === "module"});   // plain JavaScript / Markdown / HTML cell
+  const have = known().declared, made = [], spec = (type, value) => ({type, value, pinned: type === "module" && it.id !== "data-table", open: it.id !== "data-table"});
+  let at = i; const used = new Set();
+  for (const need of it.needs ?? []) {
+    if (have.has(need)) continue;
+    const ds = Object.values((tplCatalog ?? FALLBACK).datasets).find((d) => d.provides.includes(need));
+    if (!ds || used.has(ds)) continue;
+    used.add(ds); ds.provides.forEach((n) => have.add(n));
+    made.push(insert(at++, spec("module", ds.code)));
+  }
+  // an input's variable name is made unique (checkbox, checkbox2, …) so inserting two of them doesn't clash
+  const code = it.code.replace(/^(const )([A-Za-z_$][\w$]*)( = view\()/m, (m, a, n, b) => { let k = n, j = 2; while (have.has(k)) k = n + j++; return a + k + b; });
+  const main = insert(at, spec(it.type, code));
+  runCells(it.run === false ? made : [...made, main]);
+}
+
+function makeBar(getIndex) {
+  const b = el("div", "add", '<button class="more" title="Add cell…">+</button><button class="chartsx">Add Example Chart Type</button><button class="dtx" title="Insert a Data table: filter, sort and summarize tabular data">Add Data Table</button><button data-t="module">+ Code</button><button data-t="text/markdown">+ Markdown</button><button data-t="text/html">+ HTML</button>');
+  b.querySelector(".more").onclick = (e) => openAddMenu(e.currentTarget, b, getIndex);
+  b.querySelector(".chartsx").onclick = (e) => openAddMenu(e.currentTarget, b, getIndex, "chart");
+  b.querySelector(".dtx").onclick = async () => { // the "Data table" entry of the Add cell menu, inserted right away
+    const at = getIndex(), it = (tplCatalog ?? await loadTemplates()).sections.flatMap((s) => s.items).find((i) => i.id === "data-table");
+    if (it?.code) chooseTemplate(it, at); else insert(at, {type: "module", value: "display(DataTable(Array.from({length: 20}, (_, i) => ({id: i + 1, square: i * i}))));", pinned: false, open: false});
+  };
+  b.querySelectorAll("[data-t]").forEach((x) => x.onclick = () => insert(getIndex(), {type: x.dataset.t, value: "", pinned: x.dataset.t === "module"}));
+  return b;
+}
+const topBar = makeBar(() => 0);
+
+function makeCell(spec, before) {
+  const c = {id: ++uid, type: spec.type, value: spec.value, pinned: spec.pinned ?? spec.type === "module", open: spec.open ?? false, hidden: !!spec.hidden, attrs: spec.attrs ?? {}, vars: [], dgen: 0, compiled: []};
+  if (c.type === DT) c.open = false;
+  c.pinned = c.open;       // `pinned` in the file = the code is open (one state, saved)
+  c.el = el("section", c.type === DT ? "cell cell-dt" : "cell");
+  c.el.innerHTML = `<div class="cellnum"></div><div class="linehit" title="Show / hide code"></div><div class="gutter"><div class="gcol gout"><button class="hid tool" title="Hide output"></button><button class="typebtn" title="Cell type"></button><button class="up tool" title="Move up">↑</button><button class="down tool" title="Move down">↓</button><button class="merge tool" title="Merge with the row above: side by side"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><rect x="1.5" y="1.5" width="5.5" height="6.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="6.5" rx="1"/><path d="M8 14.5v-4M5.8 12.6L8 10.4l2.2 2.2"/></svg></button><button class="del tool" title="Delete cell">✕</button></div>
+    <div class="gcol gin"><button class="run" title="Run (Shift-Enter)">▶</button><button class="tog" title="Show / hide code">‹›</button><button class="gmore tool" title="More cell tools: move, delete, output, type"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><circle cx="3.2" cy="8" r="1.9"/><circle cx="8" cy="8" r="1.9"/><circle cx="12.8" cy="8" r="1.9"/></svg></button></div></div>
+    <div class="out"></div><div class="editor"><pre class="hl"><code></code></pre><textarea spellcheck="false" rows="1" autocapitalize="off" autocomplete="off"></textarea></div><div class="peek"></div>`;
+  Object.assign(c, {ta: c.el.querySelector("textarea"), code: c.el.querySelector("code"), out: c.el.querySelector(".out"), num: c.el.querySelector(".cellnum"), peek: c.el.querySelector(".peek"), typeBtn: c.el.querySelector(".typebtn"), hidBtn: c.el.querySelector(".hid")});
+  c.ta.value = c.value;
+  c.add = makeBar(() => cells.indexOf(c) + 1);
+  paint(c); syncUI(c);
+
+  const ta = c.ta;
+  ta.addEventListener("input", () => {
+    c.value = ta.value; outlineSoon(); grow(ta); paint(c); clearTimeout(c.pt); c.pt = setTimeout(paintAll, 300); save();
+    if (c.noAC) c.noAC = false; else showAC(c);
+  });
+  ta.addEventListener("keydown", (e) => {
+    const mod = e.shiftKey || e.ctrlKey || e.metaKey;
+    if (ac.open && ac.c === c) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); ac.i = (ac.i + (e.key === "ArrowDown" ? 1 : -1) + ac.items.length) % ac.items.length; return drawAC(); }
+      if ((e.key === "Enter" && !mod) || e.key === "Tab") { e.preventDefault(); return acceptAC(); }
+      if (e.key === "Escape") { e.preventDefault(); return hideAC(); }
+    }
+    if (e.key === " " && e.ctrlKey) { e.preventDefault(); showAC(c, true); }
+    else if (e.key === "Enter" && mod) {
+      e.preventDefault(); run(c);
+      if (e.shiftKey) { const i = cells.indexOf(c); focusCell(cells[i + 1] ?? insert(i + 1, {type: "module", value: "", pinned: true})); }
+    } else if (e.key === "Enter") { // keep indentation
+      e.preventDefault();
+      const s = ta.selectionStart, line = ta.value.slice(ta.value.lastIndexOf("\n", s - 1) + 1, s);
+      ta.setRangeText("\n" + /^\s*/.exec(line)[0] + (/[{[(]\s*$/.test(line) ? "  " : ""), s, ta.selectionEnd, "end");
+      ta.dispatchEvent(new Event("input"));
+    } else if (e.key === "Tab") {
+      e.preventDefault(); ta.setRangeText("  ", ta.selectionStart, ta.selectionEnd, "end"); ta.dispatchEvent(new Event("input"));
+    } else if (e.key === "Escape") ta.blur();
+  });
+  ta.addEventListener("keyup", (e) => { if (/^(Arrow(Left|Right)|Home|End)$/.test(e.key)) hideAC(); });
+  ta.addEventListener("blur", hideAC);
+  ta.addEventListener("click", hideAC);
+
+  c.el.querySelector(".run").onclick = () => run(c);
+  const toggle = () => { if (c.type === DT) return; c.open = !c.open; c.pinned = c.open; c.el.classList.remove("editing"); syncUI(c); save(); if (c.open) ta.focus(); else if (isProse(c)) run(c); };
+  c.el.querySelector(".tog").onclick = toggle;
+  const lh = c.el.querySelector(".linehit");
+  lh.onpointerdown = (e) => { if (c.el.classList.contains("rowmid") && e.button === 0) { e.preventDefault(); startResize(c, e); } };   // a border inside a row: drag to resize
+  lh.onclick = () => { if (lh.dataset.dragged) { delete lh.dataset.dragged; return; } toggle(); };   // a plain click still shows / hides the code
+  c.typeBtn.onclick = () => (menuFor === c ? closeTypeMenu() : openTypeMenu(c)); // second click on the badge closes the menu
+  c.el.addEventListener("focusout", (e) => { if (isProse(c) && !c.el.contains(e.relatedTarget)) { setEditing(c, false); run(c); } });
+  const delBtn = c.el.querySelector(".del"); let delTimer;
+  const disarm = () => { clearTimeout(delTimer); delBtn.classList.remove("armed"); c.el.classList.remove("deleting"); delBtn.title = "Delete cell"; };
+  delBtn.onmouseleave = disarm;
+  delBtn.onclick = () => {
+    if (!delBtn.classList.contains("armed")) { delBtn.classList.add("armed"); c.el.classList.add("deleting"); delBtn.title = ""; delTimer = setTimeout(disarm, 3000); return; } // first click only arms
+    disarm(); rememberDeleted(c); undefine(c); c.el.remove(); c.add.remove(); cells.splice(cells.indexOf(c), 1); normalizeWidths(); renumber(); paintAll(); save();
+  };
+  c.el.querySelector(".hid").onclick = () => { c.hidden = !c.hidden; syncUI(c); save(); };
+  c.el.querySelector(".gmore").onclick = () => { document.querySelectorAll(".cell.tools").forEach((x) => x !== c.el && x.classList.remove("tools")); c.el.classList.toggle("tools"); };
+  c.el.querySelector(".up").onclick = () => move(c, -1);
+  c.el.querySelector(".down").onclick = () => move(c, 1);
+  c.el.querySelector(".merge").onclick = () => mergeUp(c);
+
+  const nb = $("#nb"), ref = before ?? null;
+  nb.insertBefore(c.el, ref); nb.insertBefore(c.add, ref);
+  return c;
+}
+
+// ---------- undo a deleted cell: a message with an Undo button, and Cmd/Ctrl+Z (in the browser; VS Code's own Undo does the same there) ----------
+const deleted = [];   // newest last: {spec, index, label}
+const toast = Object.assign(el("div", "", "<span></span><button>Undo</button>"), {id: "toast"}); document.body.append(toast);
+let toastTimer;
+const showToast = (text, undo) => { toast.querySelector("span").textContent = text; toast.querySelector("button").hidden = !undo; toast.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, undo ? 12000 : 2500); };
+const hideToast = () => { clearTimeout(toastTimer); toast.classList.remove("show"); };
+toast.querySelector("button").onclick = () => undoDelete();
+const trashUrl = (n, id) => "notebooks/" + encodeURIComponent(n) + "/trash" + (id ? "/" + id : "");
+function rememberDeleted(c) {
+  const row = rowsOf().find((r) => r.includes(c)), d = {spec: {type: c.type, value: c.value, pinned: c.pinned, open: c.open, hidden: c.hidden, attrs: {...c.attrs}}, index: cells.indexOf(c), nb: name,
+    row: row.length > 1 ? row.filter((x) => x !== c).map((x) => [x, x.attrs.width]) : null};   // the others in its row and their widths, to put the row back on Undo
+  deleted.push(d); if (deleted.length > 50) deleted.shift();
+  showToast(`Cell ${d.index + 1} deleted`, true);
+  // also kept on the server (notebooks/.trash), so the cell can be restored from "Deleted cells" later, after a reload too
+  d.saved = api(trashUrl(d.nb), {method: "POST", body: {cell: d.spec, index: d.index}}).then((r) => { d.id = r?.id; if (trashPanel.classList.contains("open")) showTrash(); }).catch(() => {});
+}
+const forget = (d) => d.saved?.then(() => d.id && api(trashUrl(d.nb, d.id), {method: "DELETE"})).catch(() => {});   // restored: no longer in the list
+function restoreCell(spec, index, row) {
+  const i = Math.min(index, cells.length), c = makeCell({...spec, attrs: {...spec.attrs}}, cells[i]?.el);
+  cells.splice(i, 0, c);
+  if (row) { for (const [x, w] of row) if (cells.includes(x)) { if (w === undefined) delete x.attrs.width; else x.attrs.width = w; } }   // Undo: its row as it was
+  else normalizeWidths();
+  renumber(); paintAll(); save(); run(c);
+  c.el.scrollIntoView({block: "center", behavior: "smooth"});
+  showToast(`Cell ${i + 1} restored`, false);
+}
+function undoDelete() { const d = deleted.pop(); if (!d) return; restoreCell(d.spec, d.index, d.row); forget(d); }
+
+// ---------- "Deleted cells": the list of everything deleted from this notebook, with Restore ----------
+const trashPanel = Object.assign(el("div", "", '<div class="trh">Deleted cells<span class="trsub"></span><button class="trall" hidden title="Remove every cell from this list for good">Delete all</button><button class="trx" title="Close">✕</button></div><div class="trlist"></div>'), {id: "trash"});
+$("#trashfoot").append(trashPanel);
+const ago = (iso) => { const s = (Date.now() - Date.parse(iso)) / 1000; return s < 60 ? "just now" : s < 3600 ? Math.round(s / 60) + " min ago" : s < 86400 ? Math.round(s / 3600) + " h ago" : new Date(iso).toLocaleString([], {dateStyle: "medium", timeStyle: "short"}); };
+async function showTrash() {
+  const r = await api(trashUrl(name)).catch((e) => ({error: e.message})), box = trashPanel.querySelector(".trlist"), sub = trashPanel.querySelector(".trsub");
+  if (!Array.isArray(r)) { sub.textContent = ""; box.innerHTML = `<div class="none">${esc(r?.error ?? "Not available")}</div>`; return; }
+  sub.textContent = r.length ? `  · ${r.length} kept` : "";
+  const all = trashPanel.querySelector(".trall"); all.hidden = !r.length; all.classList.remove("armed"); all.textContent = "Delete all";
+  box.innerHTML = r.length ? "" : '<div class="none">Nothing deleted yet. Cells you delete are kept here.</div>';
+  for (const t of r) {
+    const row = el("div", "tr", `<div class="trm"><span class="badge">${esc(BADGE[t.cell.type] ?? "?")}</span><span class="when">${esc(ago(t.at))} · was cell ${t.index + 1}</span><button class="restore">Restore</button><button class="forget" title="Remove from this list for good">✕</button></div><pre></pre>`);
+    row.querySelector("pre").textContent = t.cell.value.trim().slice(0, 700) || "(empty cell)";
+    row.querySelector(".restore").onclick = async () => {
+      restoreCell(t.cell, t.index);
+      const k = deleted.findIndex((d) => d.id === t.id); if (k >= 0) deleted.splice(k, 1);
+      await api(trashUrl(name, t.id), {method: "DELETE"}).catch(() => {}); showTrash();
+    };
+    row.querySelector(".forget").onclick = async () => { const k = deleted.findIndex((d) => d.id === t.id); if (k >= 0) deleted.splice(k, 1); await api(trashUrl(name, t.id), {method: "DELETE"}).catch(() => {}); showTrash(); };
+    box.append(row);
+  }
+}
+const hideTrash = () => { trashPanel.classList.remove("open"); $("#trashbtn").setAttribute("aria-expanded", "false"); };
+function toggleTrash() {
+  if (trashPanel.classList.contains("open")) return hideTrash();
+  trashPanel.classList.add("open"); $("#trashbtn").setAttribute("aria-expanded", "true"); showTrash().then(() => trashPanel.scrollIntoView({block: "nearest", behavior: "smooth"}));
+}
+{ // Delete all: the first click arms the button, the second one deletes (like deleting a cell); it disarms after 3 seconds or when the pointer leaves
+  const all = trashPanel.querySelector(".trall"); let timer;
+  const disarm = () => { clearTimeout(timer); all.classList.remove("armed"); all.textContent = "Delete all"; };
+  all.onmouseleave = disarm;
+  all.onclick = async () => {
+    if (!all.classList.contains("armed")) { all.classList.add("armed"); all.textContent = "Click again to delete all"; timer = setTimeout(disarm, 3000); return; }
+    disarm(); deleted.forEach((d) => { d.id = null; });   // the session's undo stack no longer has list entries to tidy
+    await api(trashUrl(name), {method: "DELETE"}).catch(() => {}); showTrash();
+  };
+}
+$("#trashbtn").onclick = toggleTrash; trashPanel.querySelector(".trx").onclick = hideTrash;
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && trashPanel.classList.contains("open")) hideTrash(); });
+addEventListener("keydown", (e) => {
+  if (VS || !deleted.length || !(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || e.key?.toLowerCase() !== "z") return;
+  if (e.target.closest?.("input, textarea, select, [contenteditable]")) return;   // inside a field Cmd/Ctrl+Z undoes typing, as usual
+  e.preventDefault(); undoDelete();
+});
+
+function insert(i, spec) {
+  const a = cells[i - 1], b = cells[i], row = a && b && rowsOf().find((r) => r.includes(a));
+  if (row?.includes(b)) i = cells.indexOf(row.at(-1)) + 1;   // a new cell goes below the row, not between its cells
+  const c = makeCell({...spec, open: spec.open ?? spec.type === "module"}, cells[i]?.el);
+  cells.splice(i, 0, c); renumber();
+  if (isProse(c) && !c.open) setEditing(c, true);
+  focusCell(c); save(); return c;
+}
+
+function move(c, d) {
+  const i = cells.indexOf(c), j = i + d;
+  if (j < 0 || j >= cells.length) return;
+  const other = cells[j], nb = $("#nb");
+  [cells[i], cells[j]] = [cells[j], cells[i]]; normalizeWidths(); renumber();
+  nb.insertBefore(c.el, d < 0 ? other.el : other.add.nextSibling); nb.insertBefore(c.add, c.el.nextSibling);
+  save();
+}
+
+async function open(n) {
+  cells.forEach(undefine); cells = []; values.clear(); $("#nb").replaceChildren(topBar); deleted.length = 0; hideToast(); hideTrash();
+  name = n; if (!VS) location.hash = encodeURIComponent(n);
+  const nb = await api("notebooks/" + encodeURIComponent(n));
+  if (nb.error) { status(nb.error); return; }
+  $("#title").value = nb.title; document.title = nb.title;
+  nb.cells.forEach((s) => cells.push(makeCell({...s, open: s.pinned || !s.value.trim()}))); // code open if pinned (and for empty cells)
+  renumber(); applySearch();
+  paintAll(); runCells(cells); sstat("Saved");
+  // a few seconds after the notebook is shown (never while it opens): deleted cells older than 30 days are removed for real (the extension does this itself)
+  if (!VS) setTimeout(() => { if (name === n) api("trash/prune", {method: "POST", body: {}}).catch(() => {}); }, 5000);
+}
+
+async function deleteNotebook(n) {
+  const current = n === name;
+  if (current) { clearTimeout(timer); name = null; }       // nothing may save into the file while it is being deleted
+  const r = await api("notebooks/" + encodeURIComponent(n), {method: "DELETE"});
+  if (r.error) { if (current) name = n; return status("Could not delete: " + r.error); }
+  const rest = await refreshList();
+  if (!current) return;
+  $("#list").classList.remove("open");
+  if (rest.length) return open(rest[0].name);
+  await api("notebooks/Untitled", {method: "PUT", body: {title: "Untitled", cells: [{type: "module", value: "1 + 2", pinned: true}]}});   // never leave the editor without a notebook
+  await refreshList(); open("Untitled");
+}
+async function refreshList() {
+  let list = await api("notebooks").catch((e) => ({error: e.message})); const box = $("#list");
+  if (!Array.isArray(list)) { status("Could not list notebooks: " + (list.error ?? "unexpected response")); list = []; }
+  box.replaceChildren();
+  for (const nb of list) {
+    const row = el("div", "", `<span>${esc(nb.title)}</span><small>${esc(nb.name)}</small>`);
+    row.onclick = () => { box.classList.remove("open"); open(nb.name); };
+    // delete: the first click arms the button, the second one deletes (the file is removed for good)
+    const del = el("button", "nbdel", "✕"); let armTimer;
+    const disarm = () => { clearTimeout(armTimer); del.classList.remove("armed"); del.textContent = "✕"; };
+    del.title = "Delete this notebook";
+    del.onclick = (e) => {
+      e.stopPropagation();
+      if (!del.classList.contains("armed")) { del.classList.add("armed"); del.textContent = "Delete?"; armTimer = setTimeout(disarm, 3000); return; }
+      disarm(); deleteNotebook(nb.name);
+    };
+    row.onmouseleave = disarm; row.append(del);
+    box.append(row);
+  }
+  const add = el("div", "", "<b>+ New notebook</b>");
+  add.onclick = async () => {
+    const n = prompt("File name (letters, numbers, - and _)");
+    if (!n || !/^[\w-]+$/.test(n)) return;
+    await api("notebooks/" + encodeURIComponent(n), {method: "PUT", body: {title: n, cells: [{type: "module", value: "1 + 2", pinned: true}]}});
+    box.classList.remove("open"); await refreshList(); open(n);
+  };
+  box.append(add);
+  return list;
+}
+
+// "Add Example Chart" in the header: the same chooser as the button in the bars, inserting after the cell you last worked in (at the end if there is none)
+let activeCell = null;
+const noteActive = (e) => { const c = cells.find((x) => x.el === e.target.closest?.(".cell")); if (c) activeCell = c; };
+document.addEventListener("focusin", noteActive); document.addEventListener("pointerdown", noteActive, true);
+$("#addchart").onclick = (e) => openAddMenu(e.currentTarget, e.currentTarget, () => { const i = cells.indexOf(activeCell); return i >= 0 ? i + 1 : cells.length; }, "chart");
+$("#menu").onclick = () => { refreshList(); $("#list").classList.toggle("open"); };
+$("#runall").onclick = () => runCells(cells);
+// Export: the page that /api/export builds (the notebook's results and inputs only). Preview opens it; Download embeds the data files.
+$("#exportbtn").onclick = (e) => { e.stopPropagation(); $("#exportmenu").classList.toggle("open"); };
+document.addEventListener("click", () => $("#exportmenu").classList.remove("open"));
+$("#exportmenu").onclick = async (e) => {
+  const kind = e.target.closest("[data-k]")?.dataset.k; if (!kind || !name) return;
+  const url = "/api/export/" + encodeURIComponent(name);
+  const w = kind === "download" ? null : kind === "window" ? window.open("about:blank", "_blank", "popup,width=1100,height=800") : window.open("about:blank", "_blank"); // opened first: browsers only allow it right after the click
+  await saveNow();                               // the export reads the saved file
+  if (kind === "download") location.href = url + "?download=1";
+  else if (w) w.location.href = url; else status("The browser blocked the preview window");
+};
+$("#codeall").onclick = () => { const show = !cells.some((c) => c.open); cells.forEach((c) => { if (c.type === DT) return; c.open = show; c.pinned = show; c.el.classList.remove("editing"); syncUI(c); }); save(); };
+// Global search: matching cells get an orange border (while closed) and the matched words are highlighted orange in the code; nothing is opened or saved.
+function applySearch() {
+  const q = query = $("#search").value.trim().toLowerCase(); let n = 0;
+  paintAll();
+  cells.forEach((c) => {
+    if (c.type === DT) return;
+    const hit = !!q && c.value.toLowerCase().includes(q);
+    if (hit) n++;
+    c.el.classList.toggle("hit", hit);
+  });
+  $("#searchcount").textContent = q ? `${n} match${n === 1 ? "" : "es"}` : "";
+}
+$("#search").oninput = applySearch;
+$("#search").onkeydown = (e) => { if (e.key === "Escape") { e.target.value = ""; applySearch(); e.target.blur(); } };
+// Fork: a copy of the saved notebook, titled "<title> Fork", opened right away with its " Fork" part selected in the title field. Changing its title afterwards renames the file (see below).
+$("#fork").onclick = async () => {
+  if (!name) return;
+  if (VS) { const r = await call({type: "fork"}); if (r?.error) status("Fork failed: " + r.error); return; }   // the extension makes the copy and opens it in a new editor
+  await saveNow();
+  const r = await api("notebooks/" + encodeURIComponent(name) + "/fork", {method: "POST", body: {}});
+  if (r.error) return status("Fork failed: " + r.error);
+  await open(r.name); refreshList();
+  const v = titleEl.value, tail = /\sFork( \d+)?$/.exec(v);     // the added " Fork" is pre-selected: Backspace removes it, typing replaces it
+  titleEl.focus(); titleEl.setSelectionRange(tail ? tail.index : v.length, v.length);
+};
+// The title may contain spaces and most characters; it is saved as typed. The FILE name is made from it: spaces and anything outside
+// letters, digits and _ - become "_" (e.g. "Penguin study (v2)" -> Penguin_study_v2). Characters that cannot sensibly be part of a name
+// are not accepted in the title at all; the user is only told about those, never about the file name.
+const BLOCKED = VS ? /(?!)/g : /[\\/:*?"<>|#%.\u0000-\u001f]/g;   // no dot at all (so no ".html" either); in VS Code the title is just a title
+const fileNameOf = (title) => title.trim().replace(/\s+/g, "_").replace(/[^\p{L}\p{N}_-]+/gu, "_").replace(/_{2,}/g, "_").slice(0, 100).replace(/^[_-]+|[_-]+$/g, "");
+// A notebook whose file name ends in ".onb" (every fork does) keeps that ending when it is renamed: Penguin_study_v2.onb.html
+const fileNameFor = (title) => { const f = fileNameOf(title).replace(/\.onb$/i, ""); return f && f + (/\.onb$/.test(name ?? "") ? ".onb" : ""); };
+// A refused letter never enters the title. It is shown for a moment in red, at the place where it was typed, and named in a bubble under it.
+const titleEl = $("#title"), flashEl = $("#titleflash"), tipEl = $("#titletip"); let flashTimer;
+const endFlash = () => { clearTimeout(flashTimer); flashEl.hidden = tipEl.hidden = true; titleEl.classList.remove("flashing"); };
+const quoted = (c) => (/[\u0000-\u001f]/.test(c) ? "a control character" : `“${c}”`);
+function flashBad(next) {           // `next` = what the field would contain; the refused parts of it are marked
+  const marks = [...next.matchAll(BLOCKED)]; let html = "", at = 0;
+  for (const m of marks) { html += esc(next.slice(at, m.index)) + "<mark>" + esc(m[0].replace(/[\u0000-\u001f]/g, "␣")) + "</mark>"; at = m.index + m[0].length; }
+  flashEl.innerHTML = html + esc(next.slice(at)); flashEl.hidden = false; titleEl.classList.add("flashing");
+  const names = [...new Set(marks.map((m) => m[0]))].map(quoted);
+  tipEl.textContent = (names.length === 1 ? names[0] : names.slice(0, -1).join(", ") + " and " + names.at(-1)) + (names.length === 1 ? " is" : " are") + " not allowed in a title";
+  tipEl.hidden = false; tipEl.style.left = Math.max(0, flashEl.querySelector("mark").offsetLeft - 8) + "px";
+  clearTimeout(flashTimer); flashTimer = setTimeout(endFlash, 1600);
+}
+titleEl.addEventListener("beforeinput", (e) => {     // typing, pasting, dropping text
+  if (!/^insert(Text|FromPaste|FromDrop)$/.test(e.inputType)) return;
+  const v = titleEl.value, pre = v.slice(0, titleEl.selectionStart) + (e.data ?? e.dataTransfer?.getData("text/plain") ?? ""), next = pre + v.slice(titleEl.selectionEnd);
+  if (next.search(BLOCKED) < 0) return endFlash();
+  e.preventDefault();
+  const caret = pre.replace(BLOCKED, "").length;
+  titleEl.value = next.replace(BLOCKED, ""); titleEl.setSelectionRange(caret, caret);
+  titleEl.dispatchEvent(new Event("input", {bubbles: true}));   // saves like any other edit
+  flashBad(next);
+});
+titleEl.addEventListener("input", () => {            // anything that got past beforeinput (e.g. an input method): remove it the same way
+  const v = titleEl.value; if (v.search(BLOCKED) < 0) return;
+  const caret = v.slice(0, titleEl.selectionStart).replace(BLOCKED, "").length;
+  titleEl.value = v.replace(BLOCKED, ""); titleEl.setSelectionRange(caret, caret); flashBad(v);
+});
+// When you finish editing the title (leave the field or press Enter) the file is renamed to match it. (While typing, only the title in the file changes.)
+$("#title").addEventListener("keydown", (e) => { if (e.key === "Enter") e.target.blur(); });
+$("#title").addEventListener("change", async () => {
+  if (VS) return;                                            // the file keeps its name in VS Code
+  const want = fileNameFor($("#title").value);
+  if (!name || !want || want === name) return;
+  await saveNow();                                           // the file still has its old name: write the new title there first
+  const r = await api("notebooks/" + encodeURIComponent(name) + "/rename", {method: "POST", body: {to: want}});
+  if (r.error) return status(r.error);
+  name = r.name; location.hash = encodeURIComponent(name);   // `name` first, so the hashchange handler does not reload the notebook
+  refreshList();
+});
+$("#title").oninput =() => { document.title = $("#title").value || "Untitled"; save(); };
+// Outline: every cell in notebook order. Headings (Markdown and HTML cells) are listed as text; any other cell gets a badge for its kind and a one-line preview.
+// Click an entry to scroll to it; the entry you are reading is marked.
+const outlineEl = $("#outline"), outlineItems = outlineEl.querySelector(".items"); let outlineTimer;
+function headingsOf(c) {
+  const out = [];
+  if (c.type === "text/markdown") {
+    let fence = false;
+    for (const line of c.value.split("\n")) {
+      if (/^\s*(```|~~~)/.test(line)) { fence = !fence; continue; }
+      const m = !fence && /^ {0,3}(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
+      if (m) out.push({level: m[1].length, text: m[2]});
+    }
+  } else if (c.type === "text/html") {
+    for (const m of c.value.matchAll(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi)) out.push({level: +m[1], text: m[2]});
+  }
+  return out.map((h) => ({...h, c, text: h.text.replace(/<[^>]+>/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*_`]/g, "").trim()})).filter((h) => h.text);
+}
+// where a heading is on the page: its element in the rendered cell (matched by text), otherwise the cell itself
+const targetOf = (h) => h.text == null ? h.c.el : [...h.c.out.querySelectorAll("h1,h2,h3,h4,h5,h6")].find((e) => e.textContent.trim() === h.text) ?? h.c.el;
+function outlineSpy() {
+  let cur = null;
+  for (const it of outlineItems.children) { if (it._h && targetOf(it._h).getBoundingClientRect().top <= 90) cur = it; else if (it._h) break; }
+  for (const it of outlineItems.children) it.classList.toggle("active", it === cur);
+}
+const OUTLINE_KIND = {md: "MD", html: "HTML", tex: "TeX", dot: "DOT", ojs: "OJS", js: "JS", chart: "Chart", table: "Table", input: "Input", data: "Data", import: "Import"};
+function kindOf(c) {          // what a cell is, judged from its type and, for code, from what it uses
+  const v = c.value;
+  if (c.type === "text/markdown") return "md"; if (c.type === "text/html") return "html"; if (c.type === "application/x-tex") return "tex"; if (c.type === "text/vnd.graphviz") return "dot"; if (c.type === DT) return "table";
+  if (c.type === OJS) return "ojs";            // classic Observable JavaScript cells say so, whatever they contain
+  if (/\bDataTable\s*\(/.test(v)) return "table";
+  if (/\bview\s*\(|\bInputs\.[a-z]/i.test(v)) return "input";
+  if (/\bPlot\.|\bd3\.|\bsvg`|getContext\(|\bmermaid`|\bhtl\.svg/.test(v)) return "chart";
+  if (/FileAttachment\(|\bfetch\(|\bd3\.(csv|tsv|json)\(|\bsql`/.test(v)) return "data";
+  if (/^\s*import\b|\brequire\(/m.test(v)) return "import";
+  return "js";
+}
+function previewOf(c) {       // one line that says what is in the cell: a leading comment, otherwise the first line
+  const l = (c.value.split("\n").map((x) => x.trim()).find(Boolean) ?? "");
+  if (c.type === "text/markdown") return l.replace(/^[>\-*\d.\s]+/, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*_`]/g, "");
+  if (c.type === "text/html") return l.replace(/<[^>]+>/g, "").trim() || l;
+  return l.replace(/^(\/\/|\/\*+|<!--)\s*/, "");
+}
+function buildOutline() {
+  outlineEl.style.top = document.querySelector("header").offsetHeight + "px";
+  const per = cells.map(headingsOf), base = per.flat().length ? Math.min(...per.flat().map((h) => h.level)) : 1, rows = [];
+  let depth = 0;              // cells that follow a heading are indented one step below it
+  const go = (h) => () => { targetOf(h).scrollIntoView({behavior: "smooth", block: "start"}); setTimeout(outlineSpy, 450); };
+  cells.forEach((c, i) => {
+    if (per[i].length) {
+      for (const h of per[i]) {
+        const it = el("a", "it head l" + (h.level - base), `<span class="n">${i + 1}</span><span class="ht">${esc(h.text)}</span>`); it.style.setProperty("--l", h.level - base); it._h = h; it.title = h.text; it.onclick = go(h);
+        rows.push(it); depth = h.level - base + 1;
+      }
+      return;
+    }
+    const k = kindOf(c), text = previewOf(c), h = {c, text: null};
+    const it = el("a", "it cellrow", `<span class="n">${i + 1}</span><span class="kind k-${k}">${OUTLINE_KIND[k]}</span><span class="txt${text ? "" : " empty"}">${text ? esc(text) : "empty cell"}</span>`);
+    it.style.setProperty("--l", depth); it._h = h; it.title = text || "empty cell"; it.onclick = go(h);
+    rows.push(it);
+  });
+  outlineItems.replaceChildren(...(rows.length ? rows : [el("div", "none", "This notebook has no cells yet.")]));
+  outlineSpy();
+}
+function outlineSoon() { if (!outlineEl.classList.contains("open")) return; clearTimeout(outlineTimer); outlineTimer = setTimeout(buildOutline, 200); }
+function toggleOutline(on = !outlineEl.classList.contains("open")) {
+  outlineEl.classList.toggle("open", on); $("#outlinebtn").setAttribute("aria-expanded", String(on));
+  if (on) buildOutline();
+}
+$("#outlinebtn").onclick = () => toggleOutline();
+$("#outlineclose").onclick = () => toggleOutline(false);
+let spyBusy = false;   // mark the heading of the cell being read (at most every 60 ms while scrolling)
+addEventListener("scroll", () => { if (spyBusy || !outlineEl.classList.contains("open")) return; spyBusy = true; setTimeout(() => { spyBusy = false; outlineSpy(); }, 60); }, {passive: true});
+addEventListener("resize", () => { if (outlineEl.classList.contains("open")) outlineEl.style.top = document.querySelector("header").offsetHeight + "px"; });
+addEventListener("hashchange", () => { const n = decodeURIComponent(location.hash.slice(1)); if (n && n !== name) open(n); });
+
+if (VS) {
+  addEventListener("message", ({data: m}) => {
+    if (m.type === "result") { waiting.get(m.id)?.(m.result); waiting.delete(m.id); }
+    else if (m.type === "flush") { // VS Code is about to save: hand over changes that are still waiting for the timer
+      const pending = saving; clearTimeout(timer); saving = false;
+      vscode.postMessage({type: "flushed", id: m.id, notebook: pending ? snapshot() : null});
+    }
+    else if (m.type === "reload") { const y = scrollY; open(name).then(() => scrollTo(0, y)); }   // the file changed outside this page (undo, text editor, git, …)
+    else if (m.type === "eval" && VS.test) Promise.resolve().then(() => (0, eval)(m.code)).then((v) => vscode.postMessage({type: "evalResult", id: m.id, value: v}), (e) => vscode.postMessage({type: "evalResult", id: m.id, error: String(e)}));   // test hook (only when the extension runs in test mode)
+  });
+  await open(VS.name);
+  vscode.postMessage({type: "ready"});
+} else {
+  const list = await refreshList();
+  const start = decodeURIComponent(location.hash.slice(1)) || list[0]?.name;
+  if (start) open(start);
+}
+</script>
+</body>
+</html>

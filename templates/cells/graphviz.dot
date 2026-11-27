@@ -1,0 +1,5 @@
+digraph {
+  rankdir=LR;
+  JavaScript -> Data -> Plot -> D3;
+  JavaScript -> Inputs;
+}

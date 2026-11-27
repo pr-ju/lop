@@ -1,0 +1,12 @@
+{
+  "name": "lop",
+  "version": "1.0.0",
+  "private": true,
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "repository": {"type": "git", "url": "https://github.com/pr-ju/lop.git"},
+  "homepage": "https://github.com/pr-ju/lop",
+  "type": "module",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20.19" },
+  "dependencies": { "@observablehq/notebook-kit": "^2.11.0" }
+}

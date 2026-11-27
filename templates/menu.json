@@ -1,0 +1,526 @@
+{
+  "sections": [
+    {
+      "title": "",
+      "items": [
+        {
+          "id": "javascript",
+          "name": "JavaScript",
+          "description": "",
+          "type": "module"
+        },
+        {
+          "id": "markdown",
+          "name": "Markdown",
+          "description": "",
+          "type": "text/markdown"
+        },
+        {
+          "id": "html",
+          "name": "HTML",
+          "description": "",
+          "type": "text/html"
+        }
+      ]
+    },
+    {
+      "title": "Data",
+      "items": [
+        {
+          "id": "sql-query",
+          "name": "SQL query",
+          "description": "Query a database",
+          "type": "module",
+          "run": false
+        },
+        {
+          "id": "file-attachment",
+          "name": "File attachment",
+          "description": "Upload a local file",
+          "type": "module",
+          "run": false
+        },
+        {
+          "id": "cloud-file",
+          "name": "Cloud file",
+          "description": "Load a file from Google or Microsoft",
+          "type": "module",
+          "run": false
+        },
+        {
+          "id": "fetch-url",
+          "name": "Fetch from URL",
+          "description": "Request a file or API via an HTTP request",
+          "type": "module"
+        }
+      ]
+    },
+    {
+      "title": "Tables",
+      "items": [
+        {
+          "id": "data-table",
+          "name": "Data table",
+          "description": "Filter, sort and summarize tabular data",
+          "type": "module"
+        },
+        {
+          "id": "javascript-table",
+          "name": "JavaScript table",
+          "description": "Shows rows from a tabular dataset",
+          "type": "module"
+        },
+        {
+          "id": "markdown-table",
+          "name": "Markdown table",
+          "description": "Content in rows and columns",
+          "type": "text/markdown"
+        },
+        {
+          "id": "html-table",
+          "name": "HTML table",
+          "description": "Basic custom table layout",
+          "type": "text/html"
+        }
+      ]
+    },
+    {
+      "title": "Plot",
+      "items": [
+        {
+          "id": "chart",
+          "name": "Chart",
+          "description": "Quick plots without code",
+          "type": "module"
+        },
+        {
+          "id": "area-chart",
+          "name": "Area chart",
+          "description": "Values over time as filled areas",
+          "type": "module"
+        },
+        {
+          "id": "band-area-chart",
+          "name": "Band area chart",
+          "description": "Values over time as filled areas",
+          "type": "module"
+        },
+        {
+          "id": "stacked-area-chart",
+          "name": "Stacked area chart",
+          "description": "Values over time as filled areas",
+          "type": "module"
+        },
+        {
+          "id": "arrow-chart",
+          "name": "Arrow chart",
+          "description": "Connected pairs of values",
+          "type": "module"
+        },
+        {
+          "id": "bar-chart",
+          "name": "Bar chart",
+          "description": "Values by category as bars",
+          "type": "module"
+        },
+        {
+          "id": "horizontal-bar-chart",
+          "name": "Horizontal bar chart",
+          "description": "Values by category as bars",
+          "type": "module"
+        },
+        {
+          "id": "temporal-bar-chart",
+          "name": "Temporal bar chart",
+          "description": "Values over time as rects",
+          "type": "module"
+        },
+        {
+          "id": "box-plot",
+          "name": "Box plot",
+          "description": "Quantitative distributions as boxes",
+          "type": "module"
+        },
+        {
+          "id": "cell-chart",
+          "name": "Cell chart",
+          "description": "Values on two categories as colored cells",
+          "type": "module"
+        },
+        {
+          "id": "faceted-chart",
+          "name": "Faceted chart",
+          "description": "Small multiples",
+          "type": "module"
+        },
+        {
+          "id": "histogram-chart",
+          "name": "Histogram chart",
+          "description": "Quantitative distribution as bars",
+          "type": "module"
+        },
+        {
+          "id": "line-chart",
+          "name": "Line chart",
+          "description": "Values over time as lines",
+          "type": "module"
+        },
+        {
+          "id": "moving-average-line-chart",
+          "name": "Moving average line chart",
+          "description": "Values over time as smoothed lines",
+          "type": "module"
+        },
+        {
+          "id": "multi-series-line-chart",
+          "name": "Multi-series line chart",
+          "description": "Multiple values over time as lines",
+          "type": "module"
+        },
+        {
+          "id": "scatterplot-chart",
+          "name": "Scatterplot chart",
+          "description": "Correlation or distribution as dots",
+          "type": "module"
+        },
+        {
+          "id": "tick-chart",
+          "name": "Tick chart",
+          "description": "Quantitative distributions as lines",
+          "type": "module"
+        },
+        {
+          "id": "top-10-bar-chart",
+          "name": "Top 10 bar chart",
+          "description": "Largest categories as ranked bars",
+          "type": "module"
+        },
+        {
+          "id": "weighted-top-10-bar-chart",
+          "name": "Weighted top 10 bar chart",
+          "description": "Group and sort categories by value",
+          "type": "module"
+        },
+        {
+          "id": "hexbin-chart",
+          "name": "Hexbin chart",
+          "description": "Distribution as hexagonal bins",
+          "type": "module"
+        },
+        {
+          "id": "beeswarm-chart",
+          "name": "Beeswarm chart",
+          "description": "Distribution as dodged dots",
+          "type": "module"
+        },
+        {
+          "id": "linear-regression",
+          "name": "Linear regression",
+          "description": "Best-fit line with confidence band",
+          "type": "module"
+        },
+        {
+          "id": "voronoi-diagram",
+          "name": "Voronoi diagram",
+          "description": "Delaunay partition by closest point",
+          "type": "module"
+        },
+        {
+          "id": "density-contours",
+          "name": "Density contours",
+          "description": "Density estimates for point clouds",
+          "type": "module"
+        }
+      ]
+    },
+    {
+      "title": "Maps",
+      "items": [
+        {
+          "id": "interactive-map",
+          "name": "Interactive map",
+          "description": "Zoomable map with Leaflet",
+          "type": "module"
+        }
+      ]
+    },
+    {
+      "title": "Trees and Networks",
+      "items": [
+        {
+          "id": "tidy-tree",
+          "name": "Tidy tree",
+          "description": "Tree diagram with Plot",
+          "type": "module"
+        },
+        {
+          "id": "circle-packing",
+          "name": "Circle packing",
+          "description": "Nested hierarchy with D3",
+          "type": "module"
+        },
+        {
+          "id": "icicle-partition",
+          "name": "Icicle partition",
+          "description": "Left-to-right hierarchy with D3",
+          "type": "module"
+        },
+        {
+          "id": "sunburst-partition",
+          "name": "Sunburst partition",
+          "description": "Radial hierarchy with D3",
+          "type": "module"
+        },
+        {
+          "id": "treemap",
+          "name": "Treemap",
+          "description": "Nested hierarchy with D3",
+          "type": "module"
+        },
+        {
+          "id": "force-directed-graph",
+          "name": "Force-directed graph",
+          "description": "Node-link diagram with D3",
+          "type": "module"
+        },
+        {
+          "id": "graphviz",
+          "name": "Graphviz",
+          "description": "Node-link diagram with DOT",
+          "type": "text/vnd.graphviz"
+        },
+        {
+          "id": "mermaid",
+          "name": "Mermaid",
+          "description": "Node-link diagram with Mermaid",
+          "type": "module"
+        }
+      ]
+    },
+    {
+      "title": "Inputs",
+      "items": [
+        {
+          "id": "button",
+          "name": "Button",
+          "description": "Do something on click",
+          "type": "module"
+        },
+        {
+          "id": "checkbox",
+          "name": "Checkbox",
+          "description": "Choose one or many from a list",
+          "type": "module"
+        },
+        {
+          "id": "color",
+          "name": "Color",
+          "description": "Choose a color from a palette",
+          "type": "module"
+        },
+        {
+          "id": "date",
+          "name": "Date",
+          "description": "Choose a date from a calendar",
+          "type": "module"
+        },
+        {
+          "id": "file",
+          "name": "File",
+          "description": "Choose a local file",
+          "type": "module"
+        },
+        {
+          "id": "radio",
+          "name": "Radio",
+          "description": "Choose one from a list",
+          "type": "module"
+        },
+        {
+          "id": "range",
+          "name": "Range",
+          "description": "Choose a number with a slider",
+          "type": "module"
+        },
+        {
+          "id": "search",
+          "name": "Search",
+          "description": "Full-text search of tabular data",
+          "type": "module"
+        },
+        {
+          "id": "select",
+          "name": "Select",
+          "description": "Choose one from a dropdown",
+          "type": "module"
+        },
+        {
+          "id": "text",
+          "name": "Text",
+          "description": "Freeform, single-line text input",
+          "type": "module"
+        },
+        {
+          "id": "textarea",
+          "name": "Textarea",
+          "description": "Freeform, multi-line text input",
+          "type": "module"
+        },
+        {
+          "id": "toggle",
+          "name": "Toggle",
+          "description": "Choose on or off",
+          "type": "module"
+        },
+        {
+          "id": "form",
+          "name": "Form",
+          "description": "Combine multiple inputs",
+          "type": "module"
+        }
+      ]
+    },
+    {
+      "title": "Text",
+      "items": [
+        {
+          "id": "heading-1",
+          "name": "Heading 1",
+          "description": "Main headline",
+          "type": "text/markdown"
+        },
+        {
+          "id": "heading-2",
+          "name": "Heading 2",
+          "description": "Section headline",
+          "type": "text/markdown"
+        },
+        {
+          "id": "heading-3",
+          "name": "Heading 3",
+          "description": "Subhead",
+          "type": "text/markdown"
+        },
+        {
+          "id": "bulleted-list",
+          "name": "Bulleted list",
+          "description": "Unordered series of items",
+          "type": "text/markdown"
+        },
+        {
+          "id": "numbered-list",
+          "name": "Numbered list",
+          "description": "Ordered series of items",
+          "type": "text/markdown"
+        },
+        {
+          "id": "blockquote",
+          "name": "Blockquote",
+          "description": "Indented text",
+          "type": "text/markdown"
+        },
+        {
+          "id": "image",
+          "name": "Image",
+          "description": "Display a picture or figure",
+          "type": "text/html"
+        },
+        {
+          "id": "code-block",
+          "name": "Code block",
+          "description": "Preformatted, monospaced text",
+          "type": "text/markdown"
+        },
+        {
+          "id": "horizontal-rule",
+          "name": "Horizontal rule",
+          "description": "Section divider",
+          "type": "text/markdown"
+        },
+        {
+          "id": "mathematical-formula",
+          "name": "Mathematical formula",
+          "description": "Typeset math with TeX",
+          "type": "application/x-tex"
+        }
+      ]
+    },
+    {
+      "title": "Graphics",
+      "items": [
+        {
+          "id": "d3-starter",
+          "name": "D3 starter",
+          "description": "Scales, axes, margins, and a line",
+          "type": "module"
+        },
+        {
+          "id": "svg",
+          "name": "SVG",
+          "description": "Expressive declarative graphics",
+          "type": "module"
+        },
+        {
+          "id": "canvas",
+          "name": "Canvas",
+          "description": "Low-level, high-performance",
+          "type": "module"
+        }
+      ]
+    },
+    {
+      "title": "Sample data",
+      "items": [
+        {
+          "id": "penguins",
+          "name": "Penguins",
+          "description": "Palmer Station, Antarctica",
+          "type": "module"
+        },
+        {
+          "id": "olympians",
+          "name": "Olympians",
+          "description": "2016 Olympic Games",
+          "type": "module"
+        },
+        {
+          "id": "cars",
+          "name": "Cars",
+          "description": "1983 ASA Data Exposition",
+          "type": "module"
+        },
+        {
+          "id": "pizza-paradise",
+          "name": "Pizza Paradise",
+          "description": "Retail sales transactions",
+          "type": "module"
+        }
+      ]
+    },
+    {
+      "title": "Imports",
+      "items": [
+        {
+          "id": "import-notebook",
+          "name": "Import notebook",
+          "description": "Reuse any code on Observable",
+          "type": "module",
+          "run": false
+        },
+        {
+          "id": "import-library",
+          "name": "Import library",
+          "description": "Load modern JS libraries from npm",
+          "type": "module"
+        },
+        {
+          "id": "require-library",
+          "name": "Require library",
+          "description": "Load legacy JS libraries from npm",
+          "type": "module"
+        }
+      ]
+    }
+  ],
+  "datasets": {}
+}

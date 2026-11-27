@@ -1,0 +1,754 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.png">
+    <img alt="LOP: Local Observable Plot" src="assets/logo-light.png" width="420">
+  </picture>
+</p>
+# LOP: Local Observable Plot
+
+LOP is a local notebook environment that combines the modern Observable Notebook Kit format with many of the workflows that made earlier versions of Observable especially effective for learning, analysis, prototyping and data exploration.
+
+It is compatible with the Observable ecosystem. Notebooks are stored in the standard Notebook Kit HTML format used by Observable Notebook Kit and Observable Desktop. They can be version-controlled, diffed, copied, renamed, shared and edited with ordinary tools. There is no account system, database or proprietary storage layer sitting between you and your work.
+
+### Designed for exploration
+
+Several parts of the UI deliberately differ from Observable where those changes make exploratory work faster or reduce friction.The interface prioritizes rapid iteration, experimentation and visual feedback. Examples include:
+
+- Utilizing the entire width of a notebook
+- More flexibilty in notebooks with cells that can sit side by side in rows of adjustable width
+- Streamlined cell operations,
+- aGlobal code toggle,
+- Integrated data exploration tools,
+- A large built-in template catalogue.
+
+### Add Cell Menu
+
+LOP includes a large catalogue of ready-to-run notebook components. Instead of starting from a blank cell and a documentation search, you can insert working examples for:
+
+- charts,
+- maps,
+- network diagrams,
+- D3 visualizations,
+- inputs,
+- text layouts,
+- sample datasets,
+- imports and utilities.
+
+Templates are designed to be self-contained, editable and educational. They serve as starting points for real work rather than static examples.
+
+### Data Table
+
+A large part of analytical work happens before the final visualization exists. LOP includes a new DataTable component inspired by the classic Observable Data Table experience. It combines:
+
+- filtering,
+- sorting,
+- profiling,
+- column summaries,
+- derived columns,
+- data inspection,
+- reactive outputs,
+
+
+Unlike many visual table tools, DataTable has no hidden state. Changes can be written back into notebook code, allowing the notebook itself to remain the complete and readable representation of the analysis.
+
+
+
+## Contents
+
+1. [Quick start](#1-quick-start)
+2. [A tour of the editor](#2-a-tour-of-the-editor)
+3. [How cells work](#3-how-cells-work)
+4. [The Add cell menu](#4-the-add-cell-menu)
+5. [The Data table](#5-the-data-table)
+6. [Customising the template catalogue](#6-customising-the-template-catalogue)
+7. [The notebook file format](#7-the-notebook-file-format)
+8. [Configuration](#8-configuration)
+9. [HTTP API](#9-http-api)
+10. [Using it in VS Code](#10-using-it-in-vs-code)
+11. [Project layout](#11-project-layout)
+12. [Known limitations](#12-known-limitations)
+
+---
+
+---
+
+## 1. Quick start
+
+**Requirements**
+
+- Node.js **20.19 or newer**.
+- An internet connection. The Observable runtime and standard library are loaded in the browser from the jsDelivr CDN, and so is anything you import with `npm:`.
+
+**Install and run**
+
+```sh
+npm install
+npm start
+```
+
+Open <http://127.0.0.1:3000> in your browser.
+
+**What happens on the first start.** The server creates a `notebooks/` folder and a `files/` folder next to `server.js`. If `notebooks/` contains no notebook yet, it also writes a small `hello.html`. This sample notebook has a Markdown heading, a slider (`view(Inputs.range(…))`) whose value is the number of bars in a Plot bar chart in the next cell, a LaTeX formula, and a button that increments a counter kept in a `Mutable` variable. It is worth opening once: it shows that changing the slider re-runs only the cells that depend on it.
+
+> **A word on security.** A notebook cell is arbitrary JavaScript, and the server can read and write files in its folders. For that reason it only listens on `127.0.0.1`. Do not change `HOST` to expose it to a network, and only open notebooks you trust.
+
+## 2. A tour of the editor
+
+### The header
+
+| Control | What it does |
+|---|---|
+| **Notebooks** (book icon) | Opens a list of the notebooks in the notebooks folder. Click one to open it, or choose **+ New notebook**. Hover a row and click its **✕** to delete that notebook: the first click turns the button into a red **Delete?** (it disarms after three seconds or when the pointer leaves the row), the second click removes the file. The deletion is permanent. If you delete the notebook you are in, the editor switches to another one, or creates an empty `Untitled` notebook if none is left. |
+| **Add Example Chart** | Opens the chart and example chooser (the same menu as the **Add Example Chart Type** button in the bars between cells) and inserts the chosen cell after the cell you last clicked or typed in, or at the end of the notebook if you have not touched a cell yet. |
+| **Fork** (copy icon) | Makes a copy of the notebook and opens it, with the cursor in the title field so you can rename it right away. The copy's title is the old title plus ` Fork` (`Pre Post Lecture Fork`; `Fork 2`, `Fork 3`, … if that already exists). Its file name follows the title rules above and is a `.onb` notebook: `Pre_Post_Lecture_Fork.onb.html`. The copy is a plain file copy, so nothing else is shared with the original. |
+| **Search** | Searches the *source code* of every cell (case-insensitive). See below. |
+| **Title field** (centred) | The title of the notebook. It is stored as typed in the file's `<title>` and shown in the browser tab; spaces and most characters are fine. These are not accepted: `/ \ : * ? " < > | # %` and the dot `.` (the `.html` extension is added to the file name automatically). A refused character never enters the title; it flashes in red in the field, where it was typed, and a small bubble below names it (for example “/” is not allowed in a title). The same applies to pasted text. When you finish editing (leave the field or press Enter), the notebook's **file is renamed** to match. The file name is made from the title: spaces and any character other than letters, digits, `_` and `-` become `_` (repeated `_` collapse, and `_` and `-` at the start and end are dropped), so `Penguin study (v2)` becomes `Penguin_study_v2.html`. A notebook whose file name ends in `.onb` (every fork does) keeps that ending: `Penguin_study_v2.onb.html`. The name is at most 100 characters. If a notebook with that name already exists, the file keeps its name and a message says so. |
+| **Status** | A small ring with a symbol inside: a check mark when saved, a turning arc while a save is pending (`Saving…`), a red exclamation mark if something failed. Edits are saved automatically a moment after you stop typing. In VS Code the status is not shown, because VS Code's own editor shows what is saved. |
+| **Export ▾** | Previews the notebook as a clean page in a new tab or window, or downloads it as one HTML file. See [Exporting and previewing](#exporting-and-previewing). |
+| **Run all** (fast-forward icon) | Runs every cell. |
+| **Code** (`<>` icon) | Opens the code of every cell. If any cell is open, it closes them all instead. |
+| **View** (sliders icon) | A small panel with the settings of the page, remembered in this browser: **Theme** (Light, the default; Dark; Auto, which follows the system; in VS Code the page always follows the VS Code theme), **Cell Marker** (**Always**: the grey line at the left of every closed cell; **On hover**: no line until the pointer is over the cell; a blue line for open code stays in both), and **Toolbar** (**Auto**: labels while they fit, icons when the window is narrow; **Icons + text**; **Icons**). Esc or a click outside closes it. |
+| **Outline** | Slides a panel in from the right edge that lists **every cell** of the notebook in order. The panel lies *over* the notebook, so the cells underneath keep their width. Headings (Markdown `#` headings and HTML `<h1>`–`<h6>`) are shown as text, indented by level. Every other cell is shown under the heading it belongs to, with a badge naming its kind, and a one-line preview (a leading `//` comment if there is one, otherwise the first line). Every entry starts with the number of its cell. Badges: `MD`, `HTML`, `TeX`, `DOT`, `OJS` (classic Observable JavaScript cells), `JS` (plain code), `Chart` (uses Plot, D3, SVG, canvas, Mermaid), `Table` (`DataTable`), `Input` (`view(...)` and `Inputs.…`), `Data` (`FileAttachment`, `fetch`, `d3.csv`, …) and `Import`. Click an entry to scroll to it; the entry you are reading is marked, and the list updates while you type. Close it with **✕** or by clicking **Outline** again. |
+
+At the very end of a notebook, below a thin line, are the **Deleted cells** button and, at the right end of that line, a small rabbit with "LOP - Local Observable Plot" (decoration only, not part of the notebook file):
+
+- **Deleted cells:** Unfolds a list, right below the button, with every cell you deleted from this notebook, newest first: when it was deleted, which position it had, and its code. **Restore** puts the cell back at its old position (or at the end if the notebook got shorter) and runs it; the small **✕** removes it from the list for good, and **Delete all** (top right of the list, two clicks like deleting a cell: the first arms it) empties the whole list. Entries older than **30 days** are removed for real: a few seconds after a notebook is shown (never while it opens) the page asks the server to check, and the server does so at most once every 6 hours. The list is kept in a file (`notebooks/.trash/<notebook>.json`, the last 200 cells), so it survives a reload and later sessions; renaming the notebook moves it along. The button, the ✕ in the list's title or Esc closes it again. In the VS Code version the list is kept in the workspace's `.vscode/lop/trash/` and entries older than 30 days are removed for real.
+
+**Search.** When you type into the search field, every cell whose code contains the text gets an **orange left border** while its code is closed, and the number of matching cells is shown beside the field. Open a matching cell (its border turns blue as usual) and the matched words are highlighted in orange inside the code. Searching never opens or closes a cell for you and never changes what is saved. Press **Esc** in the field, or empty it, to clear everything.
+
+### Cells and their gutter
+
+Move the mouse into the left margin of a cell and two columns of small buttons appear, the first one 15 px from the window's edge. The column next to the cell has the everyday buttons; the **⋯** button opens a second column to its left with the rest.
+
+| Button | Where | Action |
+|---|---|---|
+| ▶ | next to the cell | Run this cell. |
+| ‹› | next to the cell | Show or hide this cell's code. (Clicking the thin line to the left of the cell does the same.) |
+| ⋯ | next to the cell | Open or close the left column for this cell. Only one cell has it open at a time; that cell keeps its buttons showing while the mouse is elsewhere, and they are drawn above the neighbouring cells' buttons so ⋯ can always be reached. |
+| Eye icon | left column | Hide or show the cell's *output* (it is saved as the `hidden` attribute). |
+| Type badge (`JS`, `MD`, `HTML`, …) | left column | Click to change the cell's type. |
+| ↑ ↓ | left column | Move the cell up or down. |
+| Merge icon (two boxes, arrow up) | left column | Put this cell **side by side** with the row above (see below). Greyed out in the first row. |
+| ✕ | left column | Delete the cell. The first click arms the button: it turns red with "Click again to delete this cell" and the cell's left border turns red too; moving the mouse away (or 3 seconds) cancels. The second click deletes. |
+
+**Undo a deletion.** After a cell is deleted a message "Cell N deleted · **Undo**" appears at the bottom left for 12 seconds. Besides its button, **Cmd/Ctrl+Z** (when the cursor is not inside a text field) restores the most recently deleted cell at its old position, and again for the one before, up to 50 cells. The Undo button and Cmd/Ctrl+Z know the cells deleted since the page was opened; older deletions are in **Deleted cells** (the button at the end of the notebook, see above), which also survives reloads. In the VS Code version the editor's own **Edit ▸ Undo** (Cmd+Z) brings a deleted cell back as well, because deleting a cell is an ordinary edit of the file.
+
+**Cells side by side.** A cell can have a **width** (a percentage, the `width` attribute in the file: `<script id="2" type="module" width="50">`). A cell without a width, or with 100, has a row of its own, as always. Cells with a width are placed next to each other, left to right, until their widths add up to 100; a cell that does not fit starts the next row. A row of 100 is full.
+
+- **Merge:** the merge button in the left column moves the cell into the row above, and all cells of that row get the same width: two cells 50 / 50, three 34 / 33 / 33, then 25 each, up to six per row. If the cell was in the middle of its own row it jumps to the end of the row above; the cells it leaves share its width.
+- **Resize:** hover a cell's left border where it touches the cell before it: the pointer becomes ↔. Drag it to move the line between the two cells; their total stays the same (minimum 10% each). A click on that border without dragging still shows or hides the code.
+- **Space between cells:** every cell keeps a strip of 90 px at its left for its buttons, so in a row the buttons of the second cell appear in the gap between the two cells. Equal widths give equal content.
+- **Tidying:** when a cell is deleted, moved or merged, a lone cell goes back to full width and a row that no longer adds up to 100 is scaled to 100. Undo after a delete puts the row back as it was. A new cell is always added below a row, never into it, and the "add" bar sits below the last cell of each row.
+- **Not covered:** the page's `width` (for charts) is still the width of the whole notebook, not of the cell, so give a chart in a narrow cell an explicit width. A standalone HTML export keeps the layout (side by side above 700 px, stacked below).
+
+A cell's code is **open** or **closed**. A closed cell shows only its output. If it has no output yet, it shows the first line of its code in grey. An open cell has a blue left border. Whether a cell is open is saved in the file as the `pinned` attribute, so a notebook reopens exactly as you left it.
+
+### Light and dark
+
+The page follows the **browser's setting** (`prefers-color-scheme`): with a dark system theme the whole editor is dark, and it switches live when the system does, without a reload. In **VS Code** it follows the VS Code theme instead: the page takes the editor's own background and text colours, so it matches any theme (dark, light, high contrast), and it changes when you switch themes.
+
+- Charts drawn with Plot, the inspector's object output, Inputs, KaTeX and the Data table all follow the theme. Plot's default marks use the text colour (light on dark); give a mark an explicit `fill` to choose its own.
+- Libraries that draw their own white background (Vega-Lite, Mermaid, Graphviz) keep it.
+- **For developers:** every colour in `index.html`'s stylesheet and in the Data table's stylesheet is written `var(--c-rrggbb, #rrggbb)`: the light value is the fallback, and `:root.dark` redefines each `--c-…` with a dark value. A new colour written plainly (`#abc`) stays the same in dark mode; write it as `var(--c-aabbcc, #abc)` and add a dark value to the `:root.dark` block to make it follow the theme. In VS Code (`:root.vst`) the greys are mixed from `--vscode-editor-background` and `--vscode-editor-foreground`. The exported HTML pages stay light.
+
+### Adding cells
+
+Between any two cells (and above the first and below the last) there is a thin bar with **+**, **+ Code**, **+ Markdown** and **+ HTML**. The last three insert an empty cell of that type at once. The **+** button opens the [Add cell menu](#4-the-add-cell-menu).
+
+### Keyboard shortcuts
+
+| Keys | Action |
+|---|---|
+| **Shift-Enter** | Run the current cell and move to the next one (a new JavaScript cell is created if you are on the last cell). |
+| **Ctrl/Cmd-Enter** | Run the current cell and stay in it. |
+| **Ctrl/Cmd-S** | Save immediately. |
+| **Ctrl-Space** | Open the autocomplete list (it also opens by itself while you type). |
+| **↑ / ↓**, **Tab** or **Enter** | Move through and accept an autocomplete suggestion. |
+| **Tab** | Without a suggestion list: insert two spaces. |
+| **Enter** | Insert a newline and keep the indentation (one level deeper after `{`, `[` or `(`). |
+| **Esc** | Close the autocomplete list or a menu; in an editor, leave the cell. |
+
+### Editing aids
+
+The code editor highlights syntax and completes names. Completion knows every name declared in *any* cell of the notebook, the Observable standard library, and the usual JavaScript globals. Highlighting colours names that other cells define, so you can see at a glance which identifiers are notebook variables.
+
+### Exporting and previewing
+
+The **Export ▾** menu in the header turns the notebook into a page for readers instead of authors. It has three entries:
+
+- **Preview in a new tab** and **Preview in a new window** open the page right away, so you can check how the notebook looks to someone who only reads it.
+- **Download as HTML file** saves the same page as `<notebook name>.html`. This file is self-contained: you can send it to someone, put it on a web server, or open it from disk.
+
+The notebook is saved first, so the page always shows the current state. What the page contains:
+
+- **Only results and controls.** Every visualization, table, Markdown/HTML/TeX block and input (sliders, selects, buttons, …) is there, and the inputs still drive the cells that depend on them. Cells that produce *no output*, such as helper code and plain definitions like `const x = 42`, are hidden completely.
+- **No editor chrome.** There is no header, no gutter with buttons, no **+** bars, no code, and no coloured line at the left of the cells. Cells whose output you hid with the eye button stay hidden. Errors are shown, so a broken cell is not silently dropped.
+- **Data tables** can still be filtered, sorted, searched and sliced, their columns can be chosen, and the **Export** button downloads the current table as CSV, so readers can take the data with them. The controls that edit code (name field, data source, **+** and **Save**) are removed.
+- **Data files.** A downloaded file *embeds* every data file that a cell reads with `FileAttachment("…")` (when the name is a literal string), so it works without the server. The preview reads the files from the running server instead, so it opens faster.
+
+The page loads the Observable runtime, the standard library and any `npm:` imports from the CDN when it is opened, so the viewer needs an internet connection. Everything else is in the file.
+
+## 3. How cells work
+
+### Cell types
+
+| `type` attribute | Badge | Contents |
+|---|---|---|
+| `module` (the default) | JS | JavaScript, evaluated with the Notebook Kit rules described below. |
+| `text/markdown` | MD | Markdown. `${…}` interpolation of notebook variables works. |
+| `text/html` | HTML | HTML, with `${…}` interpolation. |
+| `application/x-tex` | TeX | A TeX formula, typeset as a block. |
+| `text/vnd.graphviz` | DOT | A Graphviz diagram written in DOT. |
+| `application/vnd.observable.javascript` | OJS | Classic Observable JavaScript, such as `name = expression`. See [Known limitations](#11-known-limitations). |
+| `application/x-datatable` | DT | The legacy stand-alone Data table cell. It is kept only so that older notebooks still open. New tables are made with `DataTable(…)` in a JS cell. |
+
+Markdown and HTML cells render when you leave them. Use the cell's ‹› button to show their source again.
+
+### JavaScript cells
+
+A JavaScript cell is the body of an ES module. The rules that matter in day-to-day use:
+
+- **Variables are shared and reactive.** Top-level `const`, `let`, `function` and `class` declarations become *notebook variables*. Other cells can use them, in any order. When a variable changes, every cell that uses it runs again automatically.
+- **Showing results.** Call `display(value)`. The value of the last expression is *not* shown on its own.
+- **Inputs.** `const n = view(Inputs.range([1, 20]))` shows the input and makes its current value the variable `n`.
+- **State.** `const count = Mutable(0)` creates a variable that the *declaring* cell can assign with `count.value = 1`. Other cells see each new value.
+- **Blocks.** A cell that only contains a `{ … }` block keeps its local variables private. This is why the sample-chart templates are wrapped in braces: they do not leak names such as `penguins` into your notebook.
+- **Standard library.** `d3`, `Plot`, `Inputs`, `htl`, `html`, `md`, `tex`, `mermaid`, `require`, `Generators`, `width` and the rest of the Observable standard library are available without importing. `width` follows the width of the cell column.
+
+### Files and imports
+
+- **`FileAttachment("data.csv")`** reads a file and offers `.csv()`, `.tsv()`, `.json()`, `.text()`, `.blob()`, `.arrayBuffer()`, `.image()` and `.url()`. Pass `{typed: true}` to `.csv()` or `.tsv()` to get numbers and dates instead of strings. A full `https://…` address is fetched as it is. Local names are looked up in the `files/` folder first, then next to the notebooks, then in subfolders of both. The notebook `.html` files themselves are never served.
+- **`import`** declarations are rewritten so that they work in the browser:
+  - `import * as d3array from "npm:d3-array"` loads from jsDelivr (`/+esm`); a bare name such as `"d3-array"` is treated the same way. Packages that jsDelivr cannot bundle fall back to esm.sh.
+  - `jsr:` specifiers load through esm.sh, and `https://…` URLs are used unchanged.
+  - Relative paths such as `"./helpers.js"` load a local module from `files/`. `npm:` imports inside such modules work as well.
+- **`await require("pkg@version")`** loads a legacy (UMD) library from npm.
+
+## 4. The Add cell menu
+
+The **+** button on the bar between two cells opens the Add cell menu. It is modelled on the menu of the same name in Observable: a compact panel with a filter field at the top and a list of cell types below, grouped into labelled sections. Each entry has an icon, a name and a one-line description.
+
+### Using the menu
+
+- **Open it** with the **+** button of the bar where the new cell should go. A second click on the same **+** closes it again. The menu opens below the button, or above it when there is more room there.
+- **Add an example chart type** with the blue text button **Add Example Chart Type** in the bar (next to **+ Code**). It opens the same menu, headed "Add Example Chart Type", with only the entries that show something: the *Plot* section, *Maps*, *Trees and networks*, *Graphics* (D3, SVG and canvas starters) and *Sample data*, 40 in all. Filtering, keyboard use and what happens on a choice are identical. While it is open the button is highlighted.
+- **Filter it** by typing. Every word you type must appear somewhere in an entry's name, description, section title or id, so `bar` finds all the bar charts and `time line` finds the line charts that mention time. The first match is selected automatically.
+- **Choose an entry** with the mouse, or move the selection with **↑ / ↓** and press **Enter**.
+- **Close it** with **Esc**, by clicking outside, by scrolling the page, or by resizing the window.
+
+### What a choice does
+
+The new cell is inserted exactly where the **+** was clicked, and its type is set from the template. A few details make the generated cells pleasant to work with:
+
+- **Templates run immediately** so that you see a result right away. Four entries are inserted but *not* run, because they need something from you first: *SQL query*, *File attachment*, *Cloud file* and *Import notebook*.
+- **Templates are self-contained.** Each one contains its own small, generated sample data (a few hundred rows at most), so it works without any file. Replace the data with your own to adapt it. The sample data sets are *generated* in the style of well-known data sets (Palmer penguins, 1983 cars, 2016 Olympians); they are not the real data.
+- **No name clashes.** Input templates declare a variable such as `checkbox`. If a cell with that name already exists, the new one is called `checkbox2`, then `checkbox3`, and so on.
+- **The Data table is inserted with its code closed**, so you see the table first. Every other JavaScript template is inserted with its code open.
+- **Edits to the catalogue are picked up without a restart**: the templates are read from disk every time the menu opens (see [Customising the template catalogue](#6-customising-the-template-catalogue)).
+
+### The catalogue
+
+The menu has 77 entries in 11 sections.
+
+#### Basic cells
+
+| Entry | Inserts |
+|---|---|
+| JavaScript | An empty JavaScript cell. |
+| Markdown | An empty Markdown cell. |
+| HTML | An empty HTML cell. |
+
+#### Data
+
+| Entry | Inserts |
+|---|---|
+| SQL query | A JavaScript cell with generated sample rows and a table. It is a stand-in: there is no database connection in this app. Not run automatically. |
+| File attachment | `await FileAttachment("data.csv").csv({typed: true})` shown in a table. Put `data.csv` into `files/` and run the cell. Not run automatically. |
+| Cloud file | A `d3.csv(url, d3.autoType)` example with a placeholder link, as a replacement for Google/Microsoft file pickers, which are not available locally. Not run automatically. |
+| Fetch from URL | A `fetch()` of a public JSON API (the latest Observable Plot releases from GitHub) shown in a table. Needs internet. |
+
+#### Tables
+
+| Entry | Inserts |
+|---|---|
+| Data table | A `DataTable(data, options)` cell with a fully commented options object. See [The Data table](#5-the-data-table). |
+| JavaScript table | `Inputs.table(rows)` over generated car data: a plain sortable table without profile charts. |
+| Markdown table | A small pipe table in a Markdown cell. |
+| HTML table | A hand-written `<table>` in an HTML cell. |
+
+#### Plot
+
+All of these use [Observable Plot](https://observablehq.com/plot/) with small generated data.
+
+| Entry | Shows |
+|---|---|
+| Chart | A quick plot with `Plot.auto`, which chooses the mark for you. |
+| Area chart | Values over time as a filled area. |
+| Band area chart | A filled band between two series. |
+| Stacked area chart | Several series stacked as areas. |
+| Arrow chart | Connected pairs of values as arrows. |
+| Bar chart | Values by category as vertical bars. |
+| Horizontal bar chart | The same with horizontal bars. |
+| Temporal bar chart | Values over time as bars (rects). |
+| Box plot | Quantitative distributions as boxes. |
+| Cell chart | Values on two categories as coloured cells. |
+| Faceted chart | Small multiples. |
+| Histogram chart | A quantitative distribution as binned bars. |
+| Line chart | Values over time as a line. |
+| Moving average line chart | A smoothed line over time. |
+| Multi-series line chart | Several values over time as lines. |
+| Scatterplot chart | Correlation or distribution as dots. |
+| Tick chart | A quantitative distribution as short lines. |
+| Top 10 bar chart | The largest categories as ranked bars. |
+| Weighted top 10 bar chart | Categories grouped and sorted by a summed value. |
+| Hexbin chart | A distribution as hexagonal bins. |
+| Beeswarm chart | A distribution as dodged dots. |
+| Linear regression | A best-fit line with a confidence band. |
+| Voronoi diagram | A Delaunay/Voronoi partition by closest point. |
+| Density contours | Density estimates for a point cloud. |
+
+#### Maps
+
+| Entry | Shows |
+|---|---|
+| Interactive map | A point map of three cities drawn with Plot's Mercator projection. (The menu text says "Leaflet", but the shipped template uses Plot; replace it with Leaflet if you need a tiled, zoomable map.) |
+
+#### Trees and networks
+
+| Entry | Shows |
+|---|---|
+| Tidy tree | A tree diagram drawn with Plot. |
+| Circle packing | A nested hierarchy as packed circles (D3). |
+| Icicle partition | A left-to-right hierarchy (D3). |
+| Sunburst partition | A radial hierarchy (D3). |
+| Treemap | A nested hierarchy as rectangles (D3). |
+| Force-directed graph | A node-link diagram laid out by a force simulation (D3). |
+| Graphviz | A node-link diagram written in DOT (a *DOT* cell). |
+| Mermaid | A diagram written with Mermaid's text syntax. |
+
+#### Inputs
+
+Each of these is a `const x = view(Inputs.…)` cell, so the chosen value becomes a notebook variable that other cells can use.
+
+| Entry | Lets the reader |
+|---|---|
+| Button | Do something on click. |
+| Checkbox | Choose one or many from a list. |
+| Color | Choose a colour. |
+| Date | Choose a date from a calendar. |
+| File | Choose a local file. |
+| Radio | Choose one from a list. |
+| Range | Choose a number with a slider. |
+| Search | Run a full-text search over tabular data (`Inputs.search`). |
+| Select | Choose one from a dropdown. |
+| Text | Type a single line of text. |
+| Textarea | Type several lines of text. |
+| Toggle | Switch something on or off. |
+| Form | Combine several inputs into one object (`Inputs.form`). |
+
+#### Text
+
+These insert Markdown, HTML or TeX cells.
+
+| Entry | Inserts |
+|---|---|
+| Heading 1, Heading 2, Heading 3 | A Markdown headline of that level. |
+| Bulleted list, Numbered list | A Markdown list. |
+| Blockquote | An indented quotation. |
+| Image | An HTML `<figure>` with an example drawing and a comment that shows how to use your own picture from `files/`. |
+| Code block | A fenced code block. |
+| Horizontal rule | A section divider (`---`). |
+| Mathematical formula | A TeX cell with an integral as an example. |
+
+#### Graphics
+
+| Entry | Shows |
+|---|---|
+| D3 starter | Scales, axes, margins and a line: a typical starting point for D3 charts. |
+| SVG | A hand-written SVG graphic. |
+| Canvas | Drawing on an HTML canvas. |
+
+#### Sample data
+
+Each of these defines a variable and shows it with `Inputs.table`, so other cells can use it straight away.
+
+| Entry | Variable | Rows and columns |
+|---|---|---|
+| Penguins | `penguins` | 90 penguins: species, island, bill, flipper, mass, sex. |
+| Olympians | `olympians` | 120 athletes: name, sport, country, age, weight, medal. |
+| Cars | `cars` | 60 cars: name, origin, horsepower, weight, mpg, year. |
+| Pizza Paradise | `pizza` | Monthly sales per product: date, product, category, sales, units. |
+
+#### Imports
+
+| Entry | Inserts |
+|---|---|
+| Import notebook | Comments only. Importing from other Observable notebooks is not supported here; the comments show how to import your own module from `files/` instead. Not run automatically. |
+| Import library | `import * as d3array from "npm:d3-array"` followed by a use of it. |
+| Require library | `const stats = await require("simple-statistics@7")` for legacy libraries. |
+
+## 5. The Data table
+
+`DataTable` turns an array of objects into an interactive table that looks and behaves like Observable's data table cell. It is a **function** available in every JavaScript cell, not a separate cell type:
+
+```js
+display(DataTable(rows, options));
+```
+
+`rows` is the data: an array of objects, any iterable, or an object with a `toArray()` method. `options` is an optional object whose keys are all described below. The easiest way to start is the **Data table** entry in the [Add cell menu](#4-the-add-cell-menu). It inserts a cell with sample rows and an options object in which every option is listed with a comment.
+
+```js
+display(DataTable(
+  await FileAttachment("penguins.csv").csv({typed: true}),
+  {
+    name: "pens",
+    derive: {ratio: "row.bill_length_mm / row.bill_depth_mm"},
+    sort: [{col: "body_mass_g", dir: "desc"}],
+    height: 400
+  }
+));
+```
+
+### What you see
+
+The table is laid out like the original, from top to bottom:
+
+1. **The table.** A row-number column on the left, then one column per field. Each column header has two lines (the name, then the type) and a **profile chart** that summarises that column (see below).
+2. **The footer**, with the row count and a search field.
+3. **The toolbar**, with the variable name, the data source, the *Filter*, *Columns*, *Sort* and *Slice* tabs, a **+** button and **Save**.
+
+The toolbar can be collapsed with the small chevron in the top-left corner of the table, or hidden completely with the `toolbar: false` option.
+
+### Column types
+
+Every column has a type, which decides how it is formatted, summarised, filtered and sorted. It is **detected automatically** by looking at up to 2,000 non-empty values: if all of them are numbers the type is `number`, or `integer` if every value in the column is a whole number. Likewise, `date` for JavaScript `Date`s, `boolean`, `string`, and `object` for nested values. Mixed columns count as `string`. You can override the type in the small menu under a column name, or with the `types` option.
+
+| Type | Displayed as |
+|---|---|
+| `number`, `integer` | Right-aligned with thousands separators and up to three decimals (`12,345.678`). Columns whose name ends in `year`, `id`, `zip` or `code` are shown as plain digits, so a year is never written `2,026`. |
+| `date` | `YYYY-MM-DD`, with `HH:MM` added when the value has a time of day. |
+| `boolean` | `TRUE` / `FALSE`. |
+| `string` | As text. |
+| `object` | The JSON text, shortened to 80 characters. |
+
+Missing or invalid values (`null`, `undefined`, `NaN`, an unparseable date) are shown as empty cells and are counted separately in the profile chart.
+
+### The profile charts
+
+The chart above a column depends on its contents:
+
+- **Numbers and dates: a histogram.** Bin widths are "nice" numbers (1, 2 or 5 times a power of ten) with about 16 bars. Integer columns that span at most 41 values get one bar per value. Dates use 14 bars with short axis labels (`Mon 26`, `Oct 26`, `Oct 2026`) chosen to fit the time span. The minimum and maximum are shown underneath.
+- **Text, booleans and other categories: a stacked bar.** Each category is a segment as wide as its share of the rows. The most frequent value is described under the column name as "N rows (P%)", and moving the mouse over a segment shows the numbers for that category. At most 120 categories get their own segment; the rest are grouped as "others". A grey ∅ segment stands for missing values.
+- **A single repeated value** shows "all values: …".
+- **All values different** (for example an id column) shows "N unique values".
+- **Object columns** show "N objects". A column without any valid value shows "no valid values".
+
+The charts always describe the rows that survive the *filters* and the search, so they update as you narrow the data down. **Hovering over a table row** shows where that row falls in every chart: in category charts the row's segment is highlighted and named under the chart, and in histograms a thin marker appears at the row's exact value with that value in blue underneath (the minimum and maximum stay visible).
+
+### Selecting values in the charts
+
+The charts are interactive:
+
+- **Click a segment** of a category chart to select that value. **Ctrl/Cmd-click** to add more segments to the selection.
+- **Click a bar** of a histogram, or **drag across several bars**, to select a range. Click a single selected bar again to clear it.
+- **Click the ∅ mark** to select the missing values.
+
+A selection narrows the table right away, but it is *pending*: it is not part of the filters yet. A small ✕ in the column header clears it. Press **Save** to turn all pending selections into real filters (`is in …` for categories, a pair of `>=` / `<` conditions for ranges, `is null` for missing values); the Filter tab opens so you can see them.
+
+### The toolbar
+
+**Variable name.** The field at the left. The name you type is written into your code as the `name` option; see [Naming a table](#naming-a-table-and-using-its-rows).
+
+**Data source.** The dropdown beside it offers two kinds of sources:
+
+- **Cells**: the notebook variables that currently hold an array of objects.
+- **File attachments**: every `.csv`, `.tsv` and `.json` file found in `files/` or next to the notebooks (two folder levels deep).
+
+Choosing one *rewrites the first argument* of `DataTable(…)` in your cell, to the variable name or to `await FileAttachment("x.csv").csv({typed: true})` (`.tsv(…)` and `.json()` for those file types), and the cell runs again.
+
+**Filter.** Each row is *column – operator – value*. An empty row at the bottom adds the next filter. The available operators depend on the column type:
+
+| Type | Operators |
+|---|---|
+| `string` | `is`, `is not`, `contains`, `does not contain`, `is in`, `is not in`, `is null`, `is not null` |
+| `number`, `integer` | `=`, `≠`, `<`, `>`, `<=`, `>=`, `is in`, `is not in`, `is null`, `is not null` |
+| `date` | `is before`, `is after`, `is on or before`, `is on or after`, `is null`, `is not null` |
+| `boolean` | `=`, `≠`, `is null`, `is not null` |
+
+`is in` and `is not in` take a comma-separated list (`A, B, C`). Dates are written `YYYY-MM-DD`. The `is null` operators need no value. All filters must match (they are combined with *and*).
+
+**Columns.** A checkbox for every column. Hovering a row reveals **only**, which shows that single column. **Show all** brings everything back. Derived columns appear in the same list.
+
+**Sort.** One row per sort key: a column and *Ascending* or *Descending*. Several keys are applied in order, each one breaking the ties of the previous one. The same sort can be set from the headers (next section).
+
+**Slice.** Two numbers, *Start* and *End*: show rows from *Start* (included) up to *End* (excluded) of the filtered and sorted rows. **By default only the first 1,000 rows are shown** (`slice: [0, 1000]`); empty the *End* field, or click **End**, to show all rows. The row-number column starts at the slice start. The slice is applied after filtering and sorting, so `sort` plus `slice: [0, 10]` gives a top-10 list.
+
+The count on each tab (for example "Filter 2") tells you how many filters, visible columns or sort keys are active.
+
+**Save.** In a table made with `DataTable(…)`, **Save** writes the current state into your code (see below). It is greyed out while there is nothing to save.
+
+**Export.** The **Export** button next to **Save** downloads the table as a CSV file, named after the table's `name` (or `table.csv`). Where **Save** writes into the notebook, **Export** is external and writes nothing back. The file contains what you currently see, with all of these applied: the visible columns in table order (columns you excluded are left out, and derived columns are included with their computed values), every row that passes the filters, the search and the chart selections, in the current sort order. The slice is *not* applied: it limits what is shown (by default the first 1,000 rows), so the file contains all matching rows. Values are written as plain text without number formatting: numbers with full precision, dates as `YYYY-MM-DD` (with `HH:MM` when there is a time), booleans as `true`/`false`, nested objects as JSON, missing values as empty fields. Fields with commas, quotes or line breaks are quoted as usual, lines end with CRLF, and the file is UTF-8 without a byte order mark.
+
+### Headers: sorting, resizing and types
+
+- **Sort arrows.** The small ▲▼ icon in front of a column name sorts by that column. Click once for ascending, again for descending, a third time to remove the sort. A plain click sorts by that column alone. **Shift-click** adds the column to the existing sort as a tie-breaker, flips it, or removes it. The arrows are the same sort the *Sort* tab shows, and they appear in the `sort` option when you press Save.
+- **Resize.** Drag the right edge of a header. The widths of the columns you resized are saved in the `widths` option.
+- **Type.** The small drop-down under the column name overrides the detected type.
+
+### The footer and search
+
+The footer shows how many rows there are. When filters or a selection narrow the data it reads "123 of 4,567 rows", and when a slice limits it further, "· showing 1,000". Next to it is a **search field** that keeps only rows in which any *visible* column contains the text (case-insensitive). The search is a viewing aid, like a selection: it is not saved.
+
+### Derived columns
+
+The **+** button (in the toolbar of a `DataTable(…)` cell) adds a new column computed from the others. It opens an editor strip with a **name** field and an **expression** field:
+
+- The expression is JavaScript that is evaluated *once per row*. It can use `row` (also available as `d`), the row number `index`, and the **names of other cells' variables**.
+- **▶** previews the result, and the strip reports errors (an empty or duplicate name, a syntax error) in place.
+- **?** opens a searchable list of ready-made examples. It starts with the basics (reference another cell's value, reference a column, row number, currency to number, extract text before or after a character …), followed by the groups *String operations* (uppercase, trim, slice, contains …), *Numbers* (sum, ratio, percent, round …), *Dates* (year, month, weekday, days between …) and *Conditions* (if/else, three groups, default for missing values …). Click one to paste it, with `COLUMN` pre-selected so you can type the real column name over it.
+- **Done** adds the column. It is stored in your code in the `derive` option as an expression string.
+- Expression columns have a `{}` button in their header that reopens the editor. There you can change the expression or rename and **Delete** the column.
+
+The same columns can be written by hand. `derive` accepts both forms:
+
+```js
+{
+  derive: {
+    gediff: (d) => d.guessed - d.expected,        // a callback (row, index) => value
+    ratio:  "row.guessed / row.expected"          // an expression string
+  }
+}
+```
+
+Callbacks are kept exactly as you wrote them but can only be edited in the code. Expression strings can also be edited in the table.
+
+### Settings live in your code
+
+A `DataTable(…)` cell has no hidden state. Everything you set in the toolbar is stored as *options in the cell's own source*. When you press **Save**, LOP patches the options object of the call: it updates `filters`, `sort`, `columns`, `slice`, `types` and `widths`; **+**, the name field and the source drop-down update `derive`, `name` and the first argument. Everything else in your cell, including comments, layout options, your own derive callbacks and surrounding code, is left untouched. The result is a notebook whose table opens in the state you left it in, and whose settings you can read and change by hand.
+
+### Naming a table and using its rows
+
+`name: "pens"` (or the name field in the toolbar) registers a **notebook variable** called `pens`. It always holds the rows that are currently *shown*: the data with its derived columns, after filters, selections, search, sort and slice. Other cells can use it like any other variable, and it appears in autocomplete:
+
+```js
+Plot.dot(pens, {x: "bill_length_mm", y: "body_mass_g"}).plot()
+```
+
+When you filter the table, the chart follows. Without a `name`, the element returned by `DataTable(…)` still carries the shown rows in its `value` property and fires an `input` event whenever they change.
+
+### Options reference
+
+All options are optional. Sizes are in pixels (a number is taken as px; a CSS string such as `"2rem"` is passed through).
+
+**Data and starting state**
+
+| Option | Default | Description |
+|---|---|---|
+| `name` | none | Variable name under which the shown rows are available to other cells. |
+| `derive` | none | Extra columns: `{columnName: (row, index) => value}` or `{columnName: "expression"}`. Anything else raises an error that names the column. |
+| `filters` | `[]` | Starting filters: `[{col, op, value}]`, for example `{col: "group", op: "is", value: "A"}`. Operators are listed [above](#the-toolbar). Filters on unknown columns are ignored. |
+| `sort` | `[]` | `[{col, dir}]`, with `dir` being `"asc"` or `"desc"`. Several entries act as tie-breakers, in order. |
+| `columns` | all | Array of column names to show, in the order of the data. Derived columns you add in the toolbar are appended. |
+| `slice` | `[0, 1000]` | `[from, to]`: rows from `from` (included) up to `to` (excluded). `null` or `Infinity` for `to` means "to the end". |
+| `types` | detected | Overrides the detected type per column, for example `{id: "string"}`. Values: `"string"`, `"number"`, `"integer"`, `"date"`, `"boolean"`, `"object"`. |
+| `widths` | `{}` | Column widths in px, for example `{group: 200}`. They are limited by `minColumnWidth` and `maxColumnWidth`. |
+| `toolbar` | `true` | `false` hides the toolbar (Filter, Columns, Sort, Slice, Save, **+**) and shows only the table and its footer. |
+
+**Layout and appearance**
+
+| Option | Default | Description |
+|---|---|---|
+| `height` | `620` | Maximum height of the table body. Longer tables scroll inside it. |
+| `rowHeight` | `20` | Height of one table row. |
+| `lineHeight` | the row height | Line-height *factor* of the cell text. |
+| `profileHeight` | `30` | Height of the profile charts in the column headers. |
+| `columnWidth` | `150` | Default column width. |
+| `minColumnWidth` | `70` | Narrowest a column may be, also when dragging. |
+| `maxColumnWidth` | unlimited | Widest a column may be, also when dragging. |
+| `indexColumnWidth` | `44` | Width of the row-number column. |
+| `rootFontSize` | `13` | Font size of the cells and headers. |
+| `columnLabelFontSize` | `13` | Font size of the column names. |
+| `color` | `#333` | Text colour of the cells. |
+| `fontFamily` | A system sans-serif stack that includes Inter | CSS font family of the whole table. |
+
+
+## 6. Customising the template catalogue
+
+The Add cell menu is data, not code. Everything lives in the `templates/` folder, and the server reads it again every time the menu opens, so you can edit, add and remove entries while the server is running. Just close and reopen the menu.
+
+```
+templates/
+├── menu.json            sections and entries
+├── cells/<id>.<ext>     the source of each entry
+├── icons/<id>.svg       the icon of each entry
+└── datasets/<name>.js   optional shared data (see below)
+```
+
+**`menu.json`** is an object with a list of `sections`. Each section has a `title` (an empty title is allowed for the first section) and a list of `items`:
+
+```json
+{
+  "sections": [
+    {
+      "title": "Plot",
+      "items": [
+        {"id": "bar-chart", "name": "Bar chart", "description": "Values by category as bars", "type": "module"}
+      ]
+    }
+  ]
+}
+```
+
+| Item field | Meaning |
+|---|---|
+| `id` | Required. Letters, digits, `_` and `-` only. It names the files `cells/<id>.<ext>` and `icons/<id>.svg`. |
+| `name` | The title shown in the menu. |
+| `description` | The small grey text beside it. Entries without a description are drawn as plain, one-line "basic" entries. |
+| `type` | The cell type to insert (see [Cell types](#cell-types)). |
+| `run` | Set to `false` if the cell needs your input first. It is inserted but not run. |
+
+The extension of the source file follows the type: `module` → `.js`, `text/markdown` → `.md`, `text/html` → `.html`, `application/x-tex` → `.tex`, `text/vnd.graphviz` → `.dot`, `application/x-datatable` → `.json`. An entry whose source file is missing or empty inserts an empty cell of that type.
+
+**To add a template**, add an item to a section, then create `cells/<id>.js` and, if you like, `icons/<id>.svg`. A first line of the form `// Title — description` is a convention used by the shipped templates; the menu itself does not read it.
+
+**Shared sample data (optional).** `menu.json` may also contain a `datasets` object, and items may list the names they `needs`. LOP then inserts the dataset cell in front of the template if no cell defines that name yet. The shipped catalogue does not use this: every template carries its own data.
+
+## 7. The notebook file format
+
+A notebook is a plain HTML file. Cells are `<script>` elements inside `<notebook>`:
+
+```html
+<!doctype html>
+<notebook theme="air">
+  <title>Hello, notebook</title>
+  <script id="1" type="text/markdown">
+    # Hello, notebook
+  </script>
+  <script id="2" type="module" pinned>
+    const n = view(Inputs.range([1, 20], {label: "Bars", value: 8}));
+  </script>
+</notebook>
+```
+
+- `type` is the cell type; it defaults to `module`.
+- `pinned` means the cell's code is open in the editor.
+- `hidden` means the cell's output is hidden.
+- `width` is a percentage between 1 and 99: the cell's share of a row, so that cells can sit side by side (`width="50"` twice is two half-width cells). No `width`, or 100, means a row of its own. Cells with a width are placed left to right in file order until their widths add up to 100; the next one starts a new row. See *Cells side by side* in section 2.
+- Any other attribute on a cell is read and written back unchanged.
+- The `theme` of `<notebook>` is preserved.
+- A literal `</script>` inside a cell's source is escaped when saving and restored when loading. Cell sources are indented by four spaces in the file and unindented on load.
+- Notebook names are the file names without `.html`. They may not contain slashes or start with a dot.
+
+## 8. Configuration
+
+Everything is configured through environment variables, all optional:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PORT` | `3000` | The port to listen on. |
+| `HOST` | `127.0.0.1` | The address to bind. Keep it local; see the security note in [Quick start](#1-quick-start). |
+| `NOTEBOOKS` | `./notebooks` | The folder with the notebook `.html` files. |
+| `FILES` | `./files` | The folder for data files and local modules used by `FileAttachment` and `import`. |
+| `TEMPLATES` | `./templates` | The folder with the Add cell menu catalogue. |
+
+```sh
+NOTEBOOKS=~/analysis FILES=~/analysis/data PORT=4000 npm start
+```
+
+## 9. HTTP API
+
+The page talks to the server through a small JSON API. You do not need it for normal use, but it is handy for scripts and tests.
+
+| Request | Purpose |
+|---|---|
+| `GET /` | The editor page. |
+| `GET /editor.js`, `/datatable.js`, `/dtcode.js` | The front-end modules. |
+| `GET /api/notebooks` | A list of `{name, title}` for every notebook. |
+| `GET /api/notebooks/:name` | One notebook as `{title, theme, cells}`. |
+| `PUT /api/notebooks/:name` | Write a notebook from `{title, cells}`. Creates it if it does not exist. The notebook's `theme` and other attributes (such as `readonly`) stay as they are in the file. |
+| `DELETE /api/notebooks/:name` | Delete a notebook. |
+| `POST /api/notebooks/:name/fork` | Copy a notebook as `<title> Fork` (file `<Title>_Fork.onb`); returns `{name, title}` of the copy. |
+| `GET /api/notebooks/:name/trash` | The deleted cells of a notebook, newest first: `[{id, at, index, cell: {type, value, pinned, open, hidden, attrs}}]`. |
+| `POST /api/notebooks/:name/trash` | Keep a deleted cell: body `{cell, index}`; returns `{id}`. |
+| `DELETE /api/notebooks/:name/trash/:id` | Remove one entry (after it was restored, or forgotten). |
+| `DELETE /api/notebooks/:name/trash` | Remove all entries of the notebook (the **Delete all** button). |
+| `POST /api/trash/prune` | Remove deleted cells older than 30 days from every notebook's list (at most once every 6 hours; the page asks for it a few seconds after a notebook is shown). Returns `{removed, checked}`. |
+| `POST /api/notebooks/:name/rename` | Rename a notebook's file. Body: `{"to": "new name"}`. Answers 409 if the name is taken. |
+| `POST /api/transpile` | Compile one cell with Notebook Kit's `transpile()`. The result is a generated ES module that the page then loads, so `import.meta` and relative URLs work inside cells. |
+| `GET /api/files` | The `.csv`, `.tsv` and `.json` files that the Data table's source menu offers. |
+| `GET /api/templates` | The catalogue of the Add cell menu. |
+| `GET /api/export/:name` | The notebook as a stand-alone page (the preview). With `?download=1` the data files are embedded and the page is sent as a file. |
+| `GET /files/<path>` | A data file or local module for `FileAttachment` and `import`. |
+
+## 10. Using it in VS Code
+
+The editor also exists as a VS Code extension (folder `vscode/`). It opens files that end in **`.onb.html`** or **`.onb`** in the same notebook editor, inside an editor tab; every other `.html` file opens as usual. There is no server: the page and the extension talk by messages, and the extension answers them with the same code (`core.js`) that `server.js` uses.
+
+**Build and install**
+
+```sh
+npm install                 # once, in the project root
+cd vscode && npm install    # once: the test tooling
+npm run package             # builds vscode/lop-0.1.0.vsix
+```
+
+Then *Extensions → … → Install from VSIX…*. For development, open the `vscode/` folder in VS Code and press F5.
+
+**Opening a notebook.** The extension is the default editor for `*.onb.html` and `*.onb` files: double-click one. *Reopen Editor With… → Text Editor* always shows the raw file. To be asked every time instead, set `"priority": "option"` in `vscode/package.json` and rebuild. Existing `.html` notebooks need `.onb` in their name (`hello.html` → `hello.onb.html`) to be offered the editor.
+
+**How it differs from the browser version**
+
+| | Browser (`npm start`) | VS Code |
+|---|---|---|
+| Opening, renaming, deleting, listing notebooks | ☰ Notebooks, the title field | VS Code's Explorer and tabs. The ☰ button is hidden and the title field is only a title. |
+| Saving | Autosave to the file | Edits go into the VS Code document (dirty marker, **Cmd/Ctrl+S**, auto save, undo/redo, Source Control diff). Saving first collects what the page has not sent yet. |
+| Fork | Copy next to the original, renamed with the title | Same copy, opened in a new tab. |
+| Data table **Export** (CSV) | Browser download | A *Save As* dialog. |
+| Page **Export** | Hidden button | Command **LOP: Export as HTML Page…** |
+| Editing the file elsewhere | – | Changes from the text editor, undo/redo or git appear in the notebook after a moment. |
+| Data folder | `FILES` | Setting `lop.filesFolder` (default `files`, relative to the workspace folder); the notebook's own folder is searched too. |
+
+**Commands:** *New LOP Notebook*, *Export as HTML Page…*, *Show Log* (errors from the page are written there).
+
+**Worth knowing.** The extension is switched off in untrusted workspaces, because cells are programs. The runtime, the editor, the page font (Poppins) and the standard library's packages (d3, Plot, Inputs, htl, lodash, Arquero, Arrow, topojson, KaTeX, Graphviz, Mermaid, Vega / Vega-Lite, SQLite, Leaflet, JSZip, ExcelJS) are bundled, so notebooks that use only these work offline. Still loaded from the CDN, so they need a connection: `npm:` / `jsr:` imports, your own `require("package")` calls for other packages, and DuckDB. A local module in `files/` is loaded as it is: an `npm:` import *inside* it is not rewritten. In the VS Code version the notebook keeps its light look in every colour theme.
+
+**Tests.** `cd vscode && npm test` starts a real VS Code with a temporary profile and checks, among others: rendering (chart, input, `FileAttachment`, a local module, the Data table), CSV export, edits, saving, undo and redo, changes from outside, fork, *New Notebook* and *Export as HTML*. `node test/shots.mjs <folder>` writes screenshots of the window in a light and a dark theme.
+
+## 11. Project layout
+
+| File or folder | Purpose |
+|---|---|
+| `server.js` | The HTTP server: static routes, file and module serving; the API itself comes from `core.js`. |
+| `core.js` | What the page asks of "the other side", independent of how it is reached: the API routes, cell compilation, data files, templates, fork. Used by `server.js` and by the VS Code extension. |
+| `vscode/` | The VS Code extension ([Using it in VS Code](#10-using-it-in-vs-code)): `src/extension.js`, `build.mjs`, tests. Its `dist/` and `media/` folders are build output. |
+| `index.html` | The entire user interface: cells, gutter, Add cell menu, runtime, search, saving. |
+| `datatable.js` | The Data table: type detection, profile charts, selections, toolbar, derived columns and `DataTable()`. |
+| `dtcode.js` | Rewrites the options and first argument of a `DataTable(…)` call in a cell's source while preserving the rest of the code and its comments. |
+| `editor.js` | Syntax highlighting and completion sources. Pure logic with no DOM, so it can be tested in Node. |
+| `export.js`, `exportclient.js` | Build the stand-alone page for **Export**: `export.js` compiles the cells and writes the HTML, `exportclient.js` is the small runtime that is inlined into it. |
+| `format.js` | Reads and writes the Notebook Kit HTML format. |
+| `ojs.js` | Converts classic Observable JavaScript cells to the Notebook Kit syntax. |
+| `imports.js` | Rewrites `import` declarations (`npm:`, `jsr:`, URLs, local modules). |
+| `templates/` | The Add cell menu catalogue ([Customising the template catalogue](#6-customising-the-template-catalogue)). |
+| `notebooks/` | Your notebooks. Created on first start. |
+| `files/` | Your data files and local modules. Created on first start. |
+
+## 12. Known limitations
+
+- **Classic `viewof` and `mutable` cells** are not supported. Rewrite them as `const x = view(Inputs.…)` and `const x = Mutable(…)` in a JavaScript cell.
+- **Importing from other Observable notebooks** (`import … from "@user/notebook"`) is not supported. Use an `npm:` import, or put a module into `files/`.
+- **There are no SQL cells** and no *Convert to SQL*. The *SQL query* template only provides sample data. Google and Microsoft cloud-file pickers are not available either.
+- **Data table:** resizing a chart selection after it has been made, and the ⋮ column menu of the original, are not implemented.
+- **Export:** local modules (`import … from "./helpers.js"`) are not embedded in an exported page; use `npm:` imports in notebooks you want to export. Data files are only embedded when `FileAttachment` is called with a literal file name. A cell that reads a table by its `name` may show a short "is not defined" message while the table is still loading. Legacy `application/x-datatable` cells are left out of an export.
+- **Undo in the browser version** exists only for deleting a cell (the Undo message, Cmd/Ctrl+Z, and the Deleted cells list); there is no undo or redo for other cell operations such as moving, merging or resizing. The browser's own undo works inside a code editor. (In VS Code, undo and redo work on the whole file, because every change is an edit of the document.)
+- **Side-by-side cells:** the notebook's `width` (used by charts that fill the page) is the width of the whole notebook, not of the cell, so give a chart in a narrow cell an explicit width. A cell leaves a row only by moving it up or down; there is no separate "split out of the row" button. The merge button builds rows of at most six cells, and dragging keeps each cell at least 10% wide; a file edited by hand can hold more or less. Rows whose widths do not add up to 100 are left as they are when a notebook is opened, and all rows are tidied (scaled to 100) the first time any cell is moved, merged or deleted.
+- **Cells run in your browser** with the same reach as any page you open. Run only notebooks you trust.
+
+## License
+
+Copyright (c) 2026 pr-ju. LOP is free for noncommercial use, including education, research and personal use, under the [PolyForm Noncommercial License 1.0.0](LICENSE).
+
+- If you pass it on, or publish a changed version or a work based on it, keep the [LICENSE](LICENSE) and [NOTICE](NOTICE) and make clear that it comes from this project: [LOP, github.com/pr-ju/lop](https://github.com/pr-ju/lop).
+- Commercial use needs the author's agreement: pr-ju@gmx-topmail.de.
+- Bundled libraries keep their own licences: see [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES).
+- LOP is unofficial and not affiliated with Observable, Inc.

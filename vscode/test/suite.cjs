@@ -1,0 +1,247 @@
+// Runs inside VS Code's extension host. Opens a notebook in the custom editor and drives its page through the extension's test hooks.
+const vscode = require("vscode");
+const assert = require("node:assert");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(what, fn, ms = 20000) {
+  const t = Date.now(); let last;
+  while (Date.now() - t < ms) { try { const v = await fn(); if (v) return v; } catch (e) { last = e; } await sleep(100); }
+  throw new Error(`timed out waiting for ${what}${last ? ": " + last.message : ""}`);
+}
+const cell = (type, value, extra = "") => `  <script id="X" type="${type}"${extra}>\n${value.replace(/^(?=.)/gm, "    ")}\n  </script>`;
+
+exports.run = async () => {
+  const ws = process.env.OBS_TEST_WORKSPACE, nbDir = path.join(ws, "notebooks"), filesDir = path.join(ws, "files");
+  fs.mkdirSync(nbDir, {recursive: true}); fs.mkdirSync(filesDir, {recursive: true});
+  fs.writeFileSync(path.join(filesDir, "pens.csv"), "species,mass\nAdelie,3700\nGentoo,5000\nAdelie,3800\nChinstrap,\"3,5\"\nGentoo,4900\n");
+  fs.writeFileSync(path.join(filesDir, "mod.js"), "export const sq = (x) => x * x;\n");
+  const file = path.join(nbDir, "a.onb.html"), uri = vscode.Uri.file(file);
+  fs.writeFileSync(file, `<!doctype html>\n<notebook theme="cotton" readonly>\n  <title>Test notebook</title>\n${[
+    cell("text/markdown", "# Test", " pinned"),
+    cell("module", 'const n = view(Inputs.range([1, 5], {value: 3, step: 1}));', " pinned"),
+    cell("module", 'display(Plot.barY(d3.range(n).map((i) => ({i, v: i})), {x: "i", y: "v"}).plot());', " pinned"),
+    cell("module", 'const rows = await FileAttachment("pens.csv").csv();\ndisplay(html`<b id="rowcount">${rows.length}</b>`);', " pinned"),
+    cell("module", 'import {sq} from "./mod.js";\ndisplay(html`<b id="sq">${sq(7)}</b>`);', " pinned"),
+    cell("application/x-datatable", JSON.stringify({source: {file: "pens.csv"}, name: "pens"}), "")
+  ].map((c, i) => c.replace('id="X"', `id="${i + 1}"`)).join("\n")}\n</notebook>\n`);
+
+  const ext = vscode.extensions.getExtension("lop.lop");
+  const api = await ext.activate();
+  assert.ok(api?.evalIn, "the extension exposes its test hooks");
+  const page = (code) => api.evalIn(uri, code);
+
+  await vscode.commands.executeCommand("vscode.openWith", uri, "lop.notebook");
+  await api.whenReady(uri);
+  const doc = vscode.workspace.textDocuments.find((d) => d.uri.toString() === uri.toString());
+  assert.ok(doc, "the notebook document is open");
+
+  // ---- it renders: cells, chart, FileAttachment, a local module, the Data table
+  assert.strictEqual(await until("6 cells", async () => (await page("document.querySelectorAll('#nb .cell').length")) === 6 && 6), 6);
+  await until("chart svg", () => page("!!document.querySelector('#nb svg')"));
+  await until("range input", () => page("!!document.querySelector('#nb input[type=range]')"));
+  assert.strictEqual(await until("FileAttachment rows", () => page("document.querySelector('#rowcount')?.textContent")), "5");
+  assert.strictEqual(await until("local module", () => page("document.querySelector('#sq')?.textContent")), "49");
+  await until("Data table rows", async () => (await page("document.querySelectorAll('#nb .dt tbody tr').length")) >= 5);
+  assert.strictEqual(await page("document.querySelectorAll('#nb .out.error').length"), 0, "no cell shows an error");
+  assert.ok(!doc.isDirty, "opening a notebook does not change the file");
+  console.log("ok  renders (chart, FileAttachment, local module, Data table)");
+
+  // ---- Data table: CSV export goes through the extension's save dialog
+  const csvOut = path.join(ws, "out", "pens.csv"); fs.mkdirSync(path.dirname(csvOut), {recursive: true});
+  let asked; api.hooks.saveDialog = async (o) => { asked = o; return vscode.Uri.file(csvOut); };
+  await page("document.querySelector('#nb .dt-export').click(); 1");
+  await until("exported csv", () => fs.existsSync(csvOut));
+  assert.strictEqual(path.basename(asked.defaultUri.fsPath), "pens.csv");
+  const csv = fs.readFileSync(csvOut, "utf8").split("\r\n");
+  assert.strictEqual(csv[0], "species,mass"); assert.strictEqual(csv.filter(Boolean).length, 6);
+  assert.ok(csv.includes('Chinstrap,"3,5"'), "values are quoted");
+  api.hooks.saveDialog = null;
+  console.log("ok  Data table CSV export");
+
+  // ---- editing in the page edits the document (dirty, undo-able) and keeps the notebook's own settings
+  const setMd = (text) => page(`(() => { const ta = document.querySelector('#nb .cell textarea'); ta.value = ${JSON.stringify(text)}; ta.dispatchEvent(new Event('input', {bubbles: true})); return 1; })()`);
+  await setMd("# Edited");
+  await until("document edit", () => doc.getText().includes("# Edited"));
+  await until("the dirty marker", () => doc.isDirty);   // VS Code sets it a moment after the text changes
+  assert.match(doc.getText(), /<notebook theme="cotton" readonly>/, "theme and readonly survive");
+  await page("(() => { const t = document.querySelector('#title'); t.value = 'Renamed: a title (with.dots)'; t.dispatchEvent(new Event('input', {bubbles: true})); return 1; })()");
+  await until("title edit", () => doc.getText().includes("<title>Renamed: a title (with.dots)</title>"));
+  console.log("ok  page edits become document edits");
+
+  // ---- Save: changes that are still waiting for the page's timer are included
+  await setMd("# Saved fast");
+  await doc.save();
+  assert.ok(fs.readFileSync(file, "utf8").includes("# Saved fast"), "the saved file has the latest edit");
+  assert.ok(!doc.isDirty);
+  console.log("ok  save flushes pending page edits");
+
+  // ---- undo and redo are VS Code's: they change the document and the page follows
+  await vscode.commands.executeCommand("vscode.openWith", uri, "lop.notebook");
+  await setMd("# Undo me");
+  await until("edit before undo", () => doc.getText().includes("# Undo me"));
+  await doc.save();
+  await setMd("# Then this");
+  await until("second edit", () => doc.getText().includes("# Then this"));
+  await vscode.commands.executeCommand("undo");
+  await until("undo reaches the document", () => !doc.getText().includes("# Then this"));
+  await until("undo reaches the page", () => page("document.querySelector('#nb h1')?.textContent === 'Undo me'"));
+  await vscode.commands.executeCommand("redo");
+  await until("redo reaches the page", () => page("document.querySelector('#nb h1')?.textContent === 'Then this'"));
+  console.log("ok  undo and redo");
+
+  // ---- the file changes outside the page (text editor, undo, git): the page follows
+  const edit = new vscode.WorkspaceEdit();
+  const at = doc.getText().indexOf("# Then this");
+  edit.replace(uri, new vscode.Range(doc.positionAt(at), doc.positionAt(at + "# Then this".length)), "# External");
+  await vscode.workspace.applyEdit(edit);
+  await until("page reloads", () => page("document.querySelector('#nb h1')?.textContent === 'External'"));
+  assert.strictEqual(await page("document.querySelector('#title').value"), "Renamed: a title (with.dots)");
+  console.log("ok  outside changes reach the page");
+
+  // ---- Fork: a copy opens in a new editor
+  await page("document.querySelector('#fork').click(); 1");
+  const forked = await until("fork file", () => fs.readdirSync(nbDir).find((f) => /Fork\.onb\.html$/.test(f)));
+  assert.match(fs.readFileSync(path.join(nbDir, forked), "utf8"), /<title>Renamed: a title \(with\.dots\) Fork<\/title>/);
+  await until("fork editor", () => api.editors.has(vscode.Uri.file(path.join(nbDir, forked)).toString()));
+  console.log("ok  fork opens a copy:", forked);
+
+  // ---- screenshots (only when test/shots.mjs runs this): the page in a light and a dark VS Code theme
+  if (process.env.OBS_SHOTS) {
+    const cfg = vscode.workspace.getConfiguration("workbench");
+    await vscode.window.showTextDocument(doc.uri, {viewColumn: vscode.ViewColumn.One}).catch(() => {});
+    await vscode.commands.executeCommand("vscode.openWith", uri, "lop.notebook");
+    for (const [name, theme] of [["light", "Default Light Modern"], ["dark", "Default Dark Modern"]]) {
+      await cfg.update("colorTheme", theme, vscode.ConfigurationTarget.Global);
+      await sleep(1500);
+      await page("document.querySelector('#outlinebtn').click(); 1");     // outline open: also shows the slide-in panel
+      fs.writeFileSync(path.join(ws, name + ".ready"), "");
+      await until("screenshot " + name, () => fs.existsSync(path.join(ws, name + ".done")), 60000);
+      await page("document.querySelector('#outlinebtn').click(); 1");
+    }
+  }
+
+  // ---- a notebook whose file name ends in just .onb opens too
+  const plain = path.join(ws, "plain.onb");
+  fs.writeFileSync(plain, `<!doctype html>\n<notebook theme="air">\n  <title>Plain onb</title>\n${cell("text/markdown", "# Plain", " pinned").replace('id="X"', 'id="1"')}\n</notebook>\n`);
+  await vscode.commands.executeCommand("vscode.openWith", vscode.Uri.file(plain), "lop.notebook");
+  await api.whenReady(vscode.Uri.file(plain));
+  await until("plain .onb renders", async () => (await api.evalIn(vscode.Uri.file(plain), "document.querySelector('#nb h1')?.textContent")) === "Plain");
+  console.log("ok  a .onb file opens");
+
+  // ---- the standard library's packages and the font are the extension's own files: nothing is requested from a CDN
+  const external = () => page("performance.getEntriesByType('resource').map((r) => r.name).filter((n) => /jsdelivr|esm\\.sh|unpkg|googleapis|gstatic|observableusercontent/.test(n))");
+  assert.deepStrictEqual(await external(), [], "d3, Plot, Inputs and the font come from the extension");
+  const libsFile = path.join(nbDir, "libs.onb.html"), libsUri = vscode.Uri.file(libsFile);
+  const b = (id, expr) => "display(html`<b id=\"" + id + "\">${" + expr + "}</b>`);";
+  const libCells = [
+    "display(tex`E=mc^2`);",                                              // KaTeX: script, stylesheet and fonts
+    b("lodash", "_.chunk([1, 2, 3, 4], 2).length"),
+    b("aq", "aq.table({a: [1, 2, 3]}).numRows()"),
+    b("topojson", "typeof topojson.feature"),
+    b("arrow", "typeof Arrow.Table"),
+    b("leaflet", "typeof L.map"),
+    b("vl", "typeof vl.markBar"),                                         // vega + vega-lite + vega-lite-api, which ask for each other by bare name
+    b("sqlite", "typeof (await SQLite).Database"),                        // sql.js: script and .wasm file
+    "display(await dot`digraph {a -> b}`);",                              // Graphviz
+    "display(await mermaid`graph TD; A-->B;`);",                          // Mermaid
+    "display(md`**bold** text`);"
+  ];
+  fs.writeFileSync(libsFile, `<!doctype html>\n<notebook theme="air">\n  <title>Libraries</title>\n${libCells.map((c, i) => cell("module", c, " pinned").replace('id="X"', `id="${i + 1}"`)).join("\n")}\n</notebook>\n`);
+  await vscode.commands.executeCommand("vscode.openWith", libsUri, "lop.notebook");
+  await api.whenReady(libsUri);
+  const inLibs = (code) => api.evalIn(libsUri, code);
+  const shown = (sel) => until("libs: " + sel, () => inLibs(`document.querySelector(${JSON.stringify(sel)})?.textContent`), 40000);
+  assert.strictEqual(await shown("#lodash"), "2"); assert.strictEqual(await shown("#aq"), "3"); assert.strictEqual(await shown("#topojson"), "function");
+  assert.strictEqual(await shown("#arrow"), "function"); assert.strictEqual(await shown("#leaflet"), "function"); assert.strictEqual(await shown("#vl"), "function");
+  assert.strictEqual(await shown("#sqlite"), "function");
+  await until("KaTeX", () => inLibs("!!document.querySelector('#nb .katex')"), 40000).catch(async (e) => { throw new Error(e.message + "\n" + (await inLibs("[...document.querySelectorAll('#nb .cell')].slice(0, 2).map((c) => (c.querySelector('.out')?.outerHTML ?? 'no .out').slice(0, 700)).join('\\n---\\n')"))); });
+  await until("Graphviz", () => inLibs("!!document.querySelector('#nb svg title')"), 40000);
+  await until("Mermaid", () => inLibs("!!document.querySelector('#nb svg[id^=\"mermaid\"], #nb svg[id^=\"m\"] .node, #nb .node')"), 40000);
+  await until("md", () => inLibs("document.querySelector('#nb strong')?.textContent === 'bold'"), 40000);
+  // "Add Data Table" in the bar above the first cell: a Data table cell appears at the top and shows its rows
+  assert.deepStrictEqual(await inLibs("[...document.querySelector('#nb .add').querySelectorAll('button')].map((x) => x.textContent).slice(1, 4)"), ["Add Example Chart Type", "Add Data Table", "+ Code"], "the bar order");
+  await inLibs("document.querySelector('#nb .add .dtx').click(); 1");
+  await until("Add Data Table", () => inLibs("document.querySelectorAll('#nb .cell').length === 12 && document.querySelectorAll('#nb .cell')[0].querySelectorAll('.dt tbody tr').length > 10"), 40000);
+  assert.strictEqual(await inLibs("document.querySelector('#nb .out.error')?.textContent ?? ''"), "", "the new table shows no error");
+  assert.strictEqual(await inLibs("document.querySelectorAll('#nb .out.error').length"), 0, "no library cell shows an error");
+  assert.deepStrictEqual(await api.evalIn(libsUri, "performance.getEntriesByType('resource').map((r) => r.name).filter((n) => /jsdelivr|esm\\.sh|unpkg|googleapis|gstatic|observableusercontent/.test(n))"), [], "no library came from a CDN");
+  console.log("ok  standard library and font are local");
+
+  // ---- a deleted cell can be brought back: with the page's Undo button, and with VS Code's own Undo
+  const libsDoc = vscode.workspace.textDocuments.find((d) => d.uri.toString() === libsUri.toString());
+  await vscode.commands.executeCommand("vscode.openWith", libsUri, "lop.notebook");
+  const cellCount = () => inLibs("document.querySelectorAll('#nb .cell').length");
+  const n0 = await cellCount(), deleteLodashCell = () => inLibs("(() => { const b = document.querySelector('#lodash').closest('.cell').querySelector('.del'); b.click(); b.click(); return 1; })()");
+  await deleteLodashCell();
+  await until("the cell is deleted from the file", () => !libsDoc.getText().includes("_.chunk"));
+  assert.match(await inLibs("document.querySelector('#toast').textContent"), /deleted.*Undo/, "the page offers Undo");
+  await inLibs("document.querySelector('#toast button').click(); 1");
+  await until("Undo button brings it back", () => libsDoc.getText().includes("_.chunk") && inLibs("!!document.querySelector('#lodash')"));
+  assert.strictEqual(await cellCount(), n0, "same number of cells again");
+  await deleteLodashCell();
+  await until("deleted again", () => !libsDoc.getText().includes("_.chunk"));
+  await vscode.commands.executeCommand("undo");
+  await until("VS Code's Undo brings it back", () => libsDoc.getText().includes("_.chunk"));
+  await until("the page shows it again", () => inLibs("!!document.querySelector('#lodash')"));
+  assert.strictEqual(await cellCount(), n0, "same number of cells after VS Code's Undo");
+  console.log("ok  deleted cell: Undo button and VS Code's Undo");
+
+  // ---- the page follows the VS Code theme: its background is the editor's own, and it is dark exactly when the theme is dark
+  const themeState = () => inLibs(`(() => { const px = (c) => { const k = document.createElement("canvas"); k.width = k.height = 1; const g = k.getContext("2d"); g.fillStyle = c; g.fillRect(0, 0, 1, 1); return [...g.getImageData(0, 0, 1, 1).data].join(","); };
+    const e = document.createElement("div"); e.style.background = "var(--vscode-editor-background)"; document.body.append(e); const editorBg = px(getComputedStyle(e).backgroundColor); e.remove();
+    return JSON.stringify({vst: document.documentElement.classList.contains("vst"), dark: document.documentElement.classList.contains("dark"), vscDark: document.body.classList.contains("vscode-dark") || document.body.classList.contains("vscode-high-contrast"), page: px(getComputedStyle(document.body).backgroundColor), editorBg}); })()`).then(JSON.parse);
+  for (const [name, dark] of [["Default Dark Modern", true], ["Default Light Modern", false]]) {
+    await vscode.workspace.getConfiguration("workbench").update("colorTheme", name, vscode.ConfigurationTarget.Global);
+    const st = await until("the page follows " + name, async () => { const t = await themeState(); return t.dark === dark && t.vscDark === dark && t; }, 20000);
+    assert.ok(st.vst, "VS Code mode"); assert.strictEqual(st.page, st.editorBg, name + ": the page has the editor's background");
+  }
+  console.log("ok  the page follows the VS Code theme (dark and light)");
+
+  // ---- Deleted cells: kept in <workspace>/.vscode/lop/trash/, restorable from the list, and removed for real after 30 days
+  const trashRoot = path.join(ws, ".vscode", "lop", "trash"), trashFile = path.join(trashRoot, "notebooks", "libs.onb.json");
+  await vscode.commands.executeCommand("vscode.openWith", libsUri, "lop.notebook");
+  await until("a settled page", () => inLibs("!!document.querySelector('#lodash')"));
+  await deleteLodashCell();
+  await until("the cell is deleted from the file", () => !libsDoc.getText().includes("_.chunk"));
+  const kept = await until("the deleted cell is kept in .vscode/lop/trash", () => fs.existsSync(trashFile) && JSON.parse(fs.readFileSync(trashFile, "utf8")).filter((e) => e.cell.value.includes("_.chunk")));
+  assert.ok(kept.length >= 1, "the entry is in the file");
+  await inLibs("document.querySelector('#trashbtn').click(); 1");
+  await until("the list shows it", () => inLibs("[...document.querySelectorAll('#trash .tr pre')].some((p) => p.textContent.includes('_.chunk'))"));
+  await inLibs("[...document.querySelectorAll('#trash .tr')].find((r) => r.querySelector('pre').textContent.includes('_.chunk')).querySelector('.restore').click(); 1");
+  await until("Restore from the list puts the cell back", () => libsDoc.getText().includes("_.chunk") && inLibs("!!document.querySelector('#lodash')"));
+  await until("and takes it off the list", () => !fs.existsSync(trashFile) || JSON.parse(fs.readFileSync(trashFile, "utf8")).filter((e) => e.cell.value.includes("_.chunk")).length < kept.length);
+  // the 30 days: an old entry goes, a recent one stays, a file with only old entries disappears
+  const oldAt = new Date(Date.now() - 31 * 864e5).toISOString(), freshAt = new Date(Date.now() - 2 * 864e5).toISOString(), blank = {type: "module", value: "1", pinned: false, open: false, hidden: false, attrs: {}};
+  fs.mkdirSync(path.join(trashRoot, "notebooks"), {recursive: true});
+  fs.writeFileSync(trashFile, JSON.stringify([{id: "o1", at: oldAt, index: 0, cell: blank}, {id: "f1", at: freshAt, index: 0, cell: blank}]));
+  fs.mkdirSync(path.join(trashRoot, "other"), {recursive: true}); fs.writeFileSync(path.join(trashRoot, "other", "x.json"), JSON.stringify([{id: "o2", at: oldAt, index: 0, cell: blank}]));
+  assert.strictEqual(await api.pruneTrash(trashRoot, 30), 2, "two old entries removed");
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(trashFile, "utf8")).map((e) => e.id), ["f1"], "the recent one stays");
+  assert.ok(!fs.existsSync(path.join(trashRoot, "other")), "a file with only old entries, and its folder, are gone");
+  console.log("ok  deleted cells: kept in .vscode/lop/trash, restorable, removed after 30 days");
+
+  // ---- commands: New Notebook, Export as HTML (the fork is the active editor)
+  // New Observable Notebook asks nothing: Untitled-1.onb.html in the workspace folder (then -2), or in the folder it was started from
+  let dialogs = 0; api.hooks.saveDialog = async () => (dialogs++, undefined);
+  await vscode.commands.executeCommand("lop.newNotebook");
+  const fresh = path.join(ws, "Untitled-1.onb.html");
+  assert.ok(fs.existsSync(fresh) && /<title>Untitled 1<\/title>/.test(fs.readFileSync(fresh, "utf8")), "New Observable Notebook writes Untitled-1.onb.html");
+  await api.whenReady(vscode.Uri.file(fresh));
+  await vscode.commands.executeCommand("lop.newNotebook");
+  assert.ok(fs.existsSync(path.join(ws, "Untitled-2.onb.html")), "a second one is Untitled-2");
+  const sub = path.join(ws, "sub"); fs.mkdirSync(sub);
+  await vscode.commands.executeCommand("lop.newNotebook", vscode.Uri.file(sub));
+  assert.ok(fs.existsSync(path.join(sub, "Untitled-1.onb.html")), "started from a folder, it is created there");
+  assert.strictEqual(dialogs, 0, "no dialog when a folder is open");
+  await vscode.commands.executeCommand("vscode.openWith", vscode.Uri.file(fresh), "lop.notebook");
+  await api.whenReady(vscode.Uri.file(fresh));
+  const exported = path.join(ws, "export.html");
+  api.hooks.saveDialog = async () => vscode.Uri.file(exported);
+  await vscode.commands.executeCommand("lop.exportHtml");
+  const page1 = fs.readFileSync(exported, "utf8");
+  assert.ok(page1.includes('id="nb-data"') && page1.includes("<title>Untitled 1</title>"), "the export is a stand-alone page");
+  console.log("ok  New Observable Notebook and Export as HTML");
+  console.log("all extension checks passed");
+};

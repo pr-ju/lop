@@ -1,0 +1,34 @@
+Third-party components used by LOP
+
+LOP's own code is under the PolyForm Noncommercial License 1.0.0 (see LICENSE).
+The components below keep their own licences. The VS Code extension bundles them
+for offline use (versions are listed in media/versions.json inside the package).
+The licence texts are in the components' own packages and repositories.
+
+Component                         Licence
+--------------------------------  -----------------------------
+@observablehq/notebook-kit        ISC   (Observable, Inc.)
+@observablehq/runtime             ISC   (Observable, Inc.)
+@observablehq/inspector           ISC   (Observable, Inc.)
+@observablehq/inputs              ISC   (Observable, Inc.)
+@observablehq/plot                ISC   (Observable, Inc.)
+@observablehq/graphviz            ISC   (Observable, Inc.)
+@observablehq/highlight.js        ISC wrapper around highlight.js (BSD-3-Clause)
+@observablehq/katex               KaTeX, MIT
+d3                                ISC   (Mike Bostock, Observable, Inc.)
+htl                               ISC
+topojson-client                   ISC
+lodash                            MIT
+marked                            MIT
+sql.js                            MIT
+exceljs                           MIT
+mermaid                           MIT
+JSZip                             MIT or GPL-3.0 (used under MIT)
+Leaflet                           BSD-2-Clause
+vega, vega-lite, vega-lite-api    BSD-3-Clause
+Arquero                           BSD-3-Clause
+Apache Arrow                      Apache-2.0
+Poppins (font)                    SIL Open Font License 1.1
+
+Licences are listed from the packages' published metadata; check each package
+for the exact text and copyright line before redistributing.
