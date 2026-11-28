@@ -443,6 +443,13 @@
               "d3": true
             },
             {
+              "id": "dendrogram",
+              "name": "Dendrogram",
+              "description": "Hierarchical clustering as a tree of merges",
+              "type": "module",
+              "d3": true
+            },
+            {
               "id": "radar-chart",
               "name": "Radar chart",
               "description": "Several measurements per group on spokes",
