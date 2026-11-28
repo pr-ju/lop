@@ -489,6 +489,19 @@
               "type": "module"
             },
             {
+              "id": "linear-diagram",
+              "name": "Linear diagram",
+              "description": "Sets as lines of the elements they contain",
+              "type": "module"
+            },
+            {
+              "id": "burger-chart",
+              "name": "Burger chart",
+              "description": "Set intersections as stacked layers, width = size",
+              "type": "module",
+              "d3": true
+            },
+            {
               "id": "chord-diagram",
               "name": "Chord diagram",
               "description": "Flows between groups around a circle",
@@ -910,7 +923,7 @@
       ]
     },
     {
-      "title": "Table-Based (multi-attribute data)",
+      "title": "Multi-Attribute",
       "items": [
         "data-table",
         "scatterplot-matrix",
@@ -934,6 +947,8 @@
     {
       "title": "Set-Based",
       "items": [
+        "burger-chart",
+        "linear-diagram",
         "pie-chart",
         "waffle-chart",
         "stacked-bar-chart",
