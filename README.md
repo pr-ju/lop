@@ -113,7 +113,7 @@ Open <http://127.0.0.1:3000> in your browser.
 |---|---|
 | **Notebooks** (book icon) | Opens a list of the notebooks in the notebooks folder. Click one to open it, or choose **+ New notebook**. Hover a row and click its **✕** to delete that notebook: the first click turns the button into a red **Delete?** (it disarms after three seconds or when the pointer leaves the row), the second click removes the file. The deletion is permanent. If you delete the notebook you are in, the editor switches to another one, or creates an empty `Untitled` notebook if none is left. |
 | **Add Example Chart** | Opens the chart and example chooser (the same menu as the **+ Example Chart** button in the bars between cells) and inserts the chosen cell after the cell you last clicked or typed in, or at the end of the notebook if you have not touched a cell yet. |
-| **Lecture** (board icon) | Opens a wide menu with several columns that sorts the examples by topic: *Add Data*, *Sample Data*, *Tables*, *UI Elements*, *Text Elements*, *Basic Plots*, *Multi-Attribute*, *Set-Based*, *Trees and Hierarchies*, *Node-Link and Graphs*, *Map-Based*, *Time Series* and *Glyph-Based*. An example can appear under several topics. Click a topic's heading to close or open it (the header has **Expand all** and **Collapse all**; *Text Elements* starts closed, what you open or close is remembered, and while you filter, every topic with a match is open). A click (or **Enter** after filtering) inserts it where **Add Example Chart** would; **Esc** closes the menu. The topics are the `lecture` list in `templates/menu.json`. |
+| **Chart Collection** (board icon) | Opens a wide menu with several columns that sorts the examples by topic: *Add Data*, *Sample Data*, *Tables*, *UI Elements*, *Text Elements*, *Basic Plots*, *Multi-Attribute*, *Set-Based*, *Trees and Hierarchies*, *Node-Link and Graphs*, *Map-Based*, *Time Series* and *Glyph-Based*. An example can appear under several topics. Click a topic's heading to close or open it (the header has **Expand all** and **Collapse all**; *Text Elements* starts closed, what you open or close is remembered, and while you filter, every topic with a match is open). A click (or **Enter** after filtering) inserts it where **Add Example Chart** would; **Esc** closes the menu. The topics are the `lecture` list in `templates/menu.json`. |
 | **Add Data File** | Choose one or more files (CSV, TSV, JSON, Excel, XML, images, …). They are copied into the `files/` folder (an existing file is never overwritten: `x.csv` becomes `x-2.csv`). CSV, TSV and JSON files appear as a **Data table** cell; Excel (`.xlsx`), XML and image files as a code cell that reads them; other files only get a message with the `FileAttachment("name")` line to use. The cell goes after the cell you last clicked in, or at the end. The **+ Data File** button in the bars between cells does the same at that place. |
 | **Fork** (copy icon) | Makes a copy of the notebook and opens it, with the cursor in the title field so you can rename it right away. The copy's title is the old title plus ` Fork` (`Pre Post Lecture Fork`; `Fork 2`, `Fork 3`, … if that already exists). Its file name follows the title rules above and is a `.onb` notebook: `Pre_Post_Lecture_Fork.onb.html`. The copy is a plain file copy, so nothing else is shared with the original. |
 | **Search** | Searches the *source code* of every cell (case-insensitive). See below. |
@@ -283,6 +283,19 @@ The new cell is inserted exactly where the **+** was clicked, and its type is se
 - **No name clashes.** Input templates declare a variable such as `checkbox`. If a cell with that name already exists, the new one is called `checkbox2`, then `checkbox3`, and so on.
 - **The Data table is inserted with its code closed**, so you see the table first. Every other JavaScript template is inserted with its code open.
 - **Edits to the catalogue are picked up without a restart**: the templates are read from disk every time the menu opens (see [Customising the template catalogue](#6-customising-the-template-catalogue)).
+
+### The Chart Collection
+
+The **Chart Collection** button in the header (next to **Add Example Chart**) opens a second kind of menu for the same examples: a wide panel across the window, with the examples sorted **by topic** in several columns. Where the Add cell menu is a long list in the order of the catalogue, the Chart Collection is meant for browsing: you see at a glance which charts exist for which kind of data.
+
+<img src="docs/screenshots/chart-collection.png" alt="The Chart Collection: topics in several columns, each with its examples and their icons" width="720">
+
+- **Topics:** *Add Data*, *Sample Data*, *Tables*, *UI Elements*, *Text Elements*, *Basic Plots*, *Multi-Attribute*, *Set-Based*, *Trees and Hierarchies*, *Node-Link and Graphs*, *Map-Based*, *Time Series* and *Glyph-Based*. One example can stand under several topics: the Sankey diagram is under *Set-Based* and under *Node-Link and Graphs*, for example. Entries drawn with D3 instead of Plot carry the grey **D3** badge.
+- **Insert an example** by clicking it. It is inserted after the cell you last worked in, or at the end of the notebook, exactly like with **Add Example Chart**, and the menu closes. What a choice does is described above.
+- **Open and close topics** by clicking their heading. **Expand all** and **Collapse all** in the header open or close every topic. *Text Elements* starts closed; what you open or close yourself is remembered in the browser. The number on the right of a heading is the number of its examples.
+- **Filter** with the field at the top right. Every word must appear in an example's name, description, topic or id, and while you filter every topic with a match is open. **↑ / ↓** move through the matches and **Enter** inserts the selected one.
+- **Close** the menu with the ✕, with **Esc**, or by clicking outside.
+- **Change the topics** in the `lecture` list of `templates/menu.json` (see [Customising the template catalogue](#6-customising-the-template-catalogue)): a topic has a title, a list of entry ids, and optionally `"collapsed": true` to start closed.
 
 ### The catalogue
 
@@ -713,7 +726,7 @@ templates/
 }
 ```
 
-The optional top-level `lecture` list drives the **Lecture** button: it is a list of topics, each with a `title` and `items`, a list of entry ids. An id may appear under several topics; unknown ids are ignored.
+The optional top-level `lecture` list drives the **Chart Collection** button: it is a list of topics, each with a `title` and `items`, a list of entry ids, and optionally `"collapsed": true` to show the topic closed at first. An id may appear under several topics; unknown ids are ignored.
 
 A section may carry a `submenu` instead of `items`: a list of groups, each with a `title` and `items` (same fields as below). It appears as one entry that opens a second menu to the right of the main one. The shipped *More examples* section does this.
 
