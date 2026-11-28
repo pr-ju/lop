@@ -431,6 +431,13 @@
               "type": "module"
             },
             {
+              "id": "rose-chart",
+              "name": "Rose chart",
+              "description": "Cyclical values as wedges, area = value",
+              "type": "module",
+              "d3": true
+            },
+            {
               "id": "candlestick-chart",
               "name": "Candlestick chart",
               "description": "Open, high, low and close per day",
@@ -918,7 +925,8 @@
         "hexbin-chart",
         "beeswarm-chart",
         "qq-plot",
-        "weighted-top-10-bar-chart"
+        "weighted-top-10-bar-chart",
+        "rose-chart"
       ]
     },
     {

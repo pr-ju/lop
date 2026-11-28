@@ -92,6 +92,7 @@ main{box-sizing:content-box;width:max(90vw,704px);max-width:calc(100% - 128px);m
 .cell:hover:not(.code){border-left-color:var(--c-d3d3d3, #d3d3d3)}
 .cellnum{position:absolute;left:-14px;transform:translateX(-50%);white-space:nowrap;top:9px;font:300 12px/1 var(--sans);color:var(--c-b8b8b8, #b8b8b8);user-select:none;pointer-events:none;transition:color .12s}
 .cell:hover .cellnum{color:var(--c-8f8f8f, #8f8f8f)}
+html.lines-hidden .cell:not(.code) .cellnum{opacity:0;transition:color .12s,opacity .12s}html.lines-hidden .cell:not(.code):hover .cellnum{opacity:1}   /* View ▸ Cell Marker ▸ On hover: the cell number follows the line: shown on hover, and always for open-code cells (their blue line stays) */
 .linehit{position:absolute;left:-4px;top:0;bottom:0;width:12px;cursor:pointer} /* the line itself is a click target for show/hide code */
 /* Side by side: a cell with a width (percent, the `width` attribute) shares its row with the cells after it until the widths add up to 100; the next one starts a new row. layout() sets
    --w and .rowmid (a cell that is not the first of its row: it keeps a 90px strip at its left for its buttons, where the neighbour's border would be). Its left border drags the width. */

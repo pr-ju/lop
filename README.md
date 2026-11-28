@@ -269,7 +269,7 @@ The **+** button on the bar between two cells opens the Add cell menu. It is mod
 
 - **Open it** with the **+** button of the bar where the new cell should go. A second click on the same **+** closes it again. The menu opens below the button, or above it when there is more room there.
 - **Add an example chart type** with the blue text button **+ Example Chart** in the bar (next to **+ Code**). It opens the same menu, already scrolled down to the *Plot* section; every other entry is one scroll away. Filtering, keyboard use and what happens on a choice are identical. While it is open the button is highlighted.
-- **More examples:** the entry *More examples* (before *Inputs*) opens a second menu to the right of the main one, with 32 further chart types in five groups: *Basic charts* (grouped and stacked bars, heatmap, pie/donut, lollipop, bubble, scatterplot matrix, KPI cards), *Distribution and statistics* (violin, ridgeline, strip, ECDF, Q–Q, error bars), *Time and sequence* (calendar heatmap, slope chart, streamgraph, candlestick, Gantt), *Multivariate and flow* (parallel coordinates, parallel sets, mosaic plot, linear diagram, burger chart, dendrogram, radar, Sankey, chord, adjacency matrix, waffle) and *Maps* (choropleth, symbol map). Hover the entry, click it, or press **→** or **Enter** on it to open the second menu; **↑ / ↓** move in it, **←** or **Esc** go back. Entries drawn with D3 instead of Plot carry an grey **D3** badge (in both menus). While you filter, the matching entries of the second menu are listed in the main menu under *More examples: …*. The Sankey diagram and the two maps load d3-sankey, topojson-client and the world-atlas map data from the internet (jsDelivr) when they run.
+- **More examples:** the entry *More examples* (before *Inputs*) opens a second menu to the right of the main one, with 33 further chart types in five groups: *Basic charts* (grouped and stacked bars, heatmap, pie/donut, lollipop, bubble, scatterplot matrix, KPI cards), *Distribution and statistics* (violin, ridgeline, strip, ECDF, Q–Q, error bars), *Time and sequence* (calendar heatmap, slope chart, streamgraph, rose chart, candlestick, Gantt), *Multivariate and flow* (parallel coordinates, parallel sets, mosaic plot, linear diagram, burger chart, dendrogram, radar, Sankey, chord, adjacency matrix, waffle) and *Maps* (choropleth, symbol map). Hover the entry, click it, or press **→** or **Enter** on it to open the second menu; **↑ / ↓** move in it, **←** or **Esc** go back. Entries drawn with D3 instead of Plot carry an grey **D3** badge (in both menus). While you filter, the matching entries of the second menu are listed in the main menu under *More examples: …*. The Sankey diagram and the two maps load d3-sankey, topojson-client and the world-atlas map data from the internet (jsDelivr) when they run.
 - **Filter it** by typing. Every word you type must appear somewhere in an entry's name, description, section title or id, so `bar` finds all the bar charts and `time line` finds the line charts that mention time. The first match is selected automatically.
 - **Choose an entry** with the mouse, or move the selection with **↑ / ↓** and press **Enter**.
 - **Close it** with **Esc**, by clicking outside, by scrolling the page, or by resizing the window.
@@ -299,7 +299,7 @@ The **Chart Collection** button in the header (next to **Add Example Chart**) op
 
 ### The catalogue
 
-The main menu has 87 entries in 12 sections; the entry *More examples* opens a second menu with 32 more, in five groups.
+The main menu has 87 entries in 12 sections; the entry *More examples* opens a second menu with 33 more, in five groups.
 
 #### Basic cells
 
@@ -380,7 +380,7 @@ All of these use [Observable Plot](https://observablehq.com/plot/) with the buil
 
 #### More examples
 
-One entry, *More examples*, which opens a second menu with 32 further chart types in five groups (see [Using the menu](#using-the-menu)). Entries marked **D3** are drawn with D3 instead of Plot and carry a grey **D3** badge in the menu. Every template uses a built-in sample dataset (`penguins`, `pizza`, `olympians`, `aapl`, `miserables`, `flare`, …) and runs at once; replace the variable with your own data.
+One entry, *More examples*, which opens a second menu with 33 further chart types in five groups (see [Using the menu](#using-the-menu)). Entries marked **D3** are drawn with D3 instead of Plot and carry a grey **D3** badge in the menu. Every template uses a built-in sample dataset (`penguins`, `pizza`, `olympians`, `aapl`, `miserables`, `flare`, …) and runs at once; replace the variable with your own data.
 
 **Basic charts**
 
@@ -413,6 +413,7 @@ One entry, *More examples*, which opens a second menu with 32 further chart type
 | Calendar heatmap | The pizza revenue of every day of 2021 in columns of weeks and rows of weekdays, with month labels. |
 | Slope chart | The revenue of the 8 best-selling pizzas in 2020 and 2022, green for up and red for down. |
 | Streamgraph | The monthly pizza revenue per category as stacked areas around a moving center. |
+| Rose chart (D3) | A *Nightingale rose*: one wedge per month with the precipitation in Seattle (2012 to 2015), stacked by weather type (`weather`). The *area* of a wedge, not its length, is proportional to the value (a square-root radius scale), so large values are not exaggerated. |
 | Candlestick chart | Open, high, low and close of the Apple share (`aapl`) in the first quarter of 2017. |
 | Gantt chart | An invented project plan as bars on a timeline, colored by team (hand-made data). |
 
