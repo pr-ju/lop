@@ -509,6 +509,27 @@
               "d3": true
             },
             {
+              "id": "upset-plot",
+              "name": "UpSet plot",
+              "description": "Set intersections as a matrix with bars",
+              "type": "module",
+              "d3": true
+            },
+            {
+              "id": "venn-diagram",
+              "name": "Venn diagram",
+              "description": "All combinations of three sets, with counts",
+              "type": "module",
+              "d3": true
+            },
+            {
+              "id": "euler-diagram",
+              "name": "Euler diagram",
+              "description": "Circles with areas proportional to the sets",
+              "type": "module",
+              "d3": true
+            },
+            {
               "id": "chord-diagram",
               "name": "Chord diagram",
               "description": "Flows between groups around a circle",
@@ -957,6 +978,9 @@
     {
       "title": "Set-Based",
       "items": [
+        "venn-diagram",
+        "euler-diagram",
+        "upset-plot",
         "parallel-sets",
         "mosaic-plot",
         "burger-chart",

@@ -269,7 +269,7 @@ The **+** button on the bar between two cells opens the Add cell menu. It is mod
 
 - **Open it** with the **+** button of the bar where the new cell should go. A second click on the same **+** closes it again. The menu opens below the button, or above it when there is more room there.
 - **Add an example chart type** with the blue text button **+ Example Chart** in the bar (next to **+ Code**). It opens the same menu, already scrolled down to the *Plot* section; every other entry is one scroll away. Filtering, keyboard use and what happens on a choice are identical. While it is open the button is highlighted.
-- **More examples:** the entry *More examples* (before *Inputs*) opens a second menu to the right of the main one, with 33 further chart types in five groups: *Basic charts* (grouped and stacked bars, heatmap, pie/donut, lollipop, bubble, scatterplot matrix, KPI cards), *Distribution and statistics* (violin, ridgeline, strip, ECDF, Q–Q, error bars), *Time and sequence* (calendar heatmap, slope chart, streamgraph, rose chart, candlestick, Gantt), *Multivariate and flow* (parallel coordinates, parallel sets, mosaic plot, linear diagram, burger chart, dendrogram, radar, Sankey, chord, adjacency matrix, waffle) and *Maps* (choropleth, symbol map). Hover the entry, click it, or press **→** or **Enter** on it to open the second menu; **↑ / ↓** move in it, **←** or **Esc** go back. Entries drawn with D3 instead of Plot carry an grey **D3** badge (in both menus). While you filter, the matching entries of the second menu are listed in the main menu under *More examples: …*. The Sankey diagram and the two maps load d3-sankey, topojson-client and the world-atlas map data from the internet (jsDelivr) when they run.
+- **More examples:** the entry *More examples* (before *Inputs*) opens a second menu to the right of the main one, with 36 further chart types in five groups: *Basic charts* (grouped and stacked bars, heatmap, pie/donut, lollipop, bubble, scatterplot matrix, KPI cards), *Distribution and statistics* (violin, ridgeline, strip, ECDF, Q–Q, error bars), *Time and sequence* (calendar heatmap, slope chart, streamgraph, rose chart, candlestick, Gantt), *Multivariate and flow* (parallel coordinates, parallel sets, mosaic plot, linear diagram, burger chart, UpSet plot, Venn and Euler diagram, dendrogram, radar, Sankey, chord, adjacency matrix, waffle) and *Maps* (choropleth, symbol map). Hover the entry, click it, or press **→** or **Enter** on it to open the second menu; **↑ / ↓** move in it, **←** or **Esc** go back. Entries drawn with D3 instead of Plot carry an grey **D3** badge (in both menus). While you filter, the matching entries of the second menu are listed in the main menu under *More examples: …*. The Sankey diagram and the two maps load d3-sankey, topojson-client and the world-atlas map data from the internet (jsDelivr) when they run.
 - **Filter it** by typing. Every word you type must appear somewhere in an entry's name, description, section title or id, so `bar` finds all the bar charts and `time line` finds the line charts that mention time. The first match is selected automatically.
 - **Choose an entry** with the mouse, or move the selection with **↑ / ↓** and press **Enter**.
 - **Close it** with **Esc**, by clicking outside, by scrolling the page, or by resizing the window.
@@ -299,7 +299,7 @@ The **Chart Collection** button in the header (next to **Add Example Chart**) op
 
 ### The catalogue
 
-The main menu has 87 entries in 12 sections; the entry *More examples* opens a second menu with 33 more, in five groups.
+The main menu has 87 entries in 12 sections; the entry *More examples* opens a second menu with 36 more, in five groups.
 
 #### Basic cells
 
@@ -380,7 +380,7 @@ All of these use [Observable Plot](https://observablehq.com/plot/) with the buil
 
 #### More examples
 
-One entry, *More examples*, which opens a second menu with 33 further chart types in five groups (see [Using the menu](#using-the-menu)). Entries marked **D3** are drawn with D3 instead of Plot and carry a grey **D3** badge in the menu. Every template uses a built-in sample dataset (`penguins`, `pizza`, `olympians`, `aapl`, `miserables`, `flare`, …) and runs at once; replace the variable with your own data.
+One entry, *More examples*, which opens a second menu with 36 further chart types in five groups (see [Using the menu](#using-the-menu)). Entries marked **D3** are drawn with D3 instead of Plot and carry a grey **D3** badge in the menu. Every template uses a built-in sample dataset (`penguins`, `pizza`, `olympians`, `aapl`, `miserables`, `flare`, …) and runs at once; replace the variable with your own data.
 
 **Basic charts**
 
@@ -426,6 +426,9 @@ One entry, *More examples*, which opens a second menu with 33 further chart type
 | Mosaic plot | Species within island: column widths are the island shares, heights the species shares inside, so every rectangle's area is its count. Written in Plot. |
 | Linear diagram | Sets as lines (a *linear diagram*): the nations that sent athletes to seven sports (`olympians`). Every sport is a line, every nation a column; a line is drawn where the nation is in the set, and the nations are ordered by their pattern of memberships so that the lines are long. Written in Plot. |
 | Burger chart (D3) | Set intersections as stacked layers, after Riehmann, Kiesel, König and Froehlich, *Burger Charts: A Quantitative Display of Set Intersections* (EuroVis 2025). Every set is a horizontal row; every intersection is a column (the days of Seattle that fall in exactly the same sets: rainy, windy, warm, cold, sunny, from `weather`) whose width is its size. The layers of the contributing sets are stacked in the colors of their sets, a skewer bridges the sets that do not contribute, and the top and bottom layers are rounded like the buns. The columns are ordered by size. |
+| UpSet plot (D3) | The same sets as the burger chart (rainy, windy, warm, cold and sunny days in Seattle, `weather`) after Lex et al., *UpSet: Visualization of Intersecting Sets* (2014): the combinations of sets as a matrix of dots, the number of days in each combination as bars above it, the size of every set as a bar to the left. |
+| Venn diagram (D3) | Three sets (rainy, windy and cold days) as equal circles, with the number of days in each of the seven regions and outside the circles. |
+| Euler diagram (D3) | The same three sets as circles whose areas are proportional to the sizes of the sets. The overlap of every two circles is exact; the area where all three meet is only approximate. |
 | Dendrogram (D3) | Hierarchical clustering (average linkage) of 18 penguins on their standardized measurements, with a label that names the measures. |
 | Radar chart (D3) | The mean of each measurement per species on spokes. |
 | Sankey diagram (D3) | Flows from island to species to sex. Uses `d3-sankey`, loaded from the internet. |
