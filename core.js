@@ -104,7 +104,9 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
       if (sec.submenu) out.submenu = await Promise.all(sec.submenu.map(async (sub) => ({title: sub.title ?? "", items: await loadItems(sub.items)})));   // a section with a second menu that opens to the right of the main one
       sections.push(out);
     }
-    return {sections, datasets};
+    const ids = new Set(sections.flatMap((s) => [...s.items, ...(s.submenu ?? []).flatMap((x) => x.items)]).map((i) => i.id));
+    const lecture = (menu.lecture ?? []).map((g) => ({title: g.title ?? "", items: (g.items ?? []).filter((id) => ids.has(id))}));   // the Lecture menu: topics that list entries by id
+    return {sections, datasets, lecture};
   }
 
   // ---- data files: like Notebook Kit, files and modules live next to the notebook; files/ works too

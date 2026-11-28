@@ -356,7 +356,10 @@
               "name": "Scatterplot matrix",
               "description": "All pairs of measurements at a glance",
               "type": "module",
-              "d3": true
+              "d3": true,
+              "needs": [
+                "penguins"
+              ]
             },
             {
               "id": "kpi-cards",
@@ -474,6 +477,19 @@
               "description": "Flows between categories",
               "type": "module",
               "d3": true
+            },
+            {
+              "id": "parallel-sets",
+              "name": "Parallel sets",
+              "description": "Categories as bars, ribbons for combinations",
+              "type": "module",
+              "d3": true
+            },
+            {
+              "id": "mosaic-plot",
+              "name": "Mosaic plot",
+              "description": "Two categories as rectangles, area = count",
+              "type": "module"
             },
             {
               "id": "chord-diagram",
@@ -741,5 +757,211 @@
       ]
     }
   ],
-  "datasets": {}
+  "datasets": {
+    "penguins": {
+      "provides": [
+        "penguins"
+      ]
+    }
+  },
+  "lecture": [
+    {
+      "title": "Data",
+      "items": [
+        "sql-query",
+        "file-attachment",
+        "cloud-file",
+        "fetch-url"
+      ]
+    },
+    {
+      "title": "Sample Data",
+      "items": [
+        "penguins",
+        "olympians",
+        "cars",
+        "pizza-paradise"
+      ]
+    },
+    {
+      "title": "Tables",
+      "items": [
+        "data-table",
+        "javascript-table",
+        "table-sparklines",
+        "markdown-table",
+        "html-table"
+      ]
+    },
+    {
+      "title": "UI Elements",
+      "items": [
+        "range",
+        "select",
+        "checkbox",
+        "radio",
+        "toggle",
+        "text",
+        "date",
+        "color",
+        "file",
+        "button",
+        "form",
+        "search",
+        "textarea"
+      ]
+    },
+    {
+      "title": "Basic Plots",
+      "items": [
+        "chart",
+        "bar-chart",
+        "horizontal-bar-chart",
+        "grouped-bar-chart",
+        "stacked-bar-chart",
+        "histogram-chart",
+        "scatterplot-chart",
+        "line-chart",
+        "area-chart",
+        "pie-chart",
+        "box-plot",
+        "lollipop-chart",
+        "bubble-chart",
+        "tick-chart",
+        "strip-plot",
+        "ecdf-chart",
+        "error-bars",
+        "top-10-bar-chart",
+        "waffle-chart",
+        "kpi-cards",
+        "linear-regression",
+        "hexbin-chart",
+        "beeswarm-chart",
+        "density-contours",
+        "interactive-map",
+        "choropleth-map",
+        "symbol-map",
+        "qq-plot",
+        "weighted-top-10-bar-chart",
+        "voronoi-diagram"
+      ]
+    },
+    {
+      "title": "Table-Based (multi-attribute data)",
+      "items": [
+        "data-table",
+        "scatterplot-matrix",
+        "parallel-coordinates",
+        "radar-chart",
+        "heatmap",
+        "cell-chart",
+        "bubble-chart",
+        "faceted-chart",
+        "violin-plot",
+        "ridgeline-plot",
+        "dendrogram",
+        "density-contours",
+        "hexbin-chart",
+        "linear-regression",
+        "table-sparklines",
+        "parallel-sets",
+        "mosaic-plot"
+      ]
+    },
+    {
+      "title": "Set-Based",
+      "items": [
+        "pie-chart",
+        "waffle-chart",
+        "stacked-bar-chart",
+        "grouped-bar-chart",
+        "cell-chart",
+        "sankey-diagram",
+        "chord-diagram",
+        "adjacency-matrix",
+        "parallel-sets",
+        "mosaic-plot"
+      ]
+    },
+    {
+      "title": "Trees and Hierarchies",
+      "items": [
+        "tidy-tree",
+        "circle-packing",
+        "icicle-partition",
+        "sunburst-partition",
+        "treemap",
+        "dendrogram"
+      ]
+    },
+    {
+      "title": "Node-Link and Graphs",
+      "items": [
+        "force-directed-graph",
+        "graphviz",
+        "mermaid",
+        "tidy-tree",
+        "sankey-diagram",
+        "chord-diagram",
+        "adjacency-matrix"
+      ]
+    },
+    {
+      "title": "Time Series",
+      "items": [
+        "line-chart",
+        "multi-series-line-chart",
+        "moving-average-line-chart",
+        "area-chart",
+        "band-area-chart",
+        "stacked-area-chart",
+        "temporal-bar-chart",
+        "streamgraph",
+        "calendar-heatmap",
+        "candlestick-chart",
+        "gantt-chart",
+        "slope-chart",
+        "arrow-chart",
+        "kpi-cards",
+        "table-sparklines"
+      ]
+    },
+    {
+      "title": "Glyph-Based",
+      "items": [
+        "radar-chart",
+        "box-plot",
+        "violin-plot",
+        "candlestick-chart",
+        "error-bars",
+        "arrow-chart",
+        "tick-chart",
+        "symbol-map",
+        "bubble-chart",
+        "kpi-cards",
+        "table-sparklines",
+        "d3-starter",
+        "svg",
+        "canvas"
+      ]
+    },
+    {
+      "title": "Text-Based Data",
+      "items": [
+        "markdown",
+        "heading-1",
+        "heading-2",
+        "heading-3",
+        "bulleted-list",
+        "numbered-list",
+        "blockquote",
+        "code-block",
+        "mathematical-formula",
+        "fetch-url",
+        "file-attachment",
+        "search",
+        "textarea"
+      ]
+    }
+  ]
 }

@@ -113,6 +113,7 @@ Open <http://127.0.0.1:3000> in your browser.
 |---|---|
 | **Notebooks** (book icon) | Opens a list of the notebooks in the notebooks folder. Click one to open it, or choose **+ New notebook**. Hover a row and click its **✕** to delete that notebook: the first click turns the button into a red **Delete?** (it disarms after three seconds or when the pointer leaves the row), the second click removes the file. The deletion is permanent. If you delete the notebook you are in, the editor switches to another one, or creates an empty `Untitled` notebook if none is left. |
 | **Add Example Chart** | Opens the chart and example chooser (the same menu as the **+ Example Chart** button in the bars between cells) and inserts the chosen cell after the cell you last clicked or typed in, or at the end of the notebook if you have not touched a cell yet. |
+| **Lecture** (board icon) | Opens a wide menu with several columns that sorts the examples by topic: *Data*, *Sample Data*, *Tables*, *UI Elements*, *Basic Plots*, *Table-Based (multi-attribute data)*, *Set-Based*, *Trees and Hierarchies*, *Node-Link and Graphs*, *Time Series*, *Glyph-Based* and *Text-Based Data*. An example can appear under several topics. A click (or **Enter** after filtering) inserts it where **Add Example Chart** would; **Esc** closes the menu. The topics are the `lecture` list in `templates/menu.json`. |
 | **Add Data File** | Choose one or more files (CSV, TSV, JSON, Excel, XML, images, …). They are copied into the `files/` folder (an existing file is never overwritten: `x.csv` becomes `x-2.csv`). CSV, TSV and JSON files appear as a **Data table** cell; Excel (`.xlsx`), XML and image files as a code cell that reads them; other files only get a message with the `FileAttachment("name")` line to use. The cell goes after the cell you last clicked in, or at the end. The **+ Data File** button in the bars between cells does the same at that place. |
 | **Fork** (copy icon) | Makes a copy of the notebook and opens it, with the cursor in the title field so you can rename it right away. The copy's title is the old title plus ` Fork` (`Pre Post Lecture Fork`; `Fork 2`, `Fork 3`, … if that already exists). Its file name follows the title rules above and is a `.onb` notebook: `Pre_Post_Lecture_Fork.onb.html`. The copy is a plain file copy, so nothing else is shared with the original. |
 | **Search** | Searches the *source code* of every cell (case-insensitive). See below. |
@@ -268,7 +269,7 @@ The **+** button on the bar between two cells opens the Add cell menu. It is mod
 
 - **Open it** with the **+** button of the bar where the new cell should go. A second click on the same **+** closes it again. The menu opens below the button, or above it when there is more room there.
 - **Add an example chart type** with the blue text button **+ Example Chart** in the bar (next to **+ Code**). It opens the same menu, headed "Add Example Chart Type", with only the entries that show something: the *Plot* section, *Maps*, *Trees and networks*, *Graphics* (D3, SVG and canvas starters) and *Sample data*, 40 in all. Filtering, keyboard use and what happens on a choice are identical. While it is open the button is highlighted.
-- **More examples:** the entry *More examples* (before *Inputs*) opens a second menu to the right of the main one, with 28 further chart types in five groups: *Basic charts* (grouped and stacked bars, heatmap, pie/donut, lollipop, bubble, scatterplot matrix, KPI cards), *Distribution and statistics* (violin, ridgeline, strip, ECDF, Q–Q, error bars), *Time and sequence* (calendar heatmap, slope chart, streamgraph, candlestick, Gantt), *Multivariate and flow* (parallel coordinates, dendrogram, radar, Sankey, chord, adjacency matrix, waffle) and *Maps* (choropleth, symbol map). Hover the entry, click it, or press **→** or **Enter** on it to open the second menu; **↑ / ↓** move in it, **←** or **Esc** go back. Entries drawn with D3 instead of Plot carry an grey **D3** badge (in both menus). While you filter, the matching entries of the second menu are listed in the main menu under *More examples: …*. The Sankey diagram and the two maps load d3-sankey, topojson-client and the world-atlas map data from the internet (jsDelivr) when they run.
+- **More examples:** the entry *More examples* (before *Inputs*) opens a second menu to the right of the main one, with 30 further chart types in five groups: *Basic charts* (grouped and stacked bars, heatmap, pie/donut, lollipop, bubble, scatterplot matrix, KPI cards), *Distribution and statistics* (violin, ridgeline, strip, ECDF, Q–Q, error bars), *Time and sequence* (calendar heatmap, slope chart, streamgraph, candlestick, Gantt), *Multivariate and flow* (parallel coordinates, parallel sets, mosaic plot, dendrogram, radar, Sankey, chord, adjacency matrix, waffle) and *Maps* (choropleth, symbol map). Hover the entry, click it, or press **→** or **Enter** on it to open the second menu; **↑ / ↓** move in it, **←** or **Esc** go back. Entries drawn with D3 instead of Plot carry an grey **D3** badge (in both menus). While you filter, the matching entries of the second menu are listed in the main menu under *More examples: …*. The Sankey diagram and the two maps load d3-sankey, topojson-client and the world-atlas map data from the internet (jsDelivr) when they run.
 - **Filter it** by typing. Every word you type must appear somewhere in an entry's name, description, section title or id, so `bar` finds all the bar charts and `time line` finds the line charts that mention time. The first match is selected automatically.
 - **Choose an entry** with the mouse, or move the selection with **↑ / ↓** and press **Enter**.
 - **Close it** with **Esc**, by clicking outside, by scrolling the page, or by resizing the window.
@@ -285,7 +286,7 @@ The new cell is inserted exactly where the **+** was clicked, and its type is se
 
 ### The catalogue
 
-The main menu has 79 entries in 12 sections; the entry *More examples* opens a second menu with 28 more, in five groups.
+The main menu has 79 entries in 12 sections; the entry *More examples* opens a second menu with 30 more, in five groups.
 
 #### Basic cells
 
@@ -366,7 +367,7 @@ All of these use [Observable Plot](https://observablehq.com/plot/) with small ge
 
 #### More examples
 
-One entry, *More examples*, which opens a second menu with 28 further chart types in five groups (see [Using the menu](#using-the-menu)). Entries marked **D3** are drawn with D3 instead of Plot and carry a grey **D3** badge in the menu. Every template brings its own generated sample data (penguins, Olympians or Pizza Paradise, or a small made-up table), so it runs at once; replace the data with your own.
+One entry, *More examples*, which opens a second menu with 30 further chart types in five groups (see [Using the menu](#using-the-menu)). Entries marked **D3** are drawn with D3 instead of Plot and carry a grey **D3** badge in the menu. Every template brings its own generated sample data (penguins, Olympians or Pizza Paradise, or a small made-up table), so it runs at once; replace the data with your own.
 
 **Basic charts**
 
@@ -378,7 +379,7 @@ One entry, *More examples*, which opens a second menu with 28 further chart type
 | Pie / donut chart (D3) | Penguins per species as a pie with a legend. Setting `innerRadius` makes it a donut. |
 | Lollipop chart | Athletes per country, sorted, as dots on sticks. |
 | Bubble chart | Flipper and bill length with body mass as the size of the dots, colored by species. |
-| Scatterplot matrix (D3) | All pairs of the four measurements, colored by species. |
+| Scatterplot matrix (D3) | All pairs of the four measurements, colored by species. It uses the notebook's `penguins` variable (the Penguins sample cell is inserted first if there is none). The variable names stand on all four sides and the diagonal runs from bottom left to top right. A flag at the top of the cell sets what the diagonal cells show: `"scatterplot"` (default, a variable against itself) or `"histogram"` (its distribution, stacked by species). |
 | KPI cards | A row of big-number cards from the Pizza Paradise sales: the latest value, the change against the previous month (green up, red down) and a small sparkline. |
 
 **Distribution and statistics**
@@ -407,6 +408,8 @@ One entry, *More examples*, which opens a second menu with 28 further chart type
 | Entry | Shows |
 |---|---|
 | Parallel coordinates (D3) | The four measurements as axes with one line per penguin. |
+| Parallel sets (D3) | Island, species and sex as three bars; a ribbon for every combination, colored by the first dimension, with the first dimension ordered to avoid crossings. Uses `d3-sankey`, loaded from the internet. |
+| Mosaic plot | Species within island: column widths are the island shares, heights the species shares inside, so every rectangle's area is its count. Written in Plot. |
 | Dendrogram (D3) | Hierarchical clustering (average linkage) of 18 penguins on their standardized measurements, with a label that names the measures. |
 | Radar chart (D3) | The mean of each measurement per species on spokes. |
 | Sankey diagram (D3) | Flows from island to species to sex. Uses `d3-sankey`, loaded from the internet. |
@@ -700,6 +703,8 @@ templates/
 }
 ```
 
+The optional top-level `lecture` list drives the **Lecture** button: it is a list of topics, each with a `title` and `items`, a list of entry ids. An id may appear under several topics; unknown ids are ignored.
+
 A section may carry a `submenu` instead of `items`: a list of groups, each with a `title` and `items` (same fields as below). It appears as one entry that opens a second menu to the right of the main one. The shipped *More examples* section does this.
 
 | Item field | Meaning |
@@ -715,7 +720,7 @@ The extension of the source file follows the type: `module` → `.js`, `text/mar
 
 **To add a template**, add an item to a section, then create `cells/<id>.js` and, if you like, `icons/<id>.svg`. A first line of the form `// Title — description` is a convention used by the shipped templates; the menu itself does not read it.
 
-**Shared sample data (optional).** `menu.json` may also contain a `datasets` object, and items may list the names they `needs`. LOP then inserts the dataset cell in front of the template if no cell defines that name yet. The shipped catalogue does not use this: every template carries its own data.
+**Shared sample data (optional).** `menu.json` may also contain a `datasets` object, and items may list the names they `needs`. LOP then inserts the dataset cell in front of the template if no cell defines that name yet. The shipped catalogue uses it for the **Scatterplot matrix**, which simply uses the variable `penguins`: if no cell of the notebook defines `penguins` yet, the Penguins sample cell (`datasets/penguins.js`) is inserted in front of it; if one does (your own data, or an earlier example), it is used as it is. All other templates carry their own data.
 
 ## 7. The notebook file format
 

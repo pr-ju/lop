@@ -46,7 +46,7 @@ header{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:6px 10px;
 header button,.add button{border:1px solid var(--c-cccccc, #ccc);background:var(--c-ffffff, #fff);border-radius:4px;padding:2px 8px;font:13px var(--sans)}
 header button:hover{background:var(--c-e9e9e9, #e9e9e9)}
 #footrow{display:flex;align-items:center}#footname{margin-left:auto;margin-right:8px;color:var(--c-888888, #888);font:13px var(--sans);user-select:none}#footlogo{height:36px;width:36px;user-select:none;opacity:.9}   /* a small surprise at the very end of the notebook; it is not part of the file */
-header button:not(#addchart):not(#adddata) svg,#trashbtn svg{color:var(--c-666666, #666)}   /* the toolbar symbols are a quiet grey, lighter than the labels (Add Example Chart keeps its blue) */
+header button:not(#addchart):not(#lecture):not(#adddata) svg,#trashbtn svg{color:var(--c-666666, #666)}   /* the toolbar symbols are a quiet grey, lighter than the labels (Add Example Chart keeps its blue) */
 html.lines-hidden .cell:not(.code){border-left-color:var(--c-ffffff, #fff)}html.lines-hidden .cell:hover:not(.code){border-left-color:var(--c-d3d3d3, #d3d3d3)}   /* View ▸ Cell Marker ▸ On hover: no line until you hover; open-code (blue) lines stay */
 #viewbtn{padding:2px 7px}
 html.tb-icons header .lbl,html.tb-icons #footrow .lbl{display:none}html.tb-icons header button svg,html.tb-icons #footrow button svg{margin-right:0!important}html.tb-icons #status svg{margin-right:0}   /* toolbar: icons only (chosen, or automatic when the labels do not fit) */
@@ -54,7 +54,21 @@ html.tb-icons header .lbl,html.tb-icons #footrow .lbl{display:none}html.tb-icons
 #viewmenu.open{display:flex}#viewmenu .row{display:flex;align-items:center;justify-content:space-between;gap:18px}#viewmenu .seg{display:flex;border:1px solid var(--c-cccccc, #ccc);border-radius:6px;overflow:hidden}
 #viewmenu .seg button{border:0;border-radius:0;border-right:1px solid var(--c-cccccc, #ccc);background:var(--c-ffffff, #fff);padding:3px 10px;font:13px var(--sans);cursor:pointer}#viewmenu .seg button:last-child{border-right:0}
 #viewmenu .seg button.on{background:var(--c-eef2fc, #eef2fc);color:var(--blue);font-weight:600}body.vs #viewmenu [data-k=theme]{display:none}   /* in VS Code the page follows the VS Code theme */.add button:hover{background:var(--c-f3f3f3, #f3f3f3)}
-#addchart,#adddata{color:var(--blue);border-color:var(--c-b9c6ee, #b9c6ee)!important}#addchart.open,#adddata.open{background:var(--c-eef2fc, #eef2fc)!important}
+#addchart,#lecture,#adddata{color:var(--blue);border-color:var(--c-b9c6ee, #b9c6ee)!important}#addchart.open,#lecture.open,#adddata.open{background:var(--c-eef2fc, #eef2fc)!important}
+#lecturemenu{position:fixed;left:12px;right:12px;z-index:70;display:none;flex-direction:column;background:var(--c-ffffff, #fff);border:1px solid var(--c-d6d6d6, #d6d6d6);border-radius:10px;box-shadow:0 10px 32px #0003;font:300 14px var(--sans);overflow:hidden}
+#lecturemenu.show{display:flex}
+#lecturemenu .lh{flex:none;display:flex;align-items:center;gap:14px;padding:10px 14px;border-bottom:1px solid var(--c-e8e8e8, #e8e8e8)}
+#lecturemenu .lh b{font-weight:500;font-size:15px;white-space:nowrap}#lecturemenu .lh small{color:var(--c-8a8a8a, #8a8a8a);font-size:12.5px;white-space:nowrap}
+#lecturemenu .filter{flex:0 1 260px;margin-left:auto;padding:6px 10px;font:300 14px var(--sans);border:1px solid var(--c-cfd3da, #cfd3da);border-radius:8px;outline:0;background:var(--c-ffffff, #fff)}
+#lecturemenu .filter:focus{border-color:var(--c-6b82d6, #6b82d6);box-shadow:0 0 0 2px #6b82d633}
+#lecturemenu .cols{flex:1;overflow:auto;padding:6px 16px 14px;column-width:230px;column-gap:26px}
+#lecturemenu .topic{break-inside:avoid;padding-top:12px}
+#lecturemenu .topic h4{margin:0 0 4px;padding:0 6px 4px;font:500 12.5px var(--sans);letter-spacing:.03em;text-transform:uppercase;color:var(--blue);border-bottom:1px solid var(--c-e8e8e8, #e8e8e8)}
+#lecturemenu .li{display:flex;align-items:center;gap:8px;padding:3px 6px;border-radius:6px;cursor:pointer;line-height:1.25}
+#lecturemenu .li .ico{flex:none;width:24px;height:24px;border-radius:6px;overflow:hidden}#lecturemenu .li .ico svg{width:24px;height:24px;display:block}
+#lecturemenu .li span.nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lecturemenu .li.sel{background:var(--c-3b55b5, #3b55b5);color:var(--c-ffffff, #fff)}
+#lecturemenu .none{padding:16px;color:var(--c-999999, #999)}
 #list{position:absolute;top:44px;left:12px;width:280px;max-height:70vh;overflow:auto;background:var(--c-ffffff, #fff);border:1px solid var(--c-cccccc, #ccc);border-radius:6px;box-shadow:0 6px 20px #0002;display:none;font:14px var(--sans)}
 #list.open{display:block}
 #exportmenu{position:fixed;top:44px;right:12px;z-index:20;min-width:260px;background:var(--c-ffffff, #fff);border:1px solid var(--c-cccccc, #ccc);border-radius:6px;box-shadow:0 6px 20px #0002;display:none;font:14px var(--sans);padding:4px 0}
@@ -179,7 +193,7 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 .amenu .mi.basic .ico{border-radius:50%;width:30px;height:30px}.amenu .mi.basic .ico svg{width:30px;height:30px}
 .amenu .mi.sel{background:var(--c-3b55b5, #3b55b5);color:var(--c-ffffff, #fff)}.amenu .mi.sel small{color:var(--c-d6defa, #d6defa)}
 .amenu .mi.more .arr{flex:none;color:var(--c-8a8a8a, #8a8a8a);font-size:26px;line-height:1;padding:0 8px 0 6px}.amenu .mi.more.flyopen:not(.sel){background:var(--c-eef2fc, #eef2fc)}.amenu .mi.more.sel .arr{color:var(--c-d6defa, #d6defa)}
-.amenu .d3b{display:inline-block;margin-left:8px;padding:0 6px;border-radius:9px;background:var(--c-ebebeb, #ebebeb);color:var(--c-6b6b6b, #6b6b6b);font:600 10.5px/16px var(--sans);font-style:normal;vertical-align:1px;letter-spacing:.03em}.amenu .mi.sel .d3b{background:var(--c-ffffff33, #ffffff33);color:var(--c-ffffff, #fff)}
+.amenu .d3b,#lecturemenu .d3b{display:inline-block;margin-left:8px;padding:0 6px;border-radius:9px;background:var(--c-ebebeb, #ebebeb);color:var(--c-6b6b6b, #6b6b6b);font:600 10.5px/16px var(--sans);font-style:normal;vertical-align:1px;letter-spacing:.03em}.amenu .mi.sel .d3b,#lecturemenu .li.sel .d3b{background:var(--c-ffffff33, #ffffff33);color:var(--c-ffffff, #fff)}
 .amenu .none{padding:16px 12px;color:var(--c-999999, #999)}
 .amenu .note{padding:6px 12px;color:var(--c-b36b00, #b36b00);font-size:12px;background:var(--c-fff8ec, #fff8ec);border-bottom:1px solid var(--c-f0e0c0, #f0e0c0)}
 #ac{position:fixed;z-index:50;display:none;min-width:220px;max-height:232px;overflow:auto;background:var(--c-ffffff, #fff);border:1px solid var(--c-cccccc, #ccc);border-radius:6px;box-shadow:0 6px 20px #0003;font:13px var(--mono)}
@@ -211,6 +225,7 @@ body.vs a,body.vs a:hover{color:-webkit-link}
 <header>
   <button id="menu" title="Notebooks: open, create or delete"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px"><rect x="4.5" y="3" width="15" height="18" rx="2.2"/><path d="M8.5 3v18M12.5 8h4M12.5 12h4"/></svg><span class="lbl">Notebooks</span></button><div id="list"></div>
   <button id="addchart" title="Insert an example chart (or other example) after the cell you are in"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px;overflow:visible"><g fill="currentColor" stroke="none"><rect x="1.5" y="7.5" width="4" height="14" rx="1"/><rect x="7" y="11" width="4" height="10.5" rx="1"/><rect x="12.5" y="17.8" width="4" height="3.7" rx="1"/></g><path d="M18.8 1.2v14M11.8 8.2h14"/></svg><span class="lbl">Add Example Chart</span></button>
+  <button id="lecture" title="Lecture: examples sorted by topic" aria-expanded="false"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px;overflow:visible"><rect x="2.5" y="3" width="19" height="13" rx="2"/><path d="M6.5 12.5l3.5-4 3 2.5 4.5-5"/><path d="M12 16v3.5M8 21.5l4-2 4 2"/></svg><span class="lbl">Lecture</span></button>
   <button id="adddata" title="Add a data file (CSV, TSV, JSON, …) to the files folder and show it as a Data table"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px;overflow:visible"><path d="M14 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8z"/><path d="M14 2.5V8h5.5M12 11.5v6M9 14.5h6"/></svg><span class="lbl">Add Data File</span></button>
   <button id="fork" title="Make a copy of this notebook and open it"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px"><rect x="9" y="9" width="12" height="12" rx="2.2"/><path d="M5.5 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v.5"/></svg><span class="lbl">Fork</span></button>
   <input id="search" type="search" placeholder="Search…" spellcheck="false" title="Search all cells; cells with a match get an orange marker (Esc clears)"><span id="searchcount"></span>
@@ -860,7 +875,7 @@ function markFly(scroll = true) {
 function closeAddMenu() { closeFly(); addMenu.classList.remove("show"); am.bar?.classList.remove("open", "chartmode"); am.bar = null; }
 function openAddMenu(btn, bar, getIndex, mode = null) {
   if (am.bar === bar && am.mode === mode) return closeAddMenu();   // second click on the same button closes it
-  closeAddMenu(); closeTypeMenu();
+  closeAddMenu(); closeTypeMenu(); closeLecture();
   Object.assign(am, {bar, getIndex, sel: 0, mode, jump: true}); bar.classList.add("open"); bar.classList.toggle("chartmode", mode === "chart");
   amHead.hidden = true; amFilter.placeholder = "Filter…";
   amFilter.value = ""; renderAddMenu();
@@ -1184,6 +1199,53 @@ let activeCell = null;
 const noteActive = (e) => { const c = cells.find((x) => x.el === e.target.closest?.(".cell")); if (c) activeCell = c; };
 document.addEventListener("focusin", noteActive); document.addEventListener("pointerdown", noteActive, true);
 $("#addchart").onclick = (e) => openAddMenu(e.currentTarget, e.currentTarget, () => { const i = cells.indexOf(activeCell); return i >= 0 ? i + 1 : cells.length; }, "chart");
+// "Lecture": examples by topic in a wide menu with several columns (an example may appear under more than one topic); a click inserts it like Add Example Chart does
+const lecMenu = el("div"); lecMenu.id = "lecturemenu";
+lecMenu.innerHTML = '<div class="lh"><b>Lecture</b><small>Examples by topic: one example can appear under several topics</small><input class="filter" placeholder="Filter…" spellcheck="false" autocomplete="off"></div><div class="cols"></div>';
+document.body.append(lecMenu);
+const lecFilter = lecMenu.querySelector(".filter"), lecCols = lecMenu.querySelector(".cols"), lec = {flat: [], sel: 0};
+function renderLecture() {
+  const cat = tplCatalog ?? {sections: [], lecture: []}, words = lecFilter.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const byId = new Map(cat.sections.flatMap((s) => [...s.items, ...(s.submenu ?? []).flatMap((x) => x.items)]).map((it) => [it.id, it]));
+  lec.flat = []; let html = "";
+  for (const g of cat.lecture ?? []) {
+    const items = g.items.map((id) => byId.get(id)).filter((it) => it && words.every((w) => `${it.name} ${it.description} ${g.title} ${it.id}`.toLowerCase().includes(w)));
+    if (!items.length) continue;
+    html += `<div class="topic"><h4>${esc(g.title)}</h4>`;
+    for (const it of items) { html += `<div class="li" data-i="${lec.flat.length}" title="${esc(it.description)}"><span class="ico">${it.icon}</span><span class="nm">${esc(it.name)}${it.d3 ? '<i class="d3b" title="Drawn with D3 instead of Plot">D3</i>' : ""}</span></div>`; lec.flat.push(it); }
+    html += "</div>";
+  }
+  lecCols.innerHTML = html || `<div class="none">${tplCatalog ? "No matching examples" : "Loading…"}</div>`;
+  lec.sel = Math.min(lec.sel, Math.max(0, lec.flat.length - 1)); markLecture();
+}
+function markLecture(scroll = true) {
+  lecCols.querySelectorAll(".li.sel").forEach((n) => n.classList.remove("sel"));
+  const n = lecCols.querySelector(`.li[data-i="${lec.sel}"]`);
+  if (n) { n.classList.add("sel"); if (scroll) n.scrollIntoView({block: "nearest"}); }
+}
+const closeLecture = () => { lecMenu.classList.remove("show"); $("#lecture").classList.remove("open"); $("#lecture").setAttribute("aria-expanded", "false"); };
+function openLecture() {
+  if (lecMenu.classList.contains("show")) return closeLecture();
+  closeAddMenu(); closeTypeMenu();
+  lec.sel = 0; lecFilter.value = ""; renderLecture();
+  const r = $("#lecture").getBoundingClientRect();
+  lecMenu.style.top = r.bottom + 6 + "px"; lecMenu.style.maxHeight = innerHeight - r.bottom - 20 + "px";
+  lecMenu.classList.add("show"); $("#lecture").classList.add("open"); $("#lecture").setAttribute("aria-expanded", "true"); lecFilter.focus();
+  loadTemplates().then(() => { if (lecMenu.classList.contains("show")) renderLecture(); });
+}
+const lecInsert = (it) => { const i = cells.indexOf(activeCell); closeLecture(); chooseTemplate(it, i >= 0 ? i + 1 : cells.length); };
+lecFilter.addEventListener("input", () => { lec.sel = 0; renderLecture(); });
+lecFilter.addEventListener("keydown", (e) => {
+  const n = lec.flat.length;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (n) { lec.sel = (lec.sel + (e.key === "ArrowDown" ? 1 : -1) + n) % n; markLecture(); } }
+  else if (e.key === "Enter") { e.preventDefault(); if (lec.flat[lec.sel]) lecInsert(lec.flat[lec.sel]); }
+  else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeLecture(); }
+});
+lecCols.addEventListener("mousemove", (e) => { const i = e.target.closest(".li")?.dataset.i; if (i != null && +i !== lec.sel) { lec.sel = +i; markLecture(false); } });
+lecCols.addEventListener("click", (e) => { const i = e.target.closest(".li")?.dataset.i; if (i != null) lecInsert(lec.flat[+i]); });
+document.addEventListener("mousedown", (e) => { if (lecMenu.classList.contains("show") && !lecMenu.contains(e.target) && !$("#lecture").contains(e.target)) closeLecture(); });
+addEventListener("resize", closeLecture);
+$("#lecture").onclick = openLecture;
 $("#adddata").onclick = () => pickDataFile(() => { const i = cells.indexOf(activeCell); return i >= 0 ? i + 1 : cells.length; });
 $("#menu").onclick = () => { refreshList(); $("#list").classList.toggle("open"); };
 $("#runall").onclick = () => runCells(cells);

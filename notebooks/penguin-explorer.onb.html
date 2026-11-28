@@ -9,8 +9,7 @@
   <script id="2" type="module">
     const bins = view(Inputs.range([5, 40], {label: "Bins", value: 18, step: 1}));
   </script>
-  <script id="3" type="module" width="50">
-    const penguins = await FileAttachment("penguins.csv").csv({typed: true});
+  <script id="3" type="module" pinned width="50">
     display(Plot.plot({
       marginLeft: 50, height: 280, width: 520,
       color: {legend: true},
@@ -24,7 +23,89 @@
       marks: [Plot.rectY(penguins, Plot.binX({y: "count"}, {x: "body_mass_g", fill: "species", thresholds: bins})), Plot.ruleY([0])]
     }));
   </script>
-  <script id="5" type="module">
+  <script id="5" type="module" pinned>
+    // Parallel coordinates — Many measurements as lines across axes
+    {
+      // Penguins — generated sample in the style of the Palmer Station data (replace with your own data)
+      const penguins = (() => {
+        const random = d3.randomLcg(7), normal = (mu, sigma) => d3.randomNormal.source(random)(mu, sigma)();
+        const species = [
+          ["Adelie", ["Torgersen", "Biscoe", "Dream"], 38.8, 18.3, 190, 3700],
+          ["Chinstrap", ["Dream"], 48.8, 18.4, 196, 3730],
+          ["Gentoo", ["Biscoe"], 47.5, 15.0, 217, 5080]
+        ];
+        return species.flatMap(([name, islands, bill, depth, flipper, mass]) => d3.range(30).map((i) => ({
+          species: name,
+          island: islands[i % islands.length],
+          bill_length_mm: +normal(bill, 2.8).toFixed(1),
+          bill_depth_mm: +normal(depth, 1.1).toFixed(1),
+          flipper_length_mm: Math.round(normal(flipper, 6)),
+          body_mass_g: Math.round(normal(mass, 400) / 25) * 25,
+          sex: i % 2 ? "Female" : "Male"
+        })));
+      })();
+
+      const dims = ["bill_length_mm", "bill_depth_mm", "flipper_length_mm", "body_mass_g"];
+      const width = 700, height = 340, m = {top: 34, right: 60, bottom: 14, left: 60};
+      const x = d3.scalePoint(dims, [m.left, width - m.right]);
+      const y = new Map(dims.map((k) => [k, d3.scaleLinear(d3.extent(penguins, (d) => d[k]), [height - m.bottom, m.top])]));
+      const species = [...new Set(penguins.map((d) => d.species))], color = d3.scaleOrdinal(species, d3.schemeTableau10);
+      const line = d3.line().x(([k]) => x(k)).y(([k, v]) => y.get(k)(v));
+      const svg = d3.create("svg").attr("viewBox", [0, 0, width, height]).attr("width", width).attr("height", height).style("max-width", "100%").style("height", "auto").attr("font-family", "sans-serif");
+      svg.append("g").attr("fill", "none").attr("stroke-width", 1.2).attr("stroke-opacity", 0.5).selectAll("path").data(penguins).join("path")
+        .attr("stroke", (d) => color(d.species)).attr("d", (d) => line(dims.map((k) => [k, d[k]]))).append("title").text((d) => d.species);
+      svg.selectAll("g.axis").data(dims).join("g").attr("class", "axis").attr("transform", (k) => `translate(${x(k)},0)`)
+        .each(function (k) { d3.select(this).call(d3.axisLeft(y.get(k)).ticks(5)); })
+        .call((g) => g.append("text").attr("y", 16).attr("text-anchor", "middle").attr("fill", "currentColor").attr("font-weight", "bold").text((k) => k.replace(/_/g, " ")));
+      display(Plot.legend({color: {domain: species, range: color.range()}}));
+      display(svg.node());
+    }
+  </script>
+  <script id="6" type="module" pinned>
     display(DataTable(penguins, {name: "pens", height: 330, filters: [{col: "sex", op: "is", value: "FEMALE"}], sort: [{col: "body_mass_g", dir: "desc"}]}));
+  </script>
+  <script id="7" type="module" pinned>
+    // Scatterplot matrix — All pairs of measurements at a glance
+    {
+      // the numeric columns of the data, whatever they are called (the Palmer penguins: culmen length and depth, flipper length, body mass)
+      const cols = Object.keys(penguins[0]).filter((k) => penguins.some((d) => typeof d[k] === "number"));
+      // what the diagonal cells show: "scatterplot" (a variable against itself, the points lie on a line) or "histogram" (its distribution, stacked by species)
+      const diagonal = "scatterplot";
+
+      const size = 130, pad = 14, n = cols.length, margin = {top: 24, right: 70, bottom: 24, left: 70};
+      const x = cols.map((c) => d3.scaleLinear(d3.extent(penguins, (d) => d[c]), [pad, size - pad]));
+      const y = x.map((s) => s.copy().range([size - pad, pad]));
+      const species = [...new Set(penguins.map((d) => d.species))], color = d3.scaleOrdinal(species, d3.schemeTableau10);
+      const label = (k) => k.replace(/_/g, " ");
+      const W = size * n + margin.left + margin.right, H = size * n + margin.top + margin.bottom;
+      const svg = d3.create("svg").attr("viewBox", [-margin.left, -margin.top, W, H]).attr("width", W).attr("height", H).style("max-width", "100%").style("height", "auto").attr("font-family", "sans-serif");
+      // the variable names stand outside, on all four sides. Column i shows variable i; the rows run from the bottom up, so the diagonal runs from bottom left to top right
+      const text = (t, tx, ty, rotate = 0) => svg.append("text").attr("transform", `translate(${tx},${ty}) rotate(${rotate})`).attr("text-anchor", "middle").attr("font-size", 11).attr("font-weight", "bold").text(t);
+      cols.forEach((c, i) => {
+        text(label(c), i * size + size / 2, -8); text(label(c), i * size + size / 2, size * n + 17);
+        const r = (n - 1 - i) * size + size / 2;
+        text(label(c), -10, r, -90); text(label(c), size * n + 18, r, 90);
+      });
+      for (const [i, j] of d3.cross(d3.range(n), d3.range(n))) {
+        const g = svg.append("g").attr("transform", `translate(${i * size},${(n - 1 - j) * size})`);
+        g.append("rect").attr("x", 0.5).attr("y", 0.5).attr("width", size - 1).attr("height", size - 1).attr("fill", "none").attr("stroke", "#ccc");
+        if (i === j && diagonal === "histogram") {
+          const bins = d3.bin().domain(x[i].domain()).thresholds(12).value((d) => d[cols[i]])(penguins);
+          const h = d3.scaleLinear([0, d3.max(bins, (b) => b.length)], [size - pad, pad]);
+          for (const b of bins) {
+            let base = size - pad;
+            for (const sp of species) {
+              const k = b.filter((d) => d.species === sp).length, hh = (size - pad) - h(k);
+              if (k) g.append("rect").attr("x", x[i](b.x0) + 0.5).attr("width", Math.max(0, x[i](b.x1) - x[i](b.x0) - 1)).attr("y", base - hh).attr("height", hh).attr("fill", color(sp)).attr("fill-opacity", 0.85);
+              base -= hh;
+            }
+          }
+          continue;
+        }
+        g.selectAll("circle").data(penguins.filter((d) => Number.isFinite(d[cols[i]]) && Number.isFinite(d[cols[j]]))).join("circle").attr("cx", (d) => x[i](d[cols[i]])).attr("cy", (d) => y[j](d[cols[j]])).attr("r", 2.2).attr("fill", (d) => color(d.species)).attr("fill-opacity", 0.7);
+      }
+      display(Plot.legend({color: {domain: color.domain(), range: color.range()}}));
+      display(svg.node());
+    }
   </script>
 </notebook>
