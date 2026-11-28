@@ -105,7 +105,7 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
       sections.push(out);
     }
     const ids = new Set(sections.flatMap((s) => [...s.items, ...(s.submenu ?? []).flatMap((x) => x.items)]).map((i) => i.id));
-    const lecture = (menu.lecture ?? []).map((g) => ({title: g.title ?? "", items: (g.items ?? []).filter((id) => ids.has(id))}));   // the Lecture menu: topics that list entries by id
+    const lecture = (menu.lecture ?? []).map((g) => ({title: g.title ?? "", collapsed: !!g.collapsed, items: (g.items ?? []).filter((id) => ids.has(id))}));   // the Lecture menu: topics that list entries by id
     return {sections, datasets, lecture};
   }
 

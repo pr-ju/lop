@@ -63,7 +63,11 @@ html.tb-icons header .lbl,html.tb-icons #footrow .lbl{display:none}html.tb-icons
 #lecturemenu .filter:focus{border-color:var(--c-6b82d6, #6b82d6);box-shadow:0 0 0 2px #6b82d633}
 #lecturemenu .cols{flex:1;overflow:auto;padding:6px 16px 14px;column-width:230px;column-gap:26px}
 #lecturemenu .topic{break-inside:avoid;padding-top:12px}
-#lecturemenu .topic h4{margin:0 0 4px;padding:0 6px 4px;font:500 12.5px var(--sans);letter-spacing:.03em;text-transform:uppercase;color:var(--blue);border-bottom:1px solid var(--c-e8e8e8, #e8e8e8)}
+#lecturemenu .topic h4{margin:0 0 4px;padding:0 6px 4px;font:500 12.5px var(--sans);letter-spacing:.03em;text-transform:uppercase;color:var(--blue);border-bottom:1px solid var(--c-e8e8e8, #e8e8e8);display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
+#lecturemenu .topic h4:hover{background:var(--c-f3f3f3, #f3f3f3);border-radius:4px 4px 0 0}#lecturemenu .topic h4 .chev{color:var(--c-8a8a8a, #8a8a8a);flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;transition:transform .12s}#lecturemenu .topic h4 .chev svg{width:18px;height:18px;display:block}#lecturemenu .topic.collapsed h4 .chev{transform:rotate(-90deg)}
+#lecturemenu .topic h4 .ct{margin-left:auto;font-weight:300;color:var(--c-8a8a8a, #8a8a8a);letter-spacing:0;text-transform:none}
+#lecturemenu .lh button{flex:none;border:1px solid var(--c-cccccc, #ccc);background:var(--c-ffffff, #fff);border-radius:6px;padding:3px 9px;font:13px var(--sans);cursor:pointer;white-space:nowrap}#lecturemenu .lh button:hover{background:var(--c-e9e9e9, #e9e9e9)}
+#lecturemenu .lh .lec-close{border:0;background:none;font-size:14px;color:var(--c-777777, #777);padding:2px 6px}#lecturemenu .lh .lec-close:hover{background:var(--c-f3f3f3, #f3f3f3);color:var(--c-111111, #111)}
 #lecturemenu .li{display:flex;align-items:center;gap:8px;padding:3px 6px;border-radius:6px;cursor:pointer;line-height:1.25}
 #lecturemenu .li .ico{flex:none;width:24px;height:24px;border-radius:6px;overflow:hidden}#lecturemenu .li .ico svg{width:24px;height:24px;display:block}
 #lecturemenu .li span.nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1201,9 +1205,12 @@ document.addEventListener("focusin", noteActive); document.addEventListener("poi
 $("#addchart").onclick = (e) => openAddMenu(e.currentTarget, e.currentTarget, () => { const i = cells.indexOf(activeCell); return i >= 0 ? i + 1 : cells.length; }, "chart");
 // "Lecture": examples by topic in a wide menu with several columns (an example may appear under more than one topic); a click inserts it like Add Example Chart does
 const lecMenu = el("div"); lecMenu.id = "lecturemenu";
-lecMenu.innerHTML = '<div class="lh"><b>Lecture</b><small>Examples by topic: one example can appear under several topics</small><input class="filter" placeholder="Filter…" spellcheck="false" autocomplete="off"></div><div class="cols"></div>';
+lecMenu.innerHTML = '<div class="lh"><b>Lecture</b><small>Examples by topic: one example can appear under several topics</small><button class="lec-all" data-act="expand" title="Open every topic">Expand all</button><button class="lec-all" data-act="collapse" title="Close every topic">Collapse all</button><input class="filter" placeholder="Filter…" spellcheck="false" autocomplete="off"><button class="lec-close" title="Close the menu">✕</button></div><div class="cols"></div>';
 document.body.append(lecMenu);
 const lecFilter = lecMenu.querySelector(".filter"), lecCols = lecMenu.querySelector(".cols"), lec = {flat: [], sel: 0};
+let lecState = {}; try { lecState = JSON.parse(localStorage.getItem("lopLectureState") ?? "{}"); } catch {}   // what you opened or closed (true = closed) is remembered; topics you never touched start as menu.json says
+const lecSave = () => { try { localStorage.setItem("lopLectureState", JSON.stringify(lecState)); } catch {} };
+const lecShut = (g) => g.title in lecState ? !!lecState[g.title] : !!g.collapsed;
 function renderLecture() {
   const cat = tplCatalog ?? {sections: [], lecture: []}, words = lecFilter.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const byId = new Map(cat.sections.flatMap((s) => [...s.items, ...(s.submenu ?? []).flatMap((x) => x.items)]).map((it) => [it.id, it]));
@@ -1211,7 +1218,9 @@ function renderLecture() {
   for (const g of cat.lecture ?? []) {
     const items = g.items.map((id) => byId.get(id)).filter((it) => it && words.every((w) => `${it.name} ${it.description} ${g.title} ${it.id}`.toLowerCase().includes(w)));
     if (!items.length) continue;
-    html += `<div class="topic"><h4>${esc(g.title)}</h4>`;
+    const shut = lecShut(g) && !words.length;   // while filtering, every topic with a match is open
+    html += `<div class="topic${shut ? " collapsed" : ""}"><h4 data-title="${esc(g.title)}" title="${shut ? "Open" : "Close"} this topic"><span class="chev"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></span>${esc(g.title)}<span class="ct">${items.length}</span></h4>`;
+    if (shut) { html += "</div>"; continue; }
     for (const it of items) { html += `<div class="li" data-i="${lec.flat.length}" title="${esc(it.description)}"><span class="ico">${it.icon}</span><span class="nm">${esc(it.name)}${it.d3 ? '<i class="d3b" title="Drawn with D3 instead of Plot">D3</i>' : ""}</span></div>`; lec.flat.push(it); }
     html += "</div>";
   }
@@ -1242,7 +1251,16 @@ lecFilter.addEventListener("keydown", (e) => {
   else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeLecture(); }
 });
 lecCols.addEventListener("mousemove", (e) => { const i = e.target.closest(".li")?.dataset.i; if (i != null && +i !== lec.sel) { lec.sel = +i; markLecture(false); } });
-lecCols.addEventListener("click", (e) => { const i = e.target.closest(".li")?.dataset.i; if (i != null) lecInsert(lec.flat[+i]); });
+lecCols.addEventListener("click", (e) => {
+  const h = e.target.closest("h4[data-title]");
+  if (h) { const g = (tplCatalog?.lecture ?? []).find((x) => x.title === h.dataset.title); if (g) { lecState[g.title] = !lecShut(g); lecSave(); lec.sel = 0; renderLecture(); } return; }
+  const i = e.target.closest(".li")?.dataset.i; if (i != null) lecInsert(lec.flat[+i]);
+});
+lecMenu.querySelector(".lh").addEventListener("click", (e) => {
+  if (e.target.closest(".lec-close")) return closeLecture();
+  const act = e.target.closest(".lec-all")?.dataset.act; if (!act) return;
+  for (const g of tplCatalog?.lecture ?? []) lecState[g.title] = act === "collapse"; lecSave(); lec.sel = 0; renderLecture(); lecFilter.focus();
+});
 document.addEventListener("mousedown", (e) => { if (lecMenu.classList.contains("show") && !lecMenu.contains(e.target) && !$("#lecture").contains(e.target)) closeLecture(); });
 addEventListener("resize", closeLecture);
 $("#lecture").onclick = openLecture;

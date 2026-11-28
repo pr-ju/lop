@@ -804,7 +804,7 @@
   ],
   "lecture": [
     {
-      "title": "Data",
+      "title": "Add Data",
       "items": [
         "sql-query",
         "file-attachment",
@@ -856,6 +856,23 @@
         "search",
         "textarea"
       ]
+    },
+    {
+      "title": "Text Elements",
+      "items": [
+        "markdown",
+        "heading-1",
+        "heading-2",
+        "heading-3",
+        "bulleted-list",
+        "numbered-list",
+        "blockquote",
+        "image",
+        "code-block",
+        "horizontal-rule",
+        "mathematical-formula"
+      ],
+      "collapsed": true
     },
     {
       "title": "Basic Plots",
@@ -989,24 +1006,6 @@
         "d3-starter",
         "svg",
         "canvas"
-      ]
-    },
-    {
-      "title": "Text-Based Data",
-      "items": [
-        "markdown",
-        "heading-1",
-        "heading-2",
-        "heading-3",
-        "bulleted-list",
-        "numbered-list",
-        "blockquote",
-        "code-block",
-        "mathematical-formula",
-        "fetch-url",
-        "file-attachment",
-        "search",
-        "textarea"
       ]
     }
   ]
