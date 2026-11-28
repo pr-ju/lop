@@ -740,12 +740,34 @@ A section may carry a `submenu` instead of `items`: a list of groups, each with 
 | `name` | The title shown in the menu. |
 | `description` | The small grey text beside it. Entries without a description are drawn as plain, one-line "basic" entries. |
 | `type` | The cell type to insert (see [Cell types](#cell-types)). |
-| `d3` | Set to `true` to show an grey **D3** badge beside the name: the template is drawn with D3 instead of Plot. |
+| `d3` | Set to `true` to show a grey **D3** badge beside the name: the template is drawn with D3 instead of Plot. |
 | `run` | Set to `false` if the cell needs your input first. It is inserted but not run. |
 
 The extension of the source file follows the type: `module` → `.js`, `text/markdown` → `.md`, `text/html` → `.html`, `application/x-tex` → `.tex`, `text/vnd.graphviz` → `.dot`, `application/x-datatable` → `.json`. An entry whose source file is missing or empty inserts an empty cell of that type.
 
-**To add a template**, add an item to a section, then create `cells/<id>.js` and, if you like, `icons/<id>.svg`. A first line of the form `// Title — description` is a convention used by the shipped templates; the menu itself does not read it.
+#### Adding a template step by step
+
+This is how a new example gets into the Add cell menu and into the Chart Collection. The example is a *Rose chart* with the id `rose-chart`.
+
+1. **Write the cell** as `templates/cells/rose-chart.js` (the extension follows the cell type, see above). Develop it first in a scratch notebook, then copy it. The conventions of the shipped templates:
+   - The first line is `// Rose chart — Cyclical values as wedges of different lengths`: name, a dash, a short description. The menu does not read it, but it is what the inserted cell shows first.
+   - If the cell cites a method or a paper, put an `// After: authors, title, venue, year` line under it.
+   - Wrap the code in a `{ … }` block, so that the names it declares (`const data = …`) stay local and cannot clash with the notebook's other cells.
+   - Use a [built-in sample dataset](#sample-data) (`penguins`, `weather`, `pizza`, …) as a plain variable: no data cell, no file. Say which one in a comment (`// weather: the Notebook Kit's built-in sample dataset`). Real data has gaps (missing values, `NaN`), so filter them where they would break the code.
+   - End with `display(…)` of the chart (Plot, or the SVG node of a D3 chart).
+   - A library that is not part of the standard library is imported at the top of the cell, before the block: `import {sankey} from "npm:d3-sankey@0.12";`.
+2. **Draw an icon** as `templates/icons/rose-chart.svg` (optional; without it the entry has no symbol). Copy an existing icon and change its drawing: `viewBox="0 0 50 50"`, a light rounded square (`#f3f3f3`) as the background, and the drawing in grey (`#6b6b6b`) with a 2 px stroke and round caps.
+3. **Add the entry to `menu.json`**, to the `items` of a section (for example *Plot*) or to a group of the *More examples* `submenu`:
+
+   ```json
+   {"id": "rose-chart", "name": "Rose chart", "description": "Cyclical values as wedges, area = value", "type": "module", "d3": true}
+   ```
+
+   The `id` must match the file names. `d3` is only for charts drawn with D3 instead of Plot. The `description` is the grey line beside the name and is also searched by the filter.
+4. **Add the id to the Chart Collection**: put `"rose-chart"` into the `items` of one or more topics of the `lecture` list. A new topic is a new object in that list; `"collapsed": true` makes it start closed. An entry that is in no topic is still in the Add cell menu.
+5. **Try it.** The server reads `templates/` again whenever a menu opens, so close and reopen the menu, choose the entry, and check that the cell runs and that the chart reads well at the default cell width. No restart is needed.
+6. **Ship it.** In this repository, add a row for the entry to the catalogue tables of this README (and keep the counts in [Using the menu](#using-the-menu) right). The VS Code extension copies `templates/` when it is built (`npm run package` in `vscode/`), so a new template reaches the extension with the next build.
+
 
 **Shared sample data (optional).** `menu.json` may also contain a `datasets` object, and items may list the names they `needs`. LOP then inserts the dataset cell in front of the template if no cell defines that name yet. The shipped catalogue does not use it: its templates use the Notebook Kit's built-in sample datasets.
 
