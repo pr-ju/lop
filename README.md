@@ -285,7 +285,7 @@ The new cell is inserted exactly where the **+** was clicked, and its type is se
 
 ### The catalogue
 
-The menu has 77 entries in 11 sections.
+The main menu has 78 entries in 12 sections; the entry *More examples* opens a second menu with 27 more, in five groups.
 
 #### Basic cells
 
@@ -362,6 +362,62 @@ All of these use [Observable Plot](https://observablehq.com/plot/) with small ge
 | Force-directed graph | A node-link diagram laid out by a force simulation (D3). |
 | Graphviz | A node-link diagram written in DOT (a *DOT* cell). |
 | Mermaid | A diagram written with Mermaid's text syntax. |
+
+#### More examples
+
+One entry, *More examples*, which opens a second menu with 27 further chart types in five groups (see [Using the menu](#using-the-menu)). Entries marked **D3** are drawn with D3 instead of Plot and carry a grey **D3** badge in the menu. Every template brings its own generated sample data (penguins, Olympians or Pizza Paradise, or a small made-up table), so it runs at once; replace the data with your own.
+
+**Basic charts**
+
+| Entry | Shows |
+|---|---|
+| Grouped bar chart | Penguins per island, one bar per species side by side (Plot, with `fx` facets). |
+| Stacked bar chart | Penguins per island, stacked by species. The comment shows how to make it a 100% chart. |
+| Heatmap | The correlation matrix of the four penguin measurements as colored cells with the values written in. |
+| Pie / donut chart (D3) | Penguins per species as a pie with a legend. Setting `innerRadius` makes it a donut. |
+| Lollipop chart | Athletes per country, sorted, as dots on sticks. |
+| Bubble chart | Flipper and bill length with body mass as the size of the dots, colored by species. |
+| Scatterplot matrix (D3) | All pairs of the four measurements, colored by species. |
+
+**Distribution and statistics**
+
+| Entry | Shows |
+|---|---|
+| Violin plot (D3) | Body mass per species as mirrored density shapes with a median bar. |
+| Ridgeline plot (D3) | Flipper length per species as overlapping density curves. |
+| Strip plot | Body mass per species, every penguin as a jittered dot. |
+| ECDF chart | The cumulative share of penguins by body mass, one step line per species. |
+| Q–Q plot | Adelie body mass against a normal distribution, with the reference line. |
+| Error bars | Mean body mass per species with its 95% confidence interval. |
+
+**Time and sequence**
+
+| Entry | Shows |
+|---|---|
+| Calendar heatmap | One cell per day of 2025 in columns of weeks and rows of weekdays, with month labels. |
+| Slope chart | Medals per sport in two years, green for up and red for down. |
+| Streamgraph | The monthly Pizza Paradise sales per product as stacked areas around a moving center. |
+| Candlestick chart | Open, high, low and close of a generated price series. |
+| Gantt chart | A project plan as bars on a timeline, colored by team. |
+
+**Multivariate and flow**
+
+| Entry | Shows |
+|---|---|
+| Parallel coordinates (D3) | The four measurements as axes with one line per penguin. |
+| Dendrogram (D3) | Hierarchical clustering (average linkage) of 18 penguins on their standardized measurements, with a label that names the measures. |
+| Radar chart (D3) | The mean of each measurement per species on spokes. |
+| Sankey diagram (D3) | Flows from island to species to sex. Uses `d3-sankey`, loaded from the internet. |
+| Chord diagram (D3) | Directed flows between five regions (made-up matrix). |
+| Adjacency matrix | A generated network as a grid, colored by group. |
+| Waffle chart | Penguins per species as 100 squares. |
+
+**Maps**
+
+| Entry | Shows |
+|---|---|
+| Choropleth map | World countries colored by a value. Loads `topojson-client` and the world-atlas map data from the internet. |
+| Symbol map | Cities as circles sized by population on a world map. Same libraries and map data. |
 
 #### Inputs
 
