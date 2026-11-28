@@ -71,6 +71,12 @@
           "type": "module"
         },
         {
+          "id": "table-sparklines",
+          "name": "Table with sparklines",
+          "description": "A small trend line in each row",
+          "type": "module"
+        },
+        {
           "id": "markdown-table",
           "name": "Markdown table",
           "description": "Content in rows and columns",

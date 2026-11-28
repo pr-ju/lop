@@ -101,7 +101,7 @@ npm start
 
 Open <http://127.0.0.1:3000> in your browser.
 
-**What happens on the first start.** The server creates a `notebooks/` folder and a `files/` folder next to `server.js`. The repository ships a first notebook, `notebooks/hello.onb.html` ("Hello LOP"), a short tour with examples: open it first. If `notebooks/` contains no notebook at all, the server writes a small `hello.html` instead. That sample notebook has a Markdown heading, a slider (`view(Inputs.range(…))`) whose value is the number of bars in a Plot bar chart in the next cell, a LaTeX formula, and a button that increments a counter kept in a `Mutable` variable. It is worth opening once: it shows that changing the slider re-runs only the cells that depend on it.
+**What happens on the first start.** The server creates a `notebooks/` folder and a `files/` folder next to `server.js`. The repository ships a first notebook, `notebooks/hello.onb.html` ("Hello LOP"), a short tour with examples: open it first. Two more example notebooks ship with it: `notebooks/penguin-explorer.onb.html` (a data table, a scatterplot and a histogram with a bins slider over the sample file `files/penguins.csv`) and `notebooks/table-examples.onb.html` (a table with a sparkline in each row). If `notebooks/` contains no notebook at all, the server writes a small `hello.html` instead. That sample notebook has a Markdown heading, a slider (`view(Inputs.range(…))`) whose value is the number of bars in a Plot bar chart in the next cell, a LaTeX formula, and a button that increments a counter kept in a `Mutable` variable. It is worth opening once: it shows that changing the slider re-runs only the cells that depend on it.
 
 > **A word on security.** A notebook cell is arbitrary JavaScript, and the server can read and write files in its folders. For that reason it only listens on `127.0.0.1`. Do not change `HOST` to expose it to a network, and only open notebooks you trust.
 
@@ -285,7 +285,7 @@ The new cell is inserted exactly where the **+** was clicked, and its type is se
 
 ### The catalogue
 
-The main menu has 78 entries in 12 sections; the entry *More examples* opens a second menu with 28 more, in five groups.
+The main menu has 79 entries in 12 sections; the entry *More examples* opens a second menu with 28 more, in five groups.
 
 #### Basic cells
 
@@ -310,6 +310,7 @@ The main menu has 78 entries in 12 sections; the entry *More examples* opens a s
 |---|---|
 | Data table | A `DataTable(data, options)` cell with a fully commented options object. See [The Data table](#5-the-data-table). |
 | JavaScript table | `Inputs.table(rows)` over generated car data: a plain sortable table without profile charts. |
+| Table with sparklines | `Inputs.table(rows)` over the Pizza Paradise sales with a `trend` column whose `format` function draws a small Plot line per row (a sparkline with a dot on the last value). |
 | Markdown table | A small pipe table in a Markdown cell. |
 | HTML table | A hand-written `<table>` in an HTML cell. |
 
