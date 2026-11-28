@@ -268,7 +268,7 @@ The **+** button on the bar between two cells opens the Add cell menu. It is mod
 <img src="docs/screenshots/add-cell-menu.png" alt="The Add cell menu with its filter field and sections" width="360">
 
 - **Open it** with the **+** button of the bar where the new cell should go. A second click on the same **+** closes it again. The menu opens below the button, or above it when there is more room there.
-- **Add an example chart type** with the blue text button **+ Example Chart** in the bar (next to **+ Code**). It opens the same menu, headed "Add Example Chart Type", with only the entries that show something: the *Plot* section, *Maps*, *Trees and networks*, *Graphics* (D3, SVG and canvas starters) and *Sample data*, 40 in all. Filtering, keyboard use and what happens on a choice are identical. While it is open the button is highlighted.
+- **Add an example chart type** with the blue text button **+ Example Chart** in the bar (next to **+ Code**). It opens the same menu, already scrolled down to the *Plot* section; every other entry is one scroll away. Filtering, keyboard use and what happens on a choice are identical. While it is open the button is highlighted.
 - **More examples:** the entry *More examples* (before *Inputs*) opens a second menu to the right of the main one, with 30 further chart types in five groups: *Basic charts* (grouped and stacked bars, heatmap, pie/donut, lollipop, bubble, scatterplot matrix, KPI cards), *Distribution and statistics* (violin, ridgeline, strip, ECDF, Q–Q, error bars), *Time and sequence* (calendar heatmap, slope chart, streamgraph, candlestick, Gantt), *Multivariate and flow* (parallel coordinates, parallel sets, mosaic plot, dendrogram, radar, Sankey, chord, adjacency matrix, waffle) and *Maps* (choropleth, symbol map). Hover the entry, click it, or press **→** or **Enter** on it to open the second menu; **↑ / ↓** move in it, **←** or **Esc** go back. Entries drawn with D3 instead of Plot carry an grey **D3** badge (in both menus). While you filter, the matching entries of the second menu are listed in the main menu under *More examples: …*. The Sankey diagram and the two maps load d3-sankey, topojson-client and the world-atlas map data from the internet (jsDelivr) when they run.
 - **Filter it** by typing. Every word you type must appear somewhere in an entry's name, description, section title or id, so `bar` finds all the bar charts and `time line` finds the line charts that mention time. The first match is selected automatically.
 - **Choose an entry** with the mouse, or move the selection with **↑ / ↓** and press **Enter**.
@@ -286,7 +286,7 @@ The new cell is inserted exactly where the **+** was clicked, and its type is se
 
 ### The catalogue
 
-The main menu has 79 entries in 12 sections; the entry *More examples* opens a second menu with 30 more, in five groups.
+The main menu has 87 entries in 12 sections; the entry *More examples* opens a second menu with 30 more, in five groups.
 
 #### Basic cells
 
