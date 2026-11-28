@@ -351,6 +351,12 @@
               "description": "All pairs of measurements at a glance",
               "type": "module",
               "d3": true
+            },
+            {
+              "id": "kpi-cards",
+              "name": "KPI cards",
+              "description": "Big numbers with a change and a sparkline",
+              "type": "module"
             }
           ]
         },
