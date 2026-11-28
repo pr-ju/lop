@@ -162,24 +162,26 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 .add:hover,.add:only-child,.add.open{opacity:1}
 /* completion popup */
 /* "Add cell" menu */
-#addmenu{position:fixed;z-index:70;display:none;flex-direction:column;width:330px;background:var(--c-ffffff, #fff);border:1px solid var(--c-d6d6d6, #d6d6d6);border-radius:10px;box-shadow:0 10px 32px #0003;font:300 14px var(--sans);overflow:hidden}
-#addmenu.show{display:flex}
-#addmenu .mh{flex:none;padding:12px 12px 0;font-weight:500;font-size:13px;color:var(--c-555555, #555)}
-#addmenu .filter{flex:none;margin:8px;padding:7px 10px;font:300 14px var(--sans);border:1px solid var(--c-cfd3da, #cfd3da);border-radius:8px;outline:0;background:var(--c-ffffff, #fff)}
-#addmenu .filter:focus{border-color:var(--c-6b82d6, #6b82d6);box-shadow:0 0 0 2px #6b82d633}
-#addmenu .list{flex:1;overflow:auto;border-top:1px solid var(--c-e8e8e8, #e8e8e8);padding-bottom:6px}
-#addmenu .sec{padding:14px 12px 4px;margin-top:6px;border-top:1px solid var(--c-e8e8e8, #e8e8e8);color:var(--c-8a8a8a, #8a8a8a);font-size:12.5px}
-#addmenu .sec:first-child{margin-top:0;border-top:0}
-#addmenu .mi{display:flex;align-items:center;gap:10px;padding:5px 10px 5px 12px;cursor:pointer}
-#addmenu .mi .mt{flex:1;min-width:0;line-height:1.3}
-#addmenu .mi b{display:block;font-weight:400;font-size:14.5px}
-#addmenu .mi small{display:block;color:var(--c-8a8a8a, #8a8a8a);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#addmenu .mi .ico{flex:none;width:34px;height:34px;border-radius:8px;overflow:hidden}
-#addmenu .mi .ico svg{width:34px;height:34px;display:block}
-#addmenu .mi.basic .ico{border-radius:50%;width:30px;height:30px}#addmenu .mi.basic .ico svg{width:30px;height:30px}
-#addmenu .mi.sel{background:var(--c-3b55b5, #3b55b5);color:var(--c-ffffff, #fff)}#addmenu .mi.sel small{color:var(--c-d6defa, #d6defa)}
-#addmenu .none{padding:16px 12px;color:var(--c-999999, #999)}
-#addmenu .note{padding:6px 12px;color:var(--c-b36b00, #b36b00);font-size:12px;background:var(--c-fff8ec, #fff8ec);border-bottom:1px solid var(--c-f0e0c0, #f0e0c0)}
+.amenu{position:fixed;z-index:70;display:none;flex-direction:column;width:330px;background:var(--c-ffffff, #fff);border:1px solid var(--c-d6d6d6, #d6d6d6);border-radius:10px;box-shadow:0 10px 32px #0003;font:300 14px var(--sans);overflow:hidden}
+.amenu.show{display:flex}
+.amenu .mh{flex:none;padding:12px 12px 0;font-weight:500;font-size:13px;color:var(--c-555555, #555)}
+.amenu .filter{flex:none;margin:8px;padding:7px 10px;font:300 14px var(--sans);border:1px solid var(--c-cfd3da, #cfd3da);border-radius:8px;outline:0;background:var(--c-ffffff, #fff)}
+.amenu .filter:focus{border-color:var(--c-6b82d6, #6b82d6);box-shadow:0 0 0 2px #6b82d633}
+.amenu .list{flex:1;overflow:auto;border-top:1px solid var(--c-e8e8e8, #e8e8e8);padding-bottom:6px}
+.amenu .sec{padding:14px 12px 4px;margin-top:6px;border-top:1px solid var(--c-e8e8e8, #e8e8e8);color:var(--c-8a8a8a, #8a8a8a);font-size:12.5px}
+.amenu .sec:first-child{margin-top:0;border-top:0}
+.amenu .mi{display:flex;align-items:center;gap:10px;padding:5px 10px 5px 12px;cursor:pointer}
+.amenu .mi .mt{flex:1;min-width:0;line-height:1.3}
+.amenu .mi b{display:block;font-weight:400;font-size:14.5px}
+.amenu .mi small{display:block;color:var(--c-8a8a8a, #8a8a8a);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amenu .mi .ico{flex:none;width:34px;height:34px;border-radius:8px;overflow:hidden}
+.amenu .mi .ico svg{width:34px;height:34px;display:block}
+.amenu .mi.basic .ico{border-radius:50%;width:30px;height:30px}.amenu .mi.basic .ico svg{width:30px;height:30px}
+.amenu .mi.sel{background:var(--c-3b55b5, #3b55b5);color:var(--c-ffffff, #fff)}.amenu .mi.sel small{color:var(--c-d6defa, #d6defa)}
+.amenu .mi.more .arr{flex:none;color:var(--c-8a8a8a, #8a8a8a);font-size:26px;line-height:1;padding:0 8px 0 6px}.amenu .mi.more.flyopen:not(.sel){background:var(--c-eef2fc, #eef2fc)}.amenu .mi.more.sel .arr{color:var(--c-d6defa, #d6defa)}
+.amenu .d3b{display:inline-block;margin-left:8px;padding:0 6px;border-radius:9px;background:var(--c-ebebeb, #ebebeb);color:var(--c-6b6b6b, #6b6b6b);font:600 10.5px/16px var(--sans);font-style:normal;vertical-align:1px;letter-spacing:.03em}.amenu .mi.sel .d3b{background:var(--c-ffffff33, #ffffff33);color:var(--c-ffffff, #fff)}
+.amenu .none{padding:16px 12px;color:var(--c-999999, #999)}
+.amenu .note{padding:6px 12px;color:var(--c-b36b00, #b36b00);font-size:12px;background:var(--c-fff8ec, #fff8ec);border-bottom:1px solid var(--c-f0e0c0, #f0e0c0)}
 #ac{position:fixed;z-index:50;display:none;min-width:220px;max-height:232px;overflow:auto;background:var(--c-ffffff, #fff);border:1px solid var(--c-cccccc, #ccc);border-radius:6px;box-shadow:0 6px 20px #0003;font:13px var(--mono)}
 #ac div{display:flex;gap:8px;align-items:center;padding:3px 8px;cursor:pointer}
 #ac div.sel{background:var(--c-dbe7ff, #dbe7ff)}
@@ -800,20 +802,27 @@ async function loadTemplates() {
 const addMenu = el("div"); addMenu.id = "addmenu";
 addMenu.innerHTML = '<div class="mh" hidden>Add Example Chart Type</div><input class="filter" placeholder="Filter…" spellcheck="false" autocomplete="off"><div class="list"></div>';
 document.body.append(addMenu);
+addMenu.className = "amenu";
+const flyMenu = el("div", "amenu", '<div class="list"></div>'); flyMenu.id = "addmenu2"; document.body.append(flyMenu);   // the second menu ("More examples"), right of the main one
+const flyList = flyMenu.querySelector(".list");
 const amFilter = addMenu.querySelector(".filter"), amList = addMenu.querySelector(".list"), amHead = addMenu.querySelector(".mh");
-const am = {bar: null, getIndex: null, flat: [], sel: 0, mode: null};
+const am = {bar: null, getIndex: null, flat: [], sel: 0, mode: null, fly: null, flat2: [], flySel: -1};
 
 function renderAddMenu() {
   const cat = tplCatalog ?? {sections: []}, words = amFilter.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   am.flat = []; let html = tplError ? `<div class="note">Templates unavailable (${esc(tplError)}) – showing basic cells only.</div>` : "";
+  const row = (it, attr, i) => `<div class="mi ${it.description ? "" : "basic"}" ${attr}="${i}"><div class="mt"><b>${esc(it.name)}${it.d3 ? '<i class="d3b" title="Drawn with D3 instead of Plot">D3</i>' : ""}</b>${it.description ? `<small>${esc(it.description)}</small>` : ""}</div><span class="ico">${it.icon}</span></div>`;
+  const add = (title, list) => {
+    const items = list.filter((it) => words.every((w) => `${it.name} ${it.description} ${title} ${it.id}`.toLowerCase().includes(w)));
+    if (!items.length) return;
+    if (title) html += `<div class="sec" data-sec="${esc(title)}">${esc(title)}</div>`;
+    for (const it of items) { html += row(it, "data-i", am.flat.length); am.flat.push(it); }
+  };
   for (const sec of cat.sections) {
-    const items = sec.items.filter((it) => words.every((w) => `${it.name} ${it.description} ${sec.title} ${it.id}`.toLowerCase().includes(w)));
-    if (!items.length) continue;
-    if (sec.title) html += `<div class="sec" data-sec="${esc(sec.title)}">${esc(sec.title)}</div>`;
-    for (const it of items) {
-      html += `<div class="mi ${it.description ? "" : "basic"}" data-i="${am.flat.length}"><div class="mt"><b>${esc(it.name)}</b>${it.description ? `<small>${esc(it.description)}</small>` : ""}</div><span class="ico">${it.icon}</span></div>`;
-      am.flat.push(it);
-    }
+    if (!sec.submenu) { add(sec.title, sec.items); continue; }
+    if (words.length) { for (const sub of sec.submenu) add(`${sec.title}: ${sub.title}`, sub.items); continue; }   // while filtering, the second menu's matches are listed like any other section
+    html += `<div class="sec" data-sec="${esc(sec.title)}">${esc(sec.title)}</div><div class="mi more" data-i="${am.flat.length}"><div class="mt"><b>More examples</b><small>${sec.submenu.reduce((n, sub) => n + sub.items.length, 0)} more chart types</small></div><span class="arr">▸</span></div>`;
+    am.flat.push({more: sec});
   }
   amList.innerHTML = html || `<div class="none">${tplCatalog ? "No matching cell types" : "Loading…"}</div>`;
   am.sel = Math.min(am.sel, Math.max(0, am.flat.length - 1));
@@ -828,7 +837,27 @@ function markAddMenu(scroll = true) {
   const n = amList.querySelector(`.mi[data-i="${am.sel}"]`);
   if (n) { n.classList.add("sel"); if (scroll) n.scrollIntoView({block: "nearest"}); }
 }
-function closeAddMenu() { addMenu.classList.remove("show"); am.bar?.classList.remove("open", "chartmode"); am.bar = null; }
+function closeFly() { am.fly = null; flyMenu.classList.remove("show"); amList.querySelector(".mi.more.flyopen")?.classList.remove("flyopen"); }
+function openFly(rowEl, keyboard = false) {
+  const sec = am.flat[+rowEl.dataset.i]?.more; if (!sec) return;
+  am.fly = sec; am.flySel = keyboard ? 0 : -1; am.flat2 = []; let html = "";
+  for (const sub of sec.submenu) {
+    html += `<div class="sec">${esc(sub.title)}</div>`;
+    for (const it of sub.items) { html += `<div class="mi" data-j="${am.flat2.length}"><div class="mt"><b>${esc(it.name)}${it.d3 ? '<i class="d3b" title="Drawn with D3 instead of Plot">D3</i>' : ""}</b><small>${esc(it.description)}</small></div><span class="ico">${it.icon}</span></div>`; am.flat2.push(it); }
+  }
+  flyList.innerHTML = html; flyList.scrollTop = 0; rowEl.classList.add("flyopen");
+  flyMenu.style.maxHeight = Math.min(580, innerHeight - 20) + "px"; flyMenu.classList.add("show");
+  const mr = addMenu.getBoundingClientRect(), rr = rowEl.getBoundingClientRect(), fw = flyMenu.offsetWidth, fh = flyMenu.offsetHeight;
+  let left = mr.right + 4; if (left + fw > innerWidth - 8) left = Math.max(8, mr.left - fw - 4);   // no room on the right: open to the left
+  Object.assign(flyMenu.style, {left: left + "px", top: Math.max(8, Math.min(rr.top - 8, innerHeight - fh - 10)) + "px"});
+  markFly();
+}
+function markFly(scroll = true) {
+  flyList.querySelectorAll(".mi.sel").forEach((n) => n.classList.remove("sel"));
+  const n = flyList.querySelector(`.mi[data-j="${am.flySel}"]`);
+  if (n) { n.classList.add("sel"); if (scroll) n.scrollIntoView({block: "nearest"}); }
+}
+function closeAddMenu() { closeFly(); addMenu.classList.remove("show"); am.bar?.classList.remove("open", "chartmode"); am.bar = null; }
 function openAddMenu(btn, bar, getIndex, mode = null) {
   if (am.bar === bar && am.mode === mode) return closeAddMenu();   // second click on the same button closes it
   closeAddMenu(); closeTypeMenu();
@@ -842,18 +871,37 @@ function openAddMenu(btn, bar, getIndex, mode = null) {
   addMenu.classList.add("show"); amFilter.focus();
   loadTemplates().then(() => { if (am.bar === bar) renderAddMenu(); });   // pick up edited template files
 }
-amFilter.addEventListener("input", () => { am.sel = 0; am.jump = false; renderAddMenu(); });
+amFilter.addEventListener("input", () => { closeFly(); am.sel = 0; am.jump = false; renderAddMenu(); });
 amFilter.addEventListener("keydown", (e) => {
   const n = am.flat.length;
+  if (am.fly) {   // the second menu is open: the arrow keys move in it; Left or Escape go back to the main menu
+    const m = am.flat2.length;
+    if (e.key === "ArrowDown") { e.preventDefault(); am.flySel = (am.flySel + 1) % m; markFly(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); am.flySel = am.flySel <= 0 ? m - 1 : am.flySel - 1; markFly(); }
+    else if (e.key === "Enter") { e.preventDefault(); if (am.flat2[am.flySel]) chooseTemplate(am.flat2[am.flySel]); }
+    else if (e.key === "ArrowLeft" || e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeFly(); }
+    else if (e.key === "ArrowRight") e.preventDefault();
+    if (["ArrowDown", "ArrowUp", "Enter", "ArrowLeft", "Escape", "ArrowRight"].includes(e.key)) return;
+  } else if (am.flat[am.sel]?.more && (e.key === "ArrowRight" || e.key === "Enter")) { e.preventDefault(); openFly(amList.querySelector(`.mi[data-i="${am.sel}"]`), true); return; }
   if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (n) { am.sel = (am.sel + (e.key === "ArrowDown" ? 1 : -1) + n) % n; markAddMenu(); } }
   else if (e.key === "Enter") { e.preventDefault(); if (am.flat[am.sel]) chooseTemplate(am.flat[am.sel]); }
   else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeAddMenu(); }
 });
-amList.addEventListener("mousemove", (e) => { const i = e.target.closest(".mi")?.dataset.i; if (i != null && +i !== am.sel) { am.sel = +i; markAddMenu(false); } });
-amList.addEventListener("click", (e) => { const i = e.target.closest(".mi")?.dataset.i; if (i != null) chooseTemplate(am.flat[+i]); });
-document.addEventListener("mousedown", (e) => { if (am.bar && !addMenu.contains(e.target) && !am.bar.contains(e.target)) closeAddMenu(); });
+amList.addEventListener("mousemove", (e) => {
+  const node = e.target.closest(".mi"), i = node?.dataset.i;
+  if (i == null) return;
+  if (+i !== am.sel) { am.sel = +i; markAddMenu(false); }
+  if (am.flat[+i]?.more) { if (!am.fly) openFly(node); } else closeFly();   // hovering "More examples" opens the second menu; any other entry closes it
+});
+amList.addEventListener("click", (e) => {
+  const node = e.target.closest(".mi"), i = node?.dataset.i; if (i == null) return;
+  if (am.flat[+i].more) { if (!am.fly) openFly(node); } else chooseTemplate(am.flat[+i]);
+});
+flyList.addEventListener("mousemove", (e) => { const j = e.target.closest(".mi")?.dataset.j; if (j != null && +j !== am.flySel) { am.flySel = +j; markFly(false); } });
+flyList.addEventListener("click", (e) => { const j = e.target.closest(".mi")?.dataset.j; if (j != null) chooseTemplate(am.flat2[+j]); });
+document.addEventListener("mousedown", (e) => { if (am.bar && !addMenu.contains(e.target) && !flyMenu.contains(e.target) && !am.bar.contains(e.target)) closeAddMenu(); });
 addEventListener("resize", closeAddMenu);
-addEventListener("scroll", (e) => { if (am.bar && !addMenu.contains(e.target)) closeAddMenu(); }, true);
+addEventListener("scroll", (e) => { if (am.bar && !addMenu.contains(e.target) && !flyMenu.contains(e.target)) closeAddMenu(); }, true);
 
 // Insert a template at position i. Sample data that the template needs (penguins, cars, …) is added in front of it if no cell defines it yet.
 function chooseTemplate(it, at0 = am.getIndex()) {

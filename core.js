@@ -88,16 +88,21 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
       if (!/^[\w-]+$/.test(name)) continue;
       datasets[name] = {provides: d.provides ?? [name], code: (await readText(path.join(tplDir, "datasets", name + ".js"))) ?? ""};
     }
-    const sections = [];
-    for (const sec of menu.sections ?? []) {
+    const loadItems = async (list) => {
       const items = [];
-      for (const it of sec.items ?? []) {
+      for (const it of list ?? []) {
         if (!/^[\w-]+$/.test(it.id)) continue;
         let code = (await readText(path.join(tplDir, "cells", it.id + (TPL_EXT[it.type] ?? ".js")))) ?? "";
         if (it.dataset && datasets[it.dataset]) code = datasets[it.dataset].code + (code ? "\n\n" + code : ""); // sample-data items = the dataset + a table of it
         items.push({...it, code, icon: (await readText(path.join(tplDir, "icons", it.id + ".svg"))) ?? ""});
       }
-      sections.push({title: sec.title ?? "", items});
+      return items;
+    };
+    const sections = [];
+    for (const sec of menu.sections ?? []) {
+      const out = {title: sec.title ?? "", items: await loadItems(sec.items)};
+      if (sec.submenu) out.submenu = await Promise.all(sec.submenu.map(async (sub) => ({title: sub.title ?? "", items: await loadItems(sub.items)})));   // a section with a second menu that opens to the right of the main one
+      sections.push(out);
     }
     return {sections, datasets};
   }

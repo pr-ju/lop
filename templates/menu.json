@@ -257,31 +257,36 @@
           "id": "circle-packing",
           "name": "Circle packing",
           "description": "Nested hierarchy with D3",
-          "type": "module"
+          "type": "module",
+          "d3": true
         },
         {
           "id": "icicle-partition",
           "name": "Icicle partition",
           "description": "Left-to-right hierarchy with D3",
-          "type": "module"
+          "type": "module",
+          "d3": true
         },
         {
           "id": "sunburst-partition",
           "name": "Sunburst partition",
           "description": "Radial hierarchy with D3",
-          "type": "module"
+          "type": "module",
+          "d3": true
         },
         {
           "id": "treemap",
           "name": "Treemap",
           "description": "Nested hierarchy with D3",
-          "type": "module"
+          "type": "module",
+          "d3": true
         },
         {
           "id": "force-directed-graph",
           "name": "Force-directed graph",
           "description": "Node-link diagram with D3",
-          "type": "module"
+          "type": "module",
+          "d3": true
         },
         {
           "id": "graphviz",
@@ -294,6 +299,200 @@
           "name": "Mermaid",
           "description": "Node-link diagram with Mermaid",
           "type": "module"
+        }
+      ]
+    },
+    {
+      "title": "More examples",
+      "submenu": [
+        {
+          "title": "Basic charts",
+          "items": [
+            {
+              "id": "grouped-bar-chart",
+              "name": "Grouped bar chart",
+              "description": "Counts per category, side by side",
+              "type": "module"
+            },
+            {
+              "id": "stacked-bar-chart",
+              "name": "Stacked bar chart",
+              "description": "Parts of a total per category",
+              "type": "module"
+            },
+            {
+              "id": "heatmap",
+              "name": "Heatmap",
+              "description": "Correlation matrix as colored cells",
+              "type": "module"
+            },
+            {
+              "id": "pie-chart",
+              "name": "Pie / donut chart",
+              "description": "Parts of a whole as angles",
+              "type": "module",
+              "d3": true
+            },
+            {
+              "id": "lollipop-chart",
+              "name": "Lollipop chart",
+              "description": "Values per category as dots on sticks",
+              "type": "module"
+            },
+            {
+              "id": "bubble-chart",
+              "name": "Bubble chart",
+              "description": "Scatterplot with a third value as size",
+              "type": "module"
+            },
+            {
+              "id": "scatterplot-matrix",
+              "name": "Scatterplot matrix",
+              "description": "All pairs of measurements at a glance",
+              "type": "module",
+              "d3": true
+            }
+          ]
+        },
+        {
+          "title": "Distribution and statistics",
+          "items": [
+            {
+              "id": "violin-plot",
+              "name": "Violin plot",
+              "description": "Distribution shapes per group",
+              "type": "module",
+              "d3": true
+            },
+            {
+              "id": "ridgeline-plot",
+              "name": "Ridgeline plot",
+              "description": "Overlapping distributions per group",
+              "type": "module",
+              "d3": true
+            },
+            {
+              "id": "strip-plot",
+              "name": "Strip plot",
+              "description": "Every value as a jittered dot",
+              "type": "module"
+            },
+            {
+              "id": "ecdf-chart",
+              "name": "ECDF chart",
+              "description": "Cumulative share of values per group",
+              "type": "module"
+            },
+            {
+              "id": "qq-plot",
+              "name": "Q–Q plot",
+              "description": "Do the values follow a normal distribution?",
+              "type": "module"
+            },
+            {
+              "id": "error-bars",
+              "name": "Error bars",
+              "description": "Means with 95% confidence intervals",
+              "type": "module"
+            }
+          ]
+        },
+        {
+          "title": "Time and sequence",
+          "items": [
+            {
+              "id": "calendar-heatmap",
+              "name": "Calendar heatmap",
+              "description": "One cell per day, in weeks and weekdays",
+              "type": "module"
+            },
+            {
+              "id": "slope-chart",
+              "name": "Slope chart",
+              "description": "Change between two points in time",
+              "type": "module"
+            },
+            {
+              "id": "streamgraph",
+              "name": "Streamgraph",
+              "description": "Stacked areas around a moving center",
+              "type": "module"
+            },
+            {
+              "id": "candlestick-chart",
+              "name": "Candlestick chart",
+              "description": "Open, high, low and close per day",
+              "type": "module"
+            },
+            {
+              "id": "gantt-chart",
+              "name": "Gantt chart",
+              "description": "Tasks as bars on a timeline",
+              "type": "module"
+            }
+          ]
+        },
+        {
+          "title": "Multivariate and flow",
+          "items": [
+            {
+              "id": "parallel-coordinates",
+              "name": "Parallel coordinates",
+              "description": "Many measurements as lines across axes",
+              "type": "module",
+              "d3": true
+            },
+            {
+              "id": "radar-chart",
+              "name": "Radar chart",
+              "description": "Several measurements per group on spokes",
+              "type": "module",
+              "d3": true
+            },
+            {
+              "id": "sankey-diagram",
+              "name": "Sankey diagram",
+              "description": "Flows between categories",
+              "type": "module",
+              "d3": true
+            },
+            {
+              "id": "chord-diagram",
+              "name": "Chord diagram",
+              "description": "Flows between groups around a circle",
+              "type": "module",
+              "d3": true
+            },
+            {
+              "id": "adjacency-matrix",
+              "name": "Adjacency matrix",
+              "description": "A network as a grid of connections",
+              "type": "module"
+            },
+            {
+              "id": "waffle-chart",
+              "name": "Waffle chart",
+              "description": "Parts of a whole as 100 squares",
+              "type": "module"
+            }
+          ]
+        },
+        {
+          "title": "Maps",
+          "items": [
+            {
+              "id": "choropleth-map",
+              "name": "Choropleth map",
+              "description": "Countries colored by a value",
+              "type": "module"
+            },
+            {
+              "id": "symbol-map",
+              "name": "Symbol map",
+              "description": "Circles sized by a value on a world map",
+              "type": "module"
+            }
+          ]
         }
       ]
     },
@@ -452,7 +651,8 @@
           "id": "d3-starter",
           "name": "D3 starter",
           "description": "Scales, axes, margins, and a line",
-          "type": "module"
+          "type": "module",
+          "d3": true
         },
         {
           "id": "svg",

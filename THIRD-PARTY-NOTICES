@@ -18,6 +18,8 @@ Component                         Licence
 d3                                ISC   (Mike Bostock, Observable, Inc.)
 htl                               ISC
 topojson-client                   ISC
+d3-sankey                         BSD-3-Clause   (loaded from a CDN by the Sankey example)
+world-atlas                       ISC; Natural Earth data is public domain   (loaded from a CDN by the map examples)
 lodash                            MIT
 marked                            MIT
 sql.js                            MIT
