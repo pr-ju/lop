@@ -936,7 +936,6 @@
     {
       "title": "Multi-Attribute",
       "items": [
-        "data-table",
         "scatterplot-matrix",
         "parallel-coordinates",
         "radar-chart",
