@@ -914,9 +914,6 @@
         "hexbin-chart",
         "beeswarm-chart",
         "density-contours",
-        "interactive-map",
-        "choropleth-map",
-        "symbol-map",
         "qq-plot",
         "weighted-top-10-bar-chart",
         "voronoi-diagram"
@@ -982,6 +979,14 @@
         "sankey-diagram",
         "chord-diagram",
         "adjacency-matrix"
+      ]
+    },
+    {
+      "title": "Map-Based",
+      "items": [
+        "interactive-map",
+        "choropleth-map",
+        "symbol-map"
       ]
     },
     {
