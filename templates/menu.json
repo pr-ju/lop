@@ -853,6 +853,16 @@
       ]
     },
     {
+      "title": "Basic Graphics",
+      "items": [
+        "d3-starter",
+        "svg",
+        "canvas",
+        "graphviz",
+        "mermaid"
+      ]
+    },
+    {
       "title": "UI Elements",
       "items": [
         "range",
@@ -895,28 +905,32 @@
         "horizontal-bar-chart",
         "grouped-bar-chart",
         "stacked-bar-chart",
-        "histogram-chart",
         "scatterplot-chart",
         "line-chart",
         "area-chart",
         "pie-chart",
-        "box-plot",
         "lollipop-chart",
         "bubble-chart",
         "tick-chart",
         "strip-plot",
         "ecdf-chart",
-        "error-bars",
         "top-10-bar-chart",
-        "waffle-chart",
-        "kpi-cards",
-        "linear-regression",
         "hexbin-chart",
         "beeswarm-chart",
-        "density-contours",
         "qq-plot",
-        "weighted-top-10-bar-chart",
-        "voronoi-diagram"
+        "weighted-top-10-bar-chart"
+      ]
+    },
+    {
+      "title": "Statistics",
+      "items": [
+        "histogram-chart",
+        "box-plot",
+        "error-bars",
+        "linear-regression",
+        "density-contours",
+        "violin-plot",
+        "ridgeline-plot"
       ]
     },
     {
@@ -928,34 +942,23 @@
         "radar-chart",
         "heatmap",
         "cell-chart",
-        "bubble-chart",
         "faceted-chart",
-        "violin-plot",
-        "ridgeline-plot",
-        "dendrogram",
-        "density-contours",
         "hexbin-chart",
-        "linear-regression",
-        "table-sparklines",
-        "parallel-sets",
-        "mosaic-plot"
+        "linear-regression"
       ]
     },
     {
       "title": "Set-Based",
       "items": [
+        "parallel-sets",
+        "mosaic-plot",
         "burger-chart",
         "linear-diagram",
-        "pie-chart",
         "waffle-chart",
         "stacked-bar-chart",
         "grouped-bar-chart",
         "cell-chart",
-        "sankey-diagram",
-        "chord-diagram",
-        "adjacency-matrix",
-        "parallel-sets",
-        "mosaic-plot"
+        "chord-diagram"
       ]
     },
     {
@@ -973,8 +976,6 @@
       "title": "Node-Link and Graphs",
       "items": [
         "force-directed-graph",
-        "graphviz",
-        "mermaid",
         "tidy-tree",
         "sankey-diagram",
         "chord-diagram",
@@ -1004,9 +1005,7 @@
         "candlestick-chart",
         "gantt-chart",
         "slope-chart",
-        "arrow-chart",
-        "kpi-cards",
-        "table-sparklines"
+        "arrow-chart"
       ]
     },
     {
@@ -1019,13 +1018,14 @@
         "error-bars",
         "arrow-chart",
         "tick-chart",
-        "symbol-map",
         "bubble-chart",
-        "kpi-cards",
-        "table-sparklines",
-        "d3-starter",
-        "svg",
-        "canvas"
+        "kpi-cards"
+      ]
+    },
+    {
+      "title": "Misc",
+      "items": [
+        "voronoi-diagram"
       ]
     }
   ]
