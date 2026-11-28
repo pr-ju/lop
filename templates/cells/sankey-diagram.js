@@ -2,26 +2,9 @@
 import {sankey, sankeyLinkHorizontal} from "npm:d3-sankey@0.12";
 
 {
-  // Penguins — generated sample in the style of the Palmer Station data (replace with your own data)
-  const penguins = (() => {
-    const random = d3.randomLcg(7), normal = (mu, sigma) => d3.randomNormal.source(random)(mu, sigma)();
-    const species = [
-      ["Adelie", ["Torgersen", "Biscoe", "Dream"], 38.8, 18.3, 190, 3700],
-      ["Chinstrap", ["Dream"], 48.8, 18.4, 196, 3730],
-      ["Gentoo", ["Biscoe"], 47.5, 15.0, 217, 5080]
-    ];
-    return species.flatMap(([name, islands, bill, depth, flipper, mass]) => d3.range(30).map((i) => ({
-      species: name,
-      island: islands[i % islands.length],
-      bill_length_mm: +normal(bill, 2.8).toFixed(1),
-      bill_depth_mm: +normal(depth, 1.1).toFixed(1),
-      flipper_length_mm: Math.round(normal(flipper, 6)),
-      body_mass_g: Math.round(normal(mass, 400) / 25) * 25,
-      sex: i % 2 ? "Female" : "Male"
-    })));
-  })();
-
-  const flows = (a, b) => [...d3.rollup(penguins, (v) => v.length, (d) => d[a], (d) => d[b])].flatMap(([source, m]) => [...m].map(([target, value]) => ({source, target, value})));
+  // penguins: the Notebook Kit's built-in sample dataset (Palmer Archipelago; no data cell needed)
+  const rows = penguins.map((d) => ({...d, sex: d.sex ?? "unknown"}));   // some penguins have no recorded sex
+  const flows = (a, b) => [...d3.rollup(rows, (v) => v.length, (d) => d[a], (d) => d[b])].flatMap(([source, m]) => [...m].map(([target, value]) => ({source, target, value})));
   const links = [...flows("island", "species"), ...flows("species", "sex")];
   const nodes = Array.from(new Set(links.flatMap((l) => [l.source, l.target])), (name) => ({name}));
   const width = 600, height = 320;

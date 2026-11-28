@@ -1,28 +1,11 @@
 // Violin plot — Distribution shapes per group
 {
-  // Penguins — generated sample in the style of the Palmer Station data (replace with your own data)
-  const penguins = (() => {
-    const random = d3.randomLcg(7), normal = (mu, sigma) => d3.randomNormal.source(random)(mu, sigma)();
-    const species = [
-      ["Adelie", ["Torgersen", "Biscoe", "Dream"], 38.8, 18.3, 190, 3700],
-      ["Chinstrap", ["Dream"], 48.8, 18.4, 196, 3730],
-      ["Gentoo", ["Biscoe"], 47.5, 15.0, 217, 5080]
-    ];
-    return species.flatMap(([name, islands, bill, depth, flipper, mass]) => d3.range(30).map((i) => ({
-      species: name,
-      island: islands[i % islands.length],
-      bill_length_mm: +normal(bill, 2.8).toFixed(1),
-      bill_depth_mm: +normal(depth, 1.1).toFixed(1),
-      flipper_length_mm: Math.round(normal(flipper, 6)),
-      body_mass_g: Math.round(normal(mass, 400) / 25) * 25,
-      sex: i % 2 ? "Female" : "Male"
-    })));
-  })();
-
+  // penguins: the Notebook Kit's built-in sample dataset (Palmer Archipelago; no data cell needed)
+  const rows = penguins.filter((d) => Number.isFinite(d.body_mass_g));   // two penguins have no measurements
   const kde = (values, bandwidth, thresholds) => thresholds.map((t) => [t, d3.mean(values, (v) => Math.exp(-0.5 * ((t - v) / bandwidth) ** 2) / (bandwidth * Math.sqrt(2 * Math.PI)))]);
   const width = 560, height = 340, m = {top: 20, right: 20, bottom: 30, left: 55};
-  const groups = d3.groups(penguins, (d) => d.species).map(([species, rows]) => ({species, values: rows.map((d) => d.body_mass_g)}));
-  const [lo, hi] = d3.extent(penguins, (d) => d.body_mass_g);
+  const groups = d3.groups(rows, (d) => d.species).map(([species, rows]) => ({species, values: rows.map((d) => d.body_mass_g)}));
+  const [lo, hi] = d3.extent(rows, (d) => d.body_mass_g);
   const y = d3.scaleLinear([lo - 600, hi + 600], [height - m.bottom, m.top]).nice();   // room for the tails of the distributions
   const x = d3.scaleBand(groups.map((g) => g.species), [m.left, width - m.right]).padding(0.1);
   const color = d3.scaleOrdinal(x.domain(), d3.schemeTableau10);

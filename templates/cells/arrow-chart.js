@@ -1,28 +1,17 @@
 // Arrow chart — Connected pairs of values
 {
-  // Cars — generated sample in the style of the 1983 ASA Data Exposition (replace with your own data)
-  const cars = (() => {
-    const random = d3.randomLcg(11);
-    return d3.range(60).map((i) => {
-      const origin = ["USA", "Europe", "Japan"][Math.floor(random() * 3)];
-      const horsepower = Math.round(60 + random() * 140);
-      return {
-        name: `Car ${i + 1}`,
-        origin,
-        horsepower,
-        weight: Math.round(1500 + horsepower * 13 + random() * 600),
-        mpg: +(38 - horsepower * 0.13 + (random() - 0.5) * 6 + (origin === "USA" ? -3 : 2)).toFixed(1),
-        year: new Date(1970 + Math.floor(random() * 13), 0, 1)
-      };
-    });
-  })();
-
-  const sample = cars.slice(0, 15);
+  // cars: the Notebook Kit's built-in sample dataset (no data cell needed)
+  // one arrow per model year: from the average of the year before to the average of this year
+  const byYear = d3.rollups(cars, (v) => ({power: d3.mean(v, (d) => d["power (hp)"]), mpg: d3.mean(v, (d) => d["economy (mpg)"])}), (d) => d.year).sort((a, b) => d3.ascending(a[0], b[0]));
+  const steps = byYear.slice(1).map(([year, d], i) => ({year: 1900 + year, x1: byYear[i][1].power, y1: byYear[i][1].mpg, x2: d.power, y2: d.mpg}));
 
   display(Plot.plot({
-    title: "Arrow chart",
+    title: "Arrow chart: average power and fuel economy, year by year",
     grid: true,
-    marks: [Plot.arrow(sample, {x1: "horsepower", y1: "mpg", x2: (d) => d.horsepower + 15, y2: (d) => d.mpg + 2, stroke: "origin"})],
-    color: {legend: true}
+    inset: 10,
+    x: {label: "power (hp) →"},
+    y: {label: "↑ economy (mpg)"},
+    color: {legend: true, scheme: "viridis", label: "model year"},
+    marks: [Plot.arrow(steps, {x1: "x1", y1: "y1", x2: "x2", y2: "y2", stroke: "year", strokeWidth: 2, tip: true})]
   }));
 }

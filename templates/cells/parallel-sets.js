@@ -2,37 +2,20 @@
 import {sankey, sankeyLinkHorizontal} from "npm:d3-sankey@0.12";
 
 {
-  // Penguins — generated sample in the style of the Palmer Station data (replace with your own data)
-  const penguins = (() => {
-    const random = d3.randomLcg(7), normal = (mu, sigma) => d3.randomNormal.source(random)(mu, sigma)();
-    const species = [
-      ["Adelie", ["Torgersen", "Biscoe", "Dream"], 38.8, 18.3, 190, 3700],
-      ["Chinstrap", ["Dream"], 48.8, 18.4, 196, 3730],
-      ["Gentoo", ["Biscoe"], 47.5, 15.0, 217, 5080]
-    ];
-    return species.flatMap(([name, islands, bill, depth, flipper, mass]) => d3.range(30).map((i) => ({
-      species: name,
-      island: islands[i % islands.length],
-      bill_length_mm: +normal(bill, 2.8).toFixed(1),
-      bill_depth_mm: +normal(depth, 1.1).toFixed(1),
-      flipper_length_mm: Math.round(normal(flipper, 6)),
-      body_mass_g: Math.round(normal(mass, 400) / 25) * 25,
-      sex: i % 2 ? "Female" : "Male"
-    })));
-  })();
-
+  // penguins: the Notebook Kit's built-in sample dataset (Palmer Archipelago; no data cell needed)
+  const rows = penguins.map((d) => ({...d, sex: d.sex ?? "unknown"}));   // some penguins have no recorded sex
   // the dimensions, left to right (try other categorical columns, or add one)
   const keys = ["island", "species", "sex"];
 
   // one node per category of each dimension; between neighbouring dimensions one ribbon per combination of the categories so far,
   // so a ribbon keeps its color and its width all the way from the first dimension
   const nodes = [], index = new Map();
-  const order = (k) => [...new Set(penguins.map((d) => d[k]))];
-  const meanNext = (name) => d3.mean(penguins.filter((d) => d[keys[0]] === name), (d) => order(keys[1]).indexOf(d[keys[1]]));
+  const order = (k) => [...new Set(rows.map((d) => d[k]))];
+  const meanNext = (name) => d3.mean(rows.filter((d) => d[keys[0]] === name), (d) => order(keys[1]).indexOf(d[keys[1]]));
   const categories = keys.map((k, i) => (i === 0 ? order(k).sort((a, b) => d3.ascending(meanNext(a), meanNext(b))) : order(k)));   // the first dimension is ordered by where its ribbons go, which avoids crossings
   keys.forEach((k, i) => categories[i].forEach((name) => { index.set(JSON.stringify([k, name]), nodes.length); nodes.push({name, dimension: k}); }));
   const paths = new Map();
-  for (let i = 1; i < keys.length; i++) for (const d of penguins) {
+  for (let i = 1; i < keys.length; i++) for (const d of rows) {
     const names = keys.slice(0, i + 1).map((k) => d[k]), id = JSON.stringify(names);
     const link = paths.get(id);
     if (link) link.value++;

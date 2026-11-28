@@ -1,5 +1,6 @@
 // Scatterplot matrix — All pairs of measurements at a glance
 {
+  // penguins: the Notebook Kit's built-in sample dataset (Palmer Archipelago; no data cell needed)
   // the numeric columns of the data, whatever they are called (the Palmer penguins: culmen length and depth, flipper length, body mass)
   const cols = Object.keys(penguins[0]).filter((k) => penguins.some((d) => typeof d[k] === "number"));
   // what the diagonal cells show: "scatterplot" (a variable against itself, the points lie on a line) or "histogram" (its distribution, stacked by species)

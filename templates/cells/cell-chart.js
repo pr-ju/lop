@@ -1,24 +1,17 @@
 // Cell chart — Values on two categories as colored cells
 {
-  // Olympians — generated sample in the style of the 2016 Olympic Games (replace with your own data)
-  const olympians = (() => {
-    const random = d3.randomLcg(5);
-    const sports = ["Athletics", "Swimming", "Rowing", "Gymnastics", "Cycling"];
-    const countries = ["USA", "GBR", "GER", "FRA", "JPN", "SWE", "BRA", "CHN", "AUS", "ITA", "NED", "KEN"];
-    return d3.range(120).map((i) => ({
-      name: `Athlete ${i + 1}`,
-      sport: sports[Math.floor(random() * random() * sports.length)],
-      country: countries[Math.floor(random() * random() * countries.length)],
-      age: Math.round(18 + random() * 16),
-      weight: Math.round(50 + random() * 50),
-      medal: [null, null, null, "Bronze", "Silver", "Gold"][Math.floor(random() * 6)]
-    }));
-  })();
+  // olympians: the Notebook Kit's built-in sample dataset (no data cell needed)
+  const age = (d) => (new Date("2016-08-05") - d.date_of_birth) / (365.25 * 864e5);   // age at the opening of the Games
+  const top = (key, n) => d3.rollups(olympians, (v) => v.length, (d) => d[key]).sort((a, b) => d3.descending(a[1], b[1])).slice(0, n).map((d) => d[0]);
+  const nations = top("nationality", 12), sports = top("sport", 8);
+  const rows = olympians.filter((d) => nations.includes(d.nationality) && sports.includes(d.sport));
 
   display(Plot.plot({
-    title: "Cell chart: mean age",
-    color: {legend: true, scheme: "blues"},
+    title: "Cell chart: mean age of the athletes of the 12 biggest nations in the 8 biggest sports",
+    color: {legend: true, scheme: "blues", label: "age"},
     marginLeft: 80,
-    marks: [Plot.cell(olympians, Plot.group({fill: "mean"}, {x: "country", y: "sport", fill: "age", tip: true, inset: 0.5}))]
+    x: {domain: nations, label: null},
+    y: {domain: sports, label: null},
+    marks: [Plot.cell(rows, Plot.group({fill: "mean"}, {x: "nationality", y: "sport", fill: age, tip: true, inset: 0.5}))]
   }));
 }

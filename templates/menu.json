@@ -356,10 +356,7 @@
               "name": "Scatterplot matrix",
               "description": "All pairs of measurements at a glance",
               "type": "module",
-              "d3": true,
-              "needs": [
-                "penguins"
-              ]
+              "d3": true
             },
             {
               "id": "kpi-cards",
@@ -709,25 +706,73 @@
         {
           "id": "penguins",
           "name": "Penguins",
-          "description": "Palmer Station, Antarctica",
+          "description": "Palmer Archipelago, Antarctica (344 penguins)",
           "type": "module"
         },
         {
           "id": "olympians",
           "name": "Olympians",
-          "description": "2016 Olympic Games",
+          "description": "Athletes of the 2016 Olympic Games",
           "type": "module"
         },
         {
           "id": "cars",
           "name": "Cars",
-          "description": "1983 ASA Data Exposition",
+          "description": "406 car models, 1970 to 1982",
           "type": "module"
         },
         {
           "id": "pizza-paradise",
           "name": "Pizza Paradise",
-          "description": "Retail sales transactions",
+          "description": "Order lines of a pizza shop, 2020 to 2022",
+          "type": "module"
+        },
+        {
+          "id": "aapl",
+          "name": "AAPL stock prices",
+          "description": "Daily prices of the Apple share",
+          "type": "module"
+        },
+        {
+          "id": "alphabet",
+          "name": "Alphabet",
+          "description": "Letter frequencies in English",
+          "type": "module"
+        },
+        {
+          "id": "citywages",
+          "name": "City wages",
+          "description": "US metro areas, 1980 and 2015",
+          "type": "module"
+        },
+        {
+          "id": "diamonds",
+          "name": "Diamonds",
+          "description": "Prices of 53,940 diamonds",
+          "type": "module"
+        },
+        {
+          "id": "flare",
+          "name": "Flare",
+          "description": "Class hierarchy of a toolkit",
+          "type": "module"
+        },
+        {
+          "id": "industries",
+          "name": "Industries",
+          "description": "Unemployment per industry",
+          "type": "module"
+        },
+        {
+          "id": "miserables",
+          "name": "Les Misérables",
+          "description": "Network of the characters",
+          "type": "module"
+        },
+        {
+          "id": "weather",
+          "name": "Weather",
+          "description": "Seattle and New York",
           "type": "module"
         }
       ]
@@ -757,13 +802,6 @@
       ]
     }
   ],
-  "datasets": {
-    "penguins": {
-      "provides": [
-        "penguins"
-      ]
-    }
-  },
   "lecture": [
     {
       "title": "Data",
@@ -780,7 +818,15 @@
         "penguins",
         "olympians",
         "cars",
-        "pizza-paradise"
+        "pizza-paradise",
+        "aapl",
+        "alphabet",
+        "citywages",
+        "diamonds",
+        "flare",
+        "industries",
+        "miserables",
+        "weather"
       ]
     },
     {

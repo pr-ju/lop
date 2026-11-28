@@ -1,16 +1,10 @@
 // Candlestick chart — Open, high, low and close per day
 {
-  // Prices — generated random walk (replace with your own data)
-  const random = d3.randomLcg(11);
-  let price = 100;
-  const data = d3.utcDays(new Date("2025-01-01"), new Date("2025-04-01")).filter((d) => d.getUTCDay() % 6).map((date) => {
-    const open = price, close = open + (random() - 0.48) * 6;
-    price = close;
-    return {date, open, close, high: Math.max(open, close) + random() * 3, low: Math.min(open, close) - random() * 3};
-  });
+  // aapl: the Notebook Kit's built-in sample dataset (daily prices of the Apple share, 2013 to 2018; no data cell needed)
+  const data = aapl.filter((d) => d.Date >= new Date("2017-01-01") && d.Date < new Date("2017-04-01")).map((d) => ({date: d.Date, open: d.Open, close: d.Close, high: d.High, low: d.Low}));
 
   display(Plot.plot({
-    title: "Candlestick chart",
+    title: "Candlestick chart: Apple share, first quarter of 2017",
     width: 800,
     inset: 6,
     grid: true,

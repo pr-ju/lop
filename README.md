@@ -101,7 +101,7 @@ npm start
 
 Open <http://127.0.0.1:3000> in your browser.
 
-**What happens on the first start.** The server creates a `notebooks/` folder and a `files/` folder next to `server.js`. The repository ships a first notebook, `notebooks/hello.onb.html` ("Hello LOP"), a short tour with examples: open it first. Two more example notebooks ship with it: `notebooks/penguin-explorer.onb.html` (a data table, a scatterplot and a histogram with a bins slider over the sample file `files/penguins.csv`) and `notebooks/table-examples.onb.html` (a table with a sparkline in each row). If `notebooks/` contains no notebook at all, the server writes a small `hello.html` instead. That sample notebook has a Markdown heading, a slider (`view(Inputs.range(…))`) whose value is the number of bars in a Plot bar chart in the next cell, a LaTeX formula, and a button that increments a counter kept in a `Mutable` variable. It is worth opening once: it shows that changing the slider re-runs only the cells that depend on it.
+**What happens on the first start.** The server creates a `notebooks/` folder and a `files/` folder next to `server.js`. The repository ships a first notebook, `notebooks/hello.onb.html` ("Hello LOP"), a short tour with examples: open it first. Two more example notebooks ship with it: `notebooks/penguin-explorer.onb.html` (a data table, a scatterplot, a histogram with a bins slider and a scatterplot matrix over the built-in `penguins` data) and `notebooks/table-examples.onb.html` (a table with a sparkline in each row). If `notebooks/` contains no notebook at all, the server writes a small `hello.html` instead. That sample notebook has a Markdown heading, a slider (`view(Inputs.range(…))`) whose value is the number of bars in a Plot bar chart in the next cell, a LaTeX formula, and a button that increments a counter kept in a `Mutable` variable. It is worth opening once: it shows that changing the slider re-runs only the cells that depend on it.
 
 > **A word on security.** A notebook cell is arbitrary JavaScript, and the server can read and write files in its folders. For that reason it only listens on `127.0.0.1`. Do not change `HOST` to expose it to a network, and only open notebooks you trust.
 
@@ -279,7 +279,7 @@ The **+** button on the bar between two cells opens the Add cell menu. It is mod
 The new cell is inserted exactly where the **+** was clicked, and its type is set from the template. A few details make the generated cells pleasant to work with:
 
 - **Templates run immediately** so that you see a result right away. Four entries are inserted but *not* run, because they need something from you first: *SQL query*, *File attachment*, *Cloud file* and *Import notebook*.
-- **Templates are self-contained.** Each one contains its own small, generated sample data (a few hundred rows at most), so it works without any file. Replace the data with your own to adapt it. The sample data sets are *generated* in the style of well-known data sets (Palmer penguins, 1983 cars, 2016 Olympians); they are not the real data.
+- **Templates use the built-in sample datasets.** The Notebook Kit provides 12 sample datasets as ready-made variables (`penguins`, `cars`, `olympians`, `pizza`, `aapl`, `flare`, `miserables`, …; see *Sample data* below), so a template needs no data cell and no file: it simply uses the variable. The datasets are real data. They are loaded from the internet the first time a cell uses one, so the first run needs a connection. Replace the variable with your own data to adapt an example. A few examples use small hand-made data, which the catalogue mentions (Gantt chart, Symbol map, Mermaid, Graphviz).
 - **No name clashes.** Input templates declare a variable such as `checkbox`. If a cell with that name already exists, the new one is called `checkbox2`, then `checkbox3`, and so on.
 - **The Data table is inserted with its code closed**, so you see the table first. Every other JavaScript template is inserted with its code open.
 - **Edits to the catalogue are picked up without a restart**: the templates are read from disk every time the menu opens (see [Customising the template catalogue](#6-customising-the-template-catalogue)).
@@ -300,7 +300,7 @@ The main menu has 79 entries in 12 sections; the entry *More examples* opens a s
 
 | Entry | Inserts |
 |---|---|
-| SQL query | A JavaScript cell with generated sample rows and a table. It is a stand-in: there is no database connection in this app. Not run automatically. |
+| SQL query | A JavaScript cell that loads `penguins` into a DuckDB client and queries it with SQL. It needs the DuckDB client of the standard library; there is no database connection in this app. Not run automatically. |
 | File attachment | `await FileAttachment("data.csv").csv({typed: true})` shown in a table. Put `data.csv` into `files/` and run the cell. Not run automatically. |
 | Cloud file | A `d3.csv(url, d3.autoType)` example with a placeholder link, as a replacement for Google/Microsoft file pickers, which are not available locally. Not run automatically. |
 | Fetch from URL | A `fetch()` of a public JSON API (the latest Observable Plot releases from GitHub) shown in a table. Needs internet. |
@@ -310,14 +310,14 @@ The main menu has 79 entries in 12 sections; the entry *More examples* opens a s
 | Entry | Inserts |
 |---|---|
 | Data table | A `DataTable(data, options)` cell with a fully commented options object. See [The Data table](#5-the-data-table). |
-| JavaScript table | `Inputs.table(rows)` over generated car data: a plain sortable table without profile charts. |
+| JavaScript table | `Inputs.table(cars)` with a few columns: a plain sortable table without profile charts. |
 | Table with sparklines | `Inputs.table(rows)` over the Pizza Paradise sales with a `trend` column whose `format` function draws a small Plot line per row (a sparkline with a dot on the last value). |
 | Markdown table | A small pipe table in a Markdown cell. |
 | HTML table | A hand-written `<table>` in an HTML cell. |
 
 #### Plot
 
-All of these use [Observable Plot](https://observablehq.com/plot/) with small generated data.
+All of these use [Observable Plot](https://observablehq.com/plot/) with the built-in sample datasets (`penguins`, `cars`, `olympians`, `pizza`).
 
 | Entry | Shows |
 |---|---|
@@ -356,18 +356,18 @@ All of these use [Observable Plot](https://observablehq.com/plot/) with small ge
 
 | Entry | Shows |
 |---|---|
-| Tidy tree | A tree diagram drawn with Plot. |
-| Circle packing | A nested hierarchy as packed circles (D3). |
-| Icicle partition | A left-to-right hierarchy (D3). |
-| Sunburst partition | A radial hierarchy (D3). |
-| Treemap | A nested hierarchy as rectangles (D3). |
-| Force-directed graph | A node-link diagram laid out by a force simulation (D3). |
+| Tidy tree | The first two levels of the Flare toolkit's package hierarchy (`flare`) as a tree diagram, drawn with Plot. |
+| Circle packing | The Flare hierarchy (`flare`) as packed circles (D3). |
+| Icicle partition | The Flare hierarchy as a left-to-right partition (D3). |
+| Sunburst partition | The Flare hierarchy as a radial partition (D3). |
+| Treemap | The Flare hierarchy as nested rectangles (D3). |
+| Force-directed graph | The characters of *Les Misérables* and their co-appearances (`miserables`), laid out by a force simulation (D3). |
 | Graphviz | A node-link diagram written in DOT (a *DOT* cell). |
 | Mermaid | A diagram written with Mermaid's text syntax. |
 
 #### More examples
 
-One entry, *More examples*, which opens a second menu with 30 further chart types in five groups (see [Using the menu](#using-the-menu)). Entries marked **D3** are drawn with D3 instead of Plot and carry a grey **D3** badge in the menu. Every template brings its own generated sample data (penguins, Olympians or Pizza Paradise, or a small made-up table), so it runs at once; replace the data with your own.
+One entry, *More examples*, which opens a second menu with 30 further chart types in five groups (see [Using the menu](#using-the-menu)). Entries marked **D3** are drawn with D3 instead of Plot and carry a grey **D3** badge in the menu. Every template uses a built-in sample dataset (`penguins`, `pizza`, `olympians`, `aapl`, `miserables`, `flare`, …) and runs at once; replace the variable with your own data.
 
 **Basic charts**
 
@@ -377,7 +377,7 @@ One entry, *More examples*, which opens a second menu with 30 further chart type
 | Stacked bar chart | Penguins per island, stacked by species. The comment shows how to make it a 100% chart. |
 | Heatmap | The correlation matrix of the four penguin measurements as colored cells with the values written in. |
 | Pie / donut chart (D3) | Penguins per species as a pie with a legend. Setting `innerRadius` makes it a donut. |
-| Lollipop chart | Athletes per country, sorted, as dots on sticks. |
+| Lollipop chart | Athletes per nation (the 15 biggest), as dots on sticks. |
 | Bubble chart | Flipper and bill length with body mass as the size of the dots, colored by species. |
 | Scatterplot matrix (D3) | All pairs of the four measurements, colored by species. It uses the notebook's `penguins` variable (the Penguins sample cell is inserted first if there is none). The variable names stand on all four sides and the diagonal runs from bottom left to top right. A flag at the top of the cell sets what the diagonal cells show: `"scatterplot"` (default, a variable against itself) or `"histogram"` (its distribution, stacked by species). |
 | KPI cards | A row of big-number cards from the Pizza Paradise sales: the latest value, the change against the previous month (green up, red down) and a small sparkline. |
@@ -397,11 +397,11 @@ One entry, *More examples*, which opens a second menu with 30 further chart type
 
 | Entry | Shows |
 |---|---|
-| Calendar heatmap | One cell per day of 2025 in columns of weeks and rows of weekdays, with month labels. |
-| Slope chart | Medals per sport in two years, green for up and red for down. |
-| Streamgraph | The monthly Pizza Paradise sales per product as stacked areas around a moving center. |
-| Candlestick chart | Open, high, low and close of a generated price series. |
-| Gantt chart | A project plan as bars on a timeline, colored by team. |
+| Calendar heatmap | The pizza revenue of every day of 2021 in columns of weeks and rows of weekdays, with month labels. |
+| Slope chart | The revenue of the 8 best-selling pizzas in 2020 and 2022, green for up and red for down. |
+| Streamgraph | The monthly pizza revenue per category as stacked areas around a moving center. |
+| Candlestick chart | Open, high, low and close of the Apple share (`aapl`) in the first quarter of 2017. |
+| Gantt chart | An invented project plan as bars on a timeline, colored by team (hand-made data). |
 
 **Multivariate and flow**
 
@@ -413,16 +413,16 @@ One entry, *More examples*, which opens a second menu with 30 further chart type
 | Dendrogram (D3) | Hierarchical clustering (average linkage) of 18 penguins on their standardized measurements, with a label that names the measures. |
 | Radar chart (D3) | The mean of each measurement per species on spokes. |
 | Sankey diagram (D3) | Flows from island to species to sex. Uses `d3-sankey`, loaded from the internet. |
-| Chord diagram (D3) | Directed flows between five regions (made-up matrix). |
-| Adjacency matrix | A generated network as a grid, colored by group. |
+| Chord diagram (D3) | The strength of the connections between the character groups of *Les Misérables* (`miserables`). |
+| Adjacency matrix | The co-appearances of the characters of *Les Misérables* (`miserables`) as a grid, colored by group. |
 | Waffle chart | Penguins per species as 100 squares. |
 
 **Maps**
 
 | Entry | Shows |
 |---|---|
-| Choropleth map | World countries colored by a value. Loads `topojson-client` and the world-atlas map data from the internet. |
-| Symbol map | Cities as circles sized by population on a world map. Same libraries and map data. |
+| Choropleth map | World countries colored by their area, computed from their shapes (replace it with your own numbers). Loads `topojson-client` and the world-atlas map data from the internet. |
+| Symbol map | Cities as circles sized by population on a world map (a few cities with rounded populations, entered by hand). Same libraries and map data. |
 
 #### Inputs
 
@@ -468,14 +468,22 @@ These insert Markdown, HTML or TeX cells.
 
 #### Sample data
 
-Each of these defines a variable and shows it with `Inputs.table`, so other cells can use it straight away.
+The Notebook Kit provides these 12 datasets as ready-made variables, in every notebook and without any import (see [its system guide](https://observablehq.github.io/notebook-kit/system-guide)). They are real data, from the npm package `@observablehq/sample-datasets`, and are loaded from the internet the first time a cell uses one. Each entry inserts a cell that shows the variable in a [Data table](#5-the-data-table); the other templates use the variables directly.
 
 | Entry | Variable | Rows and columns |
 |---|---|---|
-| Penguins | `penguins` | 90 penguins: species, island, bill, flipper, mass, sex. |
-| Olympians | `olympians` | 120 athletes: name, sport, country, age, weight, medal. |
-| Cars | `cars` | 60 cars: name, origin, horsepower, weight, mpg, year. |
-| Pizza Paradise | `pizza` | Monthly sales per product: date, product, category, sales, units. |
+| Penguins | `penguins` | 344 penguins of the Palmer Archipelago: species, island, culmen length and depth, flipper length, body mass, sex. |
+| Olympians | `olympians` | 11,538 athletes of the 2016 Olympic Games: name, nationality, sex, date of birth, height, weight, sport, gold, silver, bronze. |
+| Cars | `cars` | 406 car models, 1970 to 1982: name, economy (mpg), cylinders, displacement, power, weight, 0-60 mph, year. |
+| Pizza Paradise | `pizza` | 29,853 order lines of a pizza shop, 2020 to 2022: order date, day of week, category, name, price, orders, revenue. |
+| AAPL stock prices | `aapl` | 1,260 trading days of the Apple share: open, high, low, close, volume. |
+| Alphabet | `alphabet` | The relative frequency of the 26 letters in English text. |
+| City wages | `citywages` | 195 US metro areas: population and wage inequality in 1980 and 2015. |
+| Diamonds | `diamonds` | 53,940 diamonds: carat, cut, color, clarity, depth, table, price, size. |
+| Flare | `flare` | The class hierarchy of the Flare visualization toolkit: 252 packages and classes with a name and a size. |
+| Industries | `industries` | Unemployed people per industry (14 industries) and month. |
+| Les Misérables | `miserables` | A network: an object with the lists `nodes` (77 characters) and `links` (254 co-appearances). |
+| Weather | `weather` | 2,922 days of weather in Seattle and New York: precipitation, temperatures, wind, weather type. |
 
 #### Imports
 
@@ -493,11 +501,11 @@ Each of these defines a variable and shows it with `Inputs.table`, so other cell
 display(DataTable(rows, options));
 ```
 
-`rows` is the data: an array of objects, any iterable, or an object with a `toArray()` method. `options` is an optional object whose keys are all described below. The easiest way to start is the **Data table** entry in the [Add cell menu](#4-the-add-cell-menu). It inserts a cell with sample rows and an options object in which every option is listed with a comment.
+`rows` is the data: an array of objects, any iterable, or an object with a `toArray()` method. `options` is an optional object whose keys are all described below. The easiest way to start is the **Data table** entry in the [Add cell menu](#4-the-add-cell-menu). It inserts a cell with the penguins data and an options object in which every option is listed with a comment.
 
 ```js
 display(DataTable(
-  await FileAttachment("penguins.csv").csv({typed: true}),
+  penguins,   // a built-in sample dataset; or your own data, e.g. await FileAttachment("data.csv").csv({typed: true})
   {
     name: "pens",
     derive: {ratio: "row.bill_length_mm / row.bill_depth_mm"},
@@ -720,7 +728,7 @@ The extension of the source file follows the type: `module` → `.js`, `text/mar
 
 **To add a template**, add an item to a section, then create `cells/<id>.js` and, if you like, `icons/<id>.svg`. A first line of the form `// Title — description` is a convention used by the shipped templates; the menu itself does not read it.
 
-**Shared sample data (optional).** `menu.json` may also contain a `datasets` object, and items may list the names they `needs`. LOP then inserts the dataset cell in front of the template if no cell defines that name yet. The shipped catalogue uses it for the **Scatterplot matrix**, which simply uses the variable `penguins`: if no cell of the notebook defines `penguins` yet, the Penguins sample cell (`datasets/penguins.js`) is inserted in front of it; if one does (your own data, or an earlier example), it is used as it is. All other templates carry their own data.
+**Shared sample data (optional).** `menu.json` may also contain a `datasets` object, and items may list the names they `needs`. LOP then inserts the dataset cell in front of the template if no cell defines that name yet. The shipped catalogue does not use it: its templates use the Notebook Kit's built-in sample datasets.
 
 ## 7. The notebook file format
 

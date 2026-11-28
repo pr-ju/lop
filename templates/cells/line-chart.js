@@ -1,20 +1,11 @@
 // Line chart — Values over time as lines
 {
-  // Pizza Paradise — generated sample of monthly sales per product (replace with your own data)
-  const pizza = (() => {
-    const random = d3.randomLcg(3);
-    const products = [["Margherita", "Classic"], ["Pepperoni", "Meat"], ["Veggie", "Vegetarian"], ["Hawaii", "Meat"], ["Funghi", "Vegetarian"], ["Diavola", "Meat"]];
-    return d3.cross(d3.range(12), products).map(([month, [product, category]], i) => {
-      const sales = Math.round(220 + 70 * Math.sin(((month - 2) / 12) * 2 * Math.PI) + (i % 6) * 15 + random() * 80);
-      return {date: new Date(2026, month, 1), product, category, sales, units: Math.round(sales / 11)};
-    });
-  })();
-
-  const monthly = d3.rollups(pizza, (v) => d3.sum(v, (d) => d.sales), (d) => +d.date).map(([t, sales]) => ({date: new Date(t), sales}));
+  // pizza: the Notebook Kit's built-in sample dataset (one row per order line, 2020 to 2022; no data cell needed)
+  const monthly = d3.rollups(pizza, (v) => d3.sum(v, (d) => d.revenue), (d) => +d3.utcMonth(d.order_date)).map(([t, revenue]) => ({date: new Date(t), revenue})).sort((a, b) => a.date - b.date);
 
   display(Plot.plot({
-    title: "Line chart: total sales per month",
-    y: {grid: true, domain: [0, d3.max(monthly, (d) => d.sales) * 1.1]},
-    marks: [Plot.lineY(monthly, {x: "date", y: "sales", marker: "circle", tip: true})]
+    title: "Line chart: pizza revenue per month",
+    y: {grid: true, domain: [0, d3.max(monthly, (d) => d.revenue) * 1.1]},
+    marks: [Plot.lineY(monthly, {x: "date", y: "revenue", marker: "circle", tip: true})]
   }));
 }

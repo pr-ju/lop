@@ -1,18 +1,9 @@
 // Temporal bar chart — Values over time as rects
 {
-  // Pizza Paradise — generated sample of monthly sales per product (replace with your own data)
-  const pizza = (() => {
-    const random = d3.randomLcg(3);
-    const products = [["Margherita", "Classic"], ["Pepperoni", "Meat"], ["Veggie", "Vegetarian"], ["Hawaii", "Meat"], ["Funghi", "Vegetarian"], ["Diavola", "Meat"]];
-    return d3.cross(d3.range(12), products).map(([month, [product, category]], i) => {
-      const sales = Math.round(220 + 70 * Math.sin(((month - 2) / 12) * 2 * Math.PI) + (i % 6) * 15 + random() * 80);
-      return {date: new Date(2026, month, 1), product, category, sales, units: Math.round(sales / 11)};
-    });
-  })();
-
+  // pizza: the Notebook Kit's built-in sample dataset (one row per order line, 2020 to 2022; no data cell needed)
   display(Plot.plot({
-    title: "Temporal bar chart",
+    title: "Temporal bar chart: pizza revenue per month",
     y: {grid: true},
-    marks: [Plot.rectY(pizza, Plot.binX({y: "sum"}, {x: "date", y: "sales", thresholds: "month", tip: true})), Plot.ruleY([0])]
+    marks: [Plot.rectY(pizza, Plot.binX({y: "sum"}, {x: "order_date", y: "revenue", thresholds: "month", tip: true})), Plot.ruleY([0])]
   }));
 }

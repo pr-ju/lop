@@ -4,7 +4,6 @@ node_modules/
 
 # your data and notebooks stay local; the server creates both folders on first start
 files/*
-!files/penguins.csv
 notebooks/*
 !notebooks/hello.onb.html
 !notebooks/penguin-explorer.onb.html

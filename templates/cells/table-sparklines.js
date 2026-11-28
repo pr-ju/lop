@@ -1,17 +1,12 @@
 // Table with sparklines — A table with a small trend line in each row
 {
-  // Pizza Paradise — generated sample of monthly sales per product (replace with your own data)
-  const pizza = (() => {
-    const random = d3.randomLcg(3);
-    const products = [["Margherita", "Classic"], ["Pepperoni", "Meat"], ["Veggie", "Vegetarian"], ["Hawaii", "Meat"], ["Funghi", "Vegetarian"], ["Diavola", "Meat"]];
-    return d3.cross(d3.range(12), products).map(([month, [product, category]], i) => {
-      const sales = Math.round(220 + 70 * Math.sin(((month - 2) / 12) * 2 * Math.PI) + (i % 6) * 15 + random() * 80);
-      return {date: new Date(2026, month, 1), product, category, sales, units: Math.round(sales / 11)};
-    });
-  })();
-
-  const rows = d3.rollups(pizza, (v) => ({category: v[0].category, total: d3.sum(v, (d) => d.sales), trend: v.sort((a, b) => a.date - b.date).map((d) => d.sales)}), (d) => d.product)
-    .map(([product, r]) => ({product, ...r}));
+  // pizza: the Notebook Kit's built-in sample dataset (one row per order line, 2020 to 2022; no data cell needed)
+  // one row per pizza: its category, its total revenue and its revenue per month
+  const rows = d3.rollups(pizza, (v) => ({
+    category: v[0].category,
+    total: d3.sum(v, (d) => d.revenue),
+    trend: d3.rollups(v, (m) => d3.sum(m, (d) => d.revenue), (d) => +d3.utcMonth(d.order_date)).sort((a, b) => a[0] - b[0]).map((d) => d[1])
+  }), (d) => d.name).map(([name, r]) => ({name, ...r}));
 
   // a tiny line chart without axes; the dot marks the last value
   const sparkline = (values) => Plot.plot({
@@ -21,10 +16,10 @@
   });
 
   display(Inputs.table(rows, {
-    columns: ["product", "category", "total", "trend"],
-    header: {total: "Total sales", trend: "Monthly sales"},
+    columns: ["name", "category", "total", "trend"],
+    header: {total: "Total revenue", trend: "Monthly revenue"},
     format: {total: d3.format(",.0f"), trend: sparkline},
-    width: {trend: 170},
+    width: {name: 190, trend: 170},
     sort: "total",
     reverse: true
   }));

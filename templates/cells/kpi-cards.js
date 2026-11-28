@@ -1,25 +1,16 @@
 // KPI cards — Big numbers with a change and a sparkline
 {
-  // Pizza Paradise — generated sample of monthly sales per product (replace with your own data)
-  const pizza = (() => {
-    const random = d3.randomLcg(3);
-    const products = [["Margherita", "Classic"], ["Pepperoni", "Meat"], ["Veggie", "Vegetarian"], ["Hawaii", "Meat"], ["Funghi", "Vegetarian"], ["Diavola", "Meat"]];
-    return d3.cross(d3.range(12), products).map(([month, [product, category]], i) => {
-      const sales = Math.round(220 + 70 * Math.sin(((month - 2) / 12) * 2 * Math.PI) + (i % 6) * 15 + random() * 80);
-      return {date: new Date(2026, month, 1), product, category, sales, units: Math.round(sales / 11)};
-    });
-  })();
-
+  // pizza: the Notebook Kit's built-in sample dataset (one row per order line, 2020 to 2022; no data cell needed)
   const {html} = htl;
-  const monthly = d3.rollups(pizza, (v) => ({sales: d3.sum(v, (d) => d.sales), units: d3.sum(v, (d) => d.units)}), (d) => +d.date).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
-  const best = d3.greatest(d3.rollups(pizza, (v) => d3.sum(v, (d) => d.sales), (d) => d.product), (d) => d[1])[0];
-  const series = (product) => d3.rollups(pizza.filter((d) => d.product === product), (v) => d3.sum(v, (d) => d.sales), (d) => +d.date).sort((a, b) => a[0] - b[0]).map((d) => d[1]);
+  const monthly = d3.rollups(pizza, (v) => ({revenue: d3.sum(v, (d) => d.revenue), orders: d3.sum(v, (d) => d.orders)}), (d) => +d3.utcMonth(d.order_date)).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+  const best = d3.greatest(d3.rollups(pizza, (v) => d3.sum(v, (d) => d.revenue), (d) => d.name), (d) => d[1])[0];
+  const series = (name) => d3.rollups(pizza.filter((d) => d.name === name), (v) => d3.sum(v, (d) => d.revenue), (d) => +d3.utcMonth(d.order_date)).sort((a, b) => a[0] - b[0]).map((d) => d[1]);
 
   // one card per series: the big number is its latest value, the change compares it with the value before
   const cards = [
-    {label: "Sales this month", values: monthly.map((d) => d.sales), format: d3.format(",.0f")},
-    {label: "Units sold", values: monthly.map((d) => d.units), format: d3.format(",.0f")},
-    {label: "Sales per unit", values: monthly.map((d) => d.sales / d.units), format: d3.format(".2f")},
+    {label: "Revenue this month", values: monthly.map((d) => d.revenue), format: d3.format(",.0f")},
+    {label: "Orders this month", values: monthly.map((d) => d.orders), format: d3.format(",.0f")},
+    {label: "Revenue per order", values: monthly.map((d) => d.revenue / d.orders), format: d3.format(".2f")},
     {label: `Best seller: ${best}`, values: series(best), format: d3.format(",.0f")}
   ];
 

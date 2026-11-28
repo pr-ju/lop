@@ -1,27 +1,24 @@
 // Tidy tree — Tree diagram with Plot
 {
-  // Hierarchy — small sample tree (replace with your own data)
-  const hierarchy = {
-    name: "Notebook",
-    children: [
-      {name: "Data", children: [{name: "Tables", value: 4}, {name: "Files", value: 4}]},
-      {name: "Plots", children: [{name: "Statistical", value: 12}, {name: "Maps", value: 1}, {name: "Networks", value: 8}]},
-      {name: "Inputs", children: [{name: "Controls", value: 13}, {name: "Text", value: 10}]}
-    ]
-  };
+  // flare: the Notebook Kit built-in sample dataset (the class hierarchy of the Flare visualization toolkit; no data cell needed)
+  const hierarchy = d3.stratify().path((d) => d.name.replace(/\./g, "/"))(flare);   // "flare.vis.operator.Operator" -> "flare/vis/operator/Operator"
+  const label = (d) => d.data.name.split(".").pop();
+  // the whole tree has 252 nodes: show the first two levels below the root
+  const shown = hierarchy.copy();
+  shown.each((d) => { if (d.depth >= 2) d.children = undefined; });
 
-  const root = d3.tree().nodeSize([30, 120])(d3.hierarchy(hierarchy));
+  const root = d3.tree().nodeSize([13, 150])(shown);
   const nodes = root.descendants();
 
   display(Plot.plot({
-    title: "Tidy tree",
+    title: "Tidy tree: the packages of the Flare toolkit",
     axis: null,
-    height: 300,
-    marginRight: 100,
+    height: d3.max(nodes, (d) => d.x) - d3.min(nodes, (d) => d.x) + 40,
+    marginRight: 140,
     marks: [
       Plot.link(root.links(), {x1: (d) => d.source.y, y1: (d) => d.source.x, x2: (d) => d.target.y, y2: (d) => d.target.x}),
-      Plot.dot(nodes, {x: (d) => d.y, y: (d) => d.x, r: 4}),
-      Plot.text(nodes, {x: (d) => d.y, y: (d) => d.x, text: (d) => d.data.name, dx: 8, textAnchor: "start"})
+      Plot.dot(nodes, {x: (d) => d.y, y: (d) => d.x, r: 3}),
+      Plot.text(nodes, {x: (d) => d.y, y: (d) => d.x, text: label, dx: 7, textAnchor: "start", fontSize: 10})
     ]
   }));
 }
