@@ -7,7 +7,6 @@ files/*
 notebooks/*
 !notebooks/hello.onb.html
 !notebooks/penguin-explorer.onb.html
-!notebooks/table-examples.onb.html
 
 # VS Code extension: build output, test tooling, packages
 vscode/node_modules/
