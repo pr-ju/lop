@@ -66,7 +66,7 @@ main{box-sizing:content-box;width:max(90vw,704px);max-width:calc(100% - 128px);m
 #title{width:100%;min-width:0;text-align:center;border:1px solid transparent;border-radius:4px;outline:0;background:transparent;color:var(--c-111111, #111);font:500 15px/1.4 var(--sans);padding:3px 8px}
 #title:hover{background:var(--c-e9e9e9, #e9e9e9)}#title:focus{background:var(--c-ffffff, #fff);border-color:var(--c-cccccc, #ccc)}
 #problems{display:none;font:13px/1.5 var(--sans);background:var(--c-fff4f4, #fff4f4);border:1px solid var(--c-f0c4c4, #f0c4c4);border-radius:6px;padding:8px 12px;margin:0 0 14px;color:var(--c-8a1020, #8a1020)}
-#problems.show{display:block}#problems small{color:var(--c-aa6666, #a66)}
+#problems.show{display:block}#problems .px{cursor:pointer}#problems .px:hover{color:#c00}#problems small{color:var(--c-aa6666, #a66)}
 /* cells */
 .cell,.out :is(h1,h2,h3,h4,h5,h6){scroll-margin-top:62px}
 .cell{position:relative;border-left:4px solid var(--c-ececec, #ececec);transition:border-color .12s;padding:0 0 0 10px;margin:3px 0 3px -14px}
@@ -115,6 +115,7 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 #trash pre{margin:6px 0 0;padding:6px 8px;background:var(--c-f7f7f7, #f7f7f7);font:12px/1.45 var(--mono);max-height:8.7em;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--c-24292e, #24292e)}
 #toast.show{display:flex}#toast button{background:var(--c-ffffff, #fff);color:var(--c-222222, #222);border:0;border-radius:5px;padding:3px 10px;font:600 12px var(--sans);cursor:pointer}#toast button:hover{background:var(--c-e8eefc, #e8eefc)}#toast button[hidden]{display:none}
 .cell.deleting{border-left-color:var(--c-c0392b, #c0392b)!important}   /* while "Click again to delete this cell" is showing: the cell's line turns red, and back to its own colour when the pointer leaves the button */
+.cell.haserr{border-left-color:var(--c-8a1020, #8a1020)!important}   /* a cell whose code failed: a red line in the banner's red, gone once it runs cleanly */
 .gutter .del.armed::after{content:"Click again to delete this cell";position:absolute;left:36px;top:50%;transform:translateY(-50%);white-space:nowrap;background:var(--c-c0392b, #c0392b);color:var(--c-ffffff, #fff);font:12px/1 var(--sans);padding:6px 9px;border-radius:7px;box-shadow:0 2px 8px #0003;pointer-events:none;z-index:5}
 .gutter .hid.off{color:var(--c-bbbbbb, #bbb)}
 .gutter .gout{visibility:hidden}.cell.tools .gutter .gout{visibility:visible}   /* the left column is opened and closed by the "⋯" button of that cell; only one cell has it open, and that cell keeps its buttons showing while the pointer is elsewhere; the column's space stays reserved so nothing moves */
@@ -467,7 +468,7 @@ function define(c, t, fn) {
   mk(direct ?? (outputs.length ? `cell ${c.id}` : null), inputs, fn, {
     pending() { c.out.classList.add("pending"); },
     fulfilled(v) {
-      c.out.className = "out"; c.err = null;
+      c.out.className = "out"; c.err = null; refreshProblems();
       if (direct) values.set(direct, v);
       if (!hasView && !outputs.length && v !== undefined && v !== c.last) c.out.replaceChildren(render(v));
     },
@@ -504,7 +505,7 @@ function defineTable(c, cfg0) {
   const rowsOf = (d) => (Array.isArray(d) ? d : d && typeof d[Symbol.iterator] === "function" ? Array.from(d) : null);
   const obs = {
     pending() { c.out.classList.add("pending"); },
-    fulfilled(v) { c.out.className = "out"; c.err = null; if (name) values.set(name, v); },
+    fulfilled(v) { c.out.className = "out"; c.err = null; refreshProblems(); if (name) values.set(name, v); },
     rejected(e) { fail(c, e); }
   };
   const mk = (n, ins, def, o) => { const v = main.variable(o ?? NOOP); v.define(n, ins, def); c.vars.push(v); };
@@ -662,15 +663,17 @@ acBox.addEventListener("mousedown", (e) => { e.preventDefault(); const j = e.tar
 addEventListener("scroll", hideAC);
 
 // ---------- problems banner: group identical errors, and point "X is not defined" at the cell that should define X ----------
-let probTimer;
+let probTimer, probDismissed = "";
 const firstLine = (e) => String(e?.message ?? e).split("\n")[0];
 function refreshProblems() {
+  cells.forEach((c) => c.el.classList.toggle("haserr", !!c.err));
   clearTimeout(probTimer);
   probTimer = setTimeout(() => {
     const groups = new Map();
     cells.forEach((c, i) => { if (c.err) { const m = firstLine(c.err); groups.set(m, [...(groups.get(m) ?? []), i + 1]); } });
     const box = $("#problems");
-    box.classList.toggle("show", groups.size > 0);
+    const key = [...groups.keys()].join("\n"); if (!groups.size) probDismissed = "";
+    box.classList.toggle("show", groups.size > 0 && key !== probDismissed); box.dataset.key = key;
     box.innerHTML = [...groups].slice(0, 6).map(([m, ids]) => {
       let hint = "";
       const nd = /^(.+) is not defined$/.exec(m);
@@ -678,10 +681,12 @@ function refreshProblems() {
         const k = cells.findIndex((c) => isCode(c.type) && (c.compiled.includes(nd[1]) || scanDecl(c.value, c.type === OJS).has(nd[1])));
         hint = k < 0 ? " — no cell defines it" : cells[k].err ? ` — should come from cell ${k + 1}, which failed: ${esc(firstLine(cells[k].err))}` : ` — should come from cell ${k + 1}`;
       }
-      return `<div>✗ ${esc(m)} <small>(cells ${ids.slice(0, 8).join(", ")}${ids.length > 8 ? ", …" : ""})</small>${hint}</div>`;
+      return `<div><span class="px" title="Dismiss">✗</span> ${esc(m)} <small>(cells ${ids.slice(0, 8).join(", ")}${ids.length > 8 ? ", …" : ""})</small>${hint}</div>`;
     }).join("") + (groups.size > 6 ? `<div>… and ${groups.size - 6} more kinds of errors</div>` : "");
   }, 400);
 }
+
+$("#problems").onclick = (e) => { if (e.target.closest(".px")) { probDismissed = $("#problems").dataset.key; $("#problems").classList.remove("show"); } };
 
 const renumber = () => { cells.forEach((c, i) => { c.num.textContent = i + 1; c.num.title = `Cell ${i + 1}`; }); layout(); outlineSoon(); };
 
@@ -967,7 +972,7 @@ function makeCell(spec, before) {
   delBtn.onmouseleave = disarm;
   delBtn.onclick = () => {
     if (!delBtn.classList.contains("armed")) { delBtn.classList.add("armed"); c.el.classList.add("deleting"); delBtn.title = ""; delTimer = setTimeout(disarm, 3000); return; } // first click only arms
-    disarm(); rememberDeleted(c); undefine(c); c.el.remove(); c.add.remove(); cells.splice(cells.indexOf(c), 1); normalizeWidths(); renumber(); paintAll(); save();
+    disarm(); rememberDeleted(c); undefine(c); c.el.remove(); c.add.remove(); cells.splice(cells.indexOf(c), 1); normalizeWidths(); renumber(); paintAll(); refreshProblems(); save();
   };
   c.el.querySelector(".hid").onclick = () => { c.hidden = !c.hidden; syncUI(c); save(); };
   c.el.querySelector(".gmore").onclick = () => { document.querySelectorAll(".cell.tools").forEach((x) => x !== c.el && x.classList.remove("tools")); c.el.classList.toggle("tools"); };
