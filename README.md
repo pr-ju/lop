@@ -147,25 +147,28 @@ At the very end of a notebook, below a thin line, are the **Deleted cells** butt
 
 ### Cells and their gutter
 
-Move the mouse into the left margin of a cell and two columns of small buttons appear, the first one 15 px from the window's edge. The column next to the cell has the everyday buttons; the **⋯** button opens a second column to its left with the rest.
+Move the mouse into the left margin of a cell and a column of small buttons appears, the first one 15 px from the window's edge. Next to the cell are the everyday buttons. Two more buttons open a **second level**, to the left of them: **⋯** opens the *cell tools*, the four-way arrow below it opens the *layout tools*. Only one second level is open at a time, and they share the same space: clicking the button of the other level closes the open one and opens the other, clicking the same button closes it.
 
-<img src="docs/screenshots/cell-gutter.png" alt="The two columns of cell buttons, with the second column opened by the ⋯ button" width="560">
+<img src="docs/screenshots/cell-gutter.png" alt="The gutter of a cell with the cell tools open (left) and with the layout tools open (right)" width="720">
 
 | Button | Where | Action |
 |---|---|---|
 | ▶ | next to the cell | Run this cell. |
 | ‹› | next to the cell | Show or hide this cell's code. (Clicking the thin line to the left of the cell does the same.) |
-| ⋯ | next to the cell | Open or close the left column for this cell. Only one cell has it open at a time; that cell keeps its buttons showing while the mouse is elsewhere, and they are drawn above the neighbouring cells' buttons so ⋯ can always be reached. |
-| Eye icon | left column | Hide or show the cell's *output* (it is saved as the `hidden` attribute). |
-| Type badge (`JS`, `MD`, `HTML`, …) | left column | Click to change the cell's type. |
-| Console icon (a small terminal) | left column | Turn the cell's **console** on or off (JavaScript cells only, see below). |
-| ↑ ↓ | left column | Move the cell up or down. |
-| Merge icon (two boxes, arrow up) | left column | Put this cell **side by side** with the row above (see below). Greyed out in the first row. |
-| ✕ | left column | Delete the cell. The first click arms the button: it turns red with "Click again to delete this cell" and the cell's left border turns red too; moving the mouse away (or 3 seconds) cancels. The second click deletes. |
+| ⋯ | next to the cell | Open or close the **cell tools**. Only one cell has a second level open at a time; that cell keeps its buttons showing while the mouse is elsewhere, and they are drawn above the neighbouring cells' buttons so the buttons can always be reached. |
+| Four-way arrow | next to the cell | Open or close the **layout tools** of this cell. |
+| Eye icon | cell tools | Hide or show the cell's *output* (it is saved as the `hidden` attribute). |
+| Type badge (`JS`, `MD`, `HTML`, …) | cell tools | Click to change the cell's type. |
+| Console icon (a small terminal) | cell tools | Turn the cell's **console** on or off (JavaScript cells only, see below). |
+| ✕ | cell tools | Delete the cell. The first click arms the button: it turns red with "Click again to delete this cell" and the cell's left border turns red too; moving the mouse away (or 3 seconds) cancels. The second click deletes. |
+| ↑ ↓ | layout tools | Move the cell **up or down by rows**. A cell alone in its row jumps over the whole row above or below. A cell inside a row of several cells leaves it into a row of its own, above or below that row. Greyed out for a cell alone in the first (↑) or last (↓) row. |
+| ← → | layout tools | Move the cell **left or right inside its row**: it swaps places with its neighbour, and each keeps its width. Greyed out at the ends of the row, and for a cell that is alone in its row. |
+| Merge icon, arrow up | layout tools | Put this cell **side by side** with the row above (see below). Greyed out in the first row. |
+| Merge icon, arrow down | layout tools | The same with the row below: the cell joins it at its start. Greyed out in the last row. |
 
 **Console of a cell.** `console.log` and its relatives normally only write to the browser's developer tools, which a notebook user rarely has open (and in VS Code they are hidden). Turn the console button on for a cell and a **Console** strip appears under its output; the cell is run again, with a `console` of its own. The strip shows what *this* cell logs, one row per call: `log`, `info`, `debug` (grey), `warn` (yellow) and `error` (red), objects and arrays as expandable trees, `%s %d %f` placeholders, `count`, `time` / `timeEnd`, `group` / `groupEnd` (indented), `assert`, `table` (as a tree) and `clear`. An error of the cell is added as a line as well. The messages are still sent to the browser's console too. Each run starts with an empty strip, and **Clear** empties it by hand. Turning the button off removes the strip from the page; the cell keeps running as before and is not run again. The state is not saved in the file. Cells that use `import.meta` cannot get their own console; their messages reach the browser's console only (the strip says so).
 
-<img src="docs/screenshots/cell-console.png" alt="A cell with the console turned on: the Console strip with three messages sits under the chart, the console button is highlighted in the second column of the gutter" width="720">
+<img src="docs/screenshots/cell-console.png" alt="A cell with the console turned on: the Console strip with three messages sits under the chart, the console button is highlighted in the cell tools of the gutter" width="720">
 
 **Undo a deletion.** After a cell is deleted a message "Cell N deleted · **Undo**" appears at the bottom left for 12 seconds. Besides its button, **Cmd/Ctrl+Z** (when the cursor is not inside a text field) restores the most recently deleted cell at its old position, and again for the one before, up to 50 cells. The Undo button and Cmd/Ctrl+Z know the cells deleted since the page was opened; older deletions are in **Deleted cells** (the button at the end of the notebook, see above), which also survives reloads. In the VS Code version the editor's own **Edit ▸ Undo** (Cmd+Z) brings a deleted cell back as well, because deleting a cell is an ordinary edit of the file.
 
@@ -173,7 +176,7 @@ Move the mouse into the left margin of a cell and two columns of small buttons a
 
 <img src="docs/screenshots/side-by-side.png" alt="Three cells side by side (34 / 33 / 33), with the buttons of the middle cell open in the gap" width="720">
 
-- **Merge:** the merge button in the left column moves the cell into the row above, and all cells of that row get the same width: two cells 50 / 50, three 34 / 33 / 33, then 25 each, up to six per row. If the cell was in the middle of its own row it jumps to the end of the row above; the cells it leaves share its width.
+- **Merge:** the merge buttons of the layout tools move the cell into the row above (or, with the other button, into the row below), and all cells of that row get the same width: two cells 50 / 50, three 34 / 33 / 33, then 25 each, up to six per row. If the cell was in the middle of its own row it jumps to the end of the row above; the cells it leaves share its width.
 - **Resize:** hover a cell's left border where it touches the cell before it: the pointer becomes ↔. Drag it to move the line between the two cells; their total stays the same (minimum 10% each). A click on that border without dragging still shows or hides the code.
 - **Space between cells:** every cell keeps a strip of 90 px at its left for its buttons, so in a row the buttons of the second cell appear in the gap between the two cells. Equal widths give equal content.
 - **Tidying:** when a cell is deleted, moved or merged, a lone cell goes back to full width and a row that no longer adds up to 100 is scaled to 100. Undo after a delete puts the row back as it was. A new cell is always added below a row, never into it, and the "add" bar sits below the last cell of each row.

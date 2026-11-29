@@ -104,20 +104,21 @@ html.lines-hidden .cell:not(.code) .cellnum{opacity:0;transition:color .12s,opac
 .cell.rowmid .linehit{left:-7px;width:18px;cursor:col-resize}.cell.rowmid:has(.linehit:hover){border-left-color:var(--blue)}
 body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!important}
 .cell::before{content:"";position:absolute;left:-87px;top:0;bottom:0;width:87px} /* invisible hover strip: hovering the margin reveals the gutter */
-.gutter{position:absolute;left:-87px;top:0;bottom:0;width:63px;display:flex;gap:3px;opacity:0;pointer-events:none}   /* two columns: .gout (move up, move down, delete) left of .gin (run, code, output, type) next to the cell */
+.gutter{position:absolute;left:-87px;top:0;bottom:0;width:63px;display:flex;gap:3px;opacity:0;pointer-events:none}   /* a slot for the second level (the cell tools or the layout tools, one at a time) left of the first column .gin */   /* two columns: .gout (move up, move down, delete) left of .gin (run, code, output, type) next to the cell */
 .gutter .gcol{align-self:flex-start;position:sticky;z-index:6;top:56px;display:flex;flex-direction:column;gap:3px;padding-top:0} /* follows you down a long cell, below the sticky header */
 .cell:hover .gutter,.cell:has(textarea:focus) .gutter{opacity:1;pointer-events:auto}
 .cell:has(textarea:focus){z-index:2}.cell:hover{z-index:3} /* the hovered cell's (tall) gutter always wins over neighbours' */
 .gutter button{width:30px;height:24px;border-radius:7px;border:1px solid var(--c-cccccc, #ccc);background:var(--c-ffffff, #fff);color:var(--blue);padding:0;font-size:11px}
 .gutter button:hover{background:var(--blue);color:var(--c-ffffff, #fff)}
 .gutter .typebtn{font:700 9px/1 var(--sans);letter-spacing:-.3px}
-.gutter .up{margin-top:6px}   /* output + type, then a small gap, then move up / down / delete */
+.gutter .gslot{width:30px;display:grid;grid-template-rows:minmax(0,1fr)}.gutter .gslot>.gcol{grid-area:1/1;z-index:7}   /* both second levels share this space */
+.gutter .del,.gutter .merge{margin-top:6px}   /* eye, type, console, then a small gap, then delete; the four moves, then a gap, then the two merges */
 .gutter .tool{color:var(--c-555555, #555);font-size:14px;line-height:1;padding:0 0 1px;display:flex;align-items:center;justify-content:center}
 .gutter .tool:hover{background:var(--c-555555, #555);color:var(--c-ffffff, #fff)}
 .gutter .del:hover,.gutter .del.armed{background:var(--c-c0392b, #c0392b);border-color:var(--c-c0392b, #c0392b)}
 .gutter .del{position:relative}
 .gutter .del.armed{color:var(--c-ffffff, #fff)}
-.gutter .merge.off{opacity:.35;pointer-events:none}
+.gutter .tool.off{opacity:.35;pointer-events:none}
 #toast{position:fixed;left:16px;bottom:16px;z-index:70;display:none;align-items:center;gap:12px;max-width:calc(100vw - 32px);background:var(--c-333333, #333);color:var(--c-ffffff, #fff);font:13px var(--sans);padding:8px 8px 8px 14px;border-radius:8px;box-shadow:0 4px 16px #0004}
 #trashfoot{margin:36px 0 0;padding:14px 0 0;border-top:1px solid var(--c-d9d9d9, #d9d9d9);font:13px var(--sans)}   /* the end of the notebook: a line, then the button */
 #footrow>button{border:1px solid var(--c-cccccc, #ccc);background:var(--c-ffffff, #fff);border-radius:4px;padding:2px 8px;font:13px var(--sans);cursor:pointer}#footrow>button:hover{background:var(--c-e9e9e9, #e9e9e9)}
@@ -137,9 +138,9 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 .cell.haserr{border-left-color:var(--c-8a1020, #8a1020)!important}   /* a cell whose code failed: a red line in the banner's red, gone once it runs cleanly */
 .gutter .del.armed::after{content:"Click again to delete this cell";position:absolute;left:36px;top:50%;transform:translateY(-50%);white-space:nowrap;background:var(--c-c0392b, #c0392b);color:var(--c-ffffff, #fff);font:12px/1 var(--sans);padding:6px 9px;border-radius:7px;box-shadow:0 2px 8px #0003;pointer-events:none;z-index:5}
 .gutter .hid.off{color:var(--c-bbbbbb, #bbb)}
-.gutter .gout{visibility:hidden}.cell.tools .gutter .gout{visibility:visible}   /* the left column is opened and closed by the "⋯" button of that cell; only one cell has it open, and that cell keeps its buttons showing while the pointer is elsewhere; the column's space stays reserved so nothing moves */
+.gutter .gout{visibility:hidden}.cell.tools[data-lv=cell] .gutter .gcellcol,.cell.tools[data-lv=layout] .gutter .glaycol{visibility:visible}   /* the left column is opened and closed by the "⋯" button of that cell; only one cell has it open, and that cell keeps its buttons showing while the pointer is elsewhere; the column's space stays reserved so nothing moves */
 .cell.tools{z-index:4}.cell.tools .gutter{opacity:1;pointer-events:auto}   /* above the hovered neighbour (z-index 3): the open column is never covered, so it can always be closed */
-.cell.tools .gutter .gmore{background:var(--c-e8eefc, #e8eefc);color:var(--blue)}
+.cell.tools[data-lv=cell] .gutter .gmore,.cell.tools[data-lv=layout] .gutter .glay{background:var(--c-e8eefc, #e8eefc);color:var(--blue)}
 #typemenu{position:fixed;z-index:60;display:none;min-width:170px;background:var(--c-ffffff, #fff);border:1px solid var(--c-cccccc, #ccc);border-radius:6px;box-shadow:0 6px 20px #0003;font:13px var(--sans);padding:4px 0}
 #typemenu div{padding:5px 12px;cursor:pointer}#typemenu div:hover{background:var(--c-eef2fc, #eef2fc)}#typemenu div.sel{font-weight:700;color:var(--blue)}
 .gutter .tog{font-size:26px;line-height:1;padding:0 0 4px;display:flex;align-items:center;justify-content:center} /* bigger symbol, same 26px button */
@@ -870,6 +871,13 @@ function layout() {
     c.add.classList.toggle("skip", k < row.length - 1);
     const can = ri > 0 && rows[ri - 1].length < MAX_COLS, mb = c.el.querySelector(".merge");
     mb.classList.toggle("off", !can); mb.title = ri === 0 ? "Merge with the row above (there is none)" : can ? "Merge with the row above: side by side" : `The row above has ${MAX_COLS} cells already`;
+    const canDown = ri < rows.length - 1 && rows[ri + 1].length < MAX_COLS, md = c.el.querySelector(".mergedown");
+    md.classList.toggle("off", !canDown); md.title = ri === rows.length - 1 ? "Merge with the row below (there is none)" : canDown ? "Merge with the row below: side by side" : `The row below has ${MAX_COLS} cells already`;
+    const alone = row.length === 1, upBtn = c.el.querySelector(".up"), downBtn = c.el.querySelector(".down"), leftBtn = c.el.querySelector(".left"), rightBtn = c.el.querySelector(".right");
+    upBtn.classList.toggle("off", alone && ri === 0); upBtn.title = alone ? (ri === 0 ? "Move up (it is the first row)" : "Move up: above the row before") : "Move up: out of this row, into a row of its own above it";
+    downBtn.classList.toggle("off", alone && ri === rows.length - 1); downBtn.title = alone ? (ri === rows.length - 1 ? "Move down (it is the last row)" : "Move down: below the next row") : "Move down: out of this row, into a row of its own below it";
+    leftBtn.classList.toggle("off", k === 0); leftBtn.title = alone ? "Move left (the cell is alone in its row)" : k === 0 ? "Move left (it is the first in its row)" : "Move left: swap with the cell before";
+    rightBtn.classList.toggle("off", k === row.length - 1); rightBtn.title = alone ? "Move right (the cell is alone in its row)" : k === row.length - 1 ? "Move right (it is the last in its row)" : "Move right: swap with the cell after";
   }));
 }
 const evenSplit = (k) => Array.from({length: k}, (_, i) => Math.floor(100 / k) + (i < 100 % k ? 1 : 0));   // 2 → 50 50, 3 → 34 33 33
@@ -890,6 +898,28 @@ function mergeUp(c) {   // the cell joins the row above; everyone in it gets the
     nb.insertBefore(c.el, last.add.nextSibling); nb.insertBefore(c.add, c.el.nextSibling);
   }
   const group = [...up, c], ws = evenSplit(group.length);
+  group.forEach((x, i) => { x.attrs.width = String(ws[i]); });
+  normalizeWidths(); renumber(); save();
+}
+function placeCell(c, ref, after) {   // moves a cell (and its "add" bar) before or after another cell
+  cells.splice(cells.indexOf(c), 1); cells.splice(cells.indexOf(ref) + (after ? 1 : 0), 0, c);
+  const nb = $("#nb"); nb.insertBefore(c.el, after ? ref.add.nextSibling : ref.el); nb.insertBefore(c.add, c.el.nextSibling);
+}
+function moveRow(c, d) {   // up / down: a cell alone in its row jumps over the whole row above / below; a cell in a row leaves it into a row of its own
+  const rows = rowsOf(), ri = rows.findIndex((r) => r.includes(c)), row = rows[ri];
+  if (row.length > 1) { delete c.attrs.width; placeCell(c, d < 0 ? row[0] : row.at(-1), d > 0); }
+  else { const target = rows[ri + d]; if (!target) return; placeCell(c, d < 0 ? target[0] : target.at(-1), d > 0); }
+  normalizeWidths(); renumber(); save();
+}
+function moveInRow(c, d) {   // left / right: swap places with the neighbour in the row (each keeps its width)
+  const row = rowsOf().find((r) => r.includes(c)), j = row.indexOf(c) + d; if (j < 0 || j >= row.length) return;
+  placeCell(c, row[j], d > 0); normalizeWidths(); renumber(); save();
+}
+function mergeDown(c) {   // the cell joins the row below, at its start; everyone in it gets the same width
+  const rows = rowsOf(), ri = rows.findIndex((r) => r.includes(c)); if (ri < 0 || ri >= rows.length - 1 || rows[ri + 1].length >= MAX_COLS) return;
+  const down = rows[ri + 1];
+  if (cells.indexOf(c) + 1 !== cells.indexOf(down[0])) placeCell(c, down[0], false);   // it was not the last of its row: it jumps down to the start of the row below
+  const group = [c, ...down], ws = evenSplit(group.length);
   group.forEach((x, i) => { x.attrs.width = String(ws[i]); });
   normalizeWidths(); renumber(); save();
 }
@@ -1129,8 +1159,8 @@ function makeCell(spec, before) {
   if (c.type === DT) c.open = false;
   c.pinned = c.open;       // `pinned` in the file = the code is open (one state, saved)
   c.el = el("section", c.type === DT ? "cell cell-dt" : "cell");
-  c.el.innerHTML = `<div class="cellnum"></div><div class="linehit" title="Show / hide code"></div><div class="gutter"><div class="gcol gout"><button class="hid tool" title="Hide output"></button><button class="typebtn" title="Cell type"></button><button class="cons tool" title="Console: show what this cell logs under its output (turning it on runs the cell again)" aria-pressed="false"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M4.5 6.3l2.2 1.7-2.2 1.7M8.4 10h3"/></svg></button><button class="up tool" title="Move up">↑</button><button class="down tool" title="Move down">↓</button><button class="merge tool" title="Merge with the row above: side by side"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><rect x="1.5" y="1.5" width="5.5" height="6.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="6.5" rx="1"/><path d="M8 14.5v-4M5.8 12.6L8 10.4l2.2 2.2"/></svg></button><button class="del tool" title="Delete cell">✕</button></div>
-    <div class="gcol gin"><button class="run" title="Run (Shift-Enter)">▶</button><button class="tog" title="Show / hide code">‹›</button><button class="gmore tool" title="More cell tools: move, delete, output, type"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><circle cx="3.2" cy="8" r="1.9"/><circle cx="8" cy="8" r="1.9"/><circle cx="12.8" cy="8" r="1.9"/></svg></button></div></div>
+  c.el.innerHTML = `<div class="cellnum"></div><div class="linehit" title="Show / hide code"></div><div class="gutter"><div class="gslot"><div class="gcol gout gcellcol"><button class="hid tool" title="Hide output"></button><button class="typebtn" title="Cell type"></button><button class="cons tool" title="Console: show what this cell logs under its output (turning it on runs the cell again)" aria-pressed="false"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M4.5 6.3l2.2 1.7-2.2 1.7M8.4 10h3"/></svg></button><button class="del tool" title="Delete cell">✕</button></div><div class="gcol gout glaycol"><button class="up tool" title="Move up">↑</button><button class="down tool" title="Move down">↓</button><button class="left tool" title="Move left">←</button><button class="right tool" title="Move right">→</button><button class="merge tool" title="Merge with the row above: side by side"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><rect x="1.5" y="1.5" width="5.5" height="6.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="6.5" rx="1"/><path d="M8 14.5v-4M5.8 12.6L8 10.4l2.2 2.2"/></svg></button><button class="mergedown tool" title="Merge with the row below: side by side"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><g transform="translate(0 16) scale(1 -1)"><rect x="1.5" y="1.5" width="5.5" height="6.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="6.5" rx="1"/><path d="M8 14.5v-4M5.8 12.6L8 10.4l2.2 2.2"/></g></svg></button></div></div>
+    <div class="gcol gin"><button class="run" title="Run (Shift-Enter)">▶</button><button class="tog" title="Show / hide code">‹›</button><button class="gmore tool" title="Cell tools: output, type, console, delete"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><circle cx="3.2" cy="8" r="1.9"/><circle cx="8" cy="8" r="1.9"/><circle cx="12.8" cy="8" r="1.9"/></svg></button><button class="glay tool" title="Layout: move and merge cells"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5v13M1.5 8h13M8 1.5L6 3.5M8 1.5l2 2M8 14.5l-2-2M8 14.5l2-2M1.5 8l2-2M1.5 8l2 2M14.5 8l-2-2M14.5 8l-2 2"/></svg></button></div></div>
     <div class="out"></div><div class="editor"><pre class="hl"><code></code></pre><textarea spellcheck="false" rows="1" autocapitalize="off" autocomplete="off"></textarea></div><div class="peek"></div>`;
   Object.assign(c, {ta: c.el.querySelector("textarea"), code: c.el.querySelector("code"), out: c.el.querySelector(".out"), num: c.el.querySelector(".cellnum"), peek: c.el.querySelector(".peek"), typeBtn: c.el.querySelector(".typebtn"), hidBtn: c.el.querySelector(".hid"), consBtn: c.el.querySelector(".cons")});
   c.ta.value = c.value;
@@ -1183,10 +1213,16 @@ function makeCell(spec, before) {
   };
   c.el.querySelector(".hid").onclick = () => { c.hidden = !c.hidden; syncUI(c); save(); };
   c.consBtn.onclick = () => (c.consoleOn ? consoleOff(c) : consoleOn(c));
-  c.el.querySelector(".gmore").onclick = () => { document.querySelectorAll(".cell.tools").forEach((x) => x !== c.el && x.classList.remove("tools")); c.el.classList.toggle("tools"); };
-  c.el.querySelector(".up").onclick = () => move(c, -1);
-  c.el.querySelector(".down").onclick = () => move(c, 1);
+  // the second level: the cell tools (⋯) or the layout tools, one at a time and in the same place; the button of the other one closes this one and opens that one
+  const level = (lv) => { document.querySelectorAll(".cell.tools").forEach((x) => { if (x !== c.el) { x.classList.remove("tools"); delete x.dataset.lv; } }); if (c.el.classList.contains("tools") && c.el.dataset.lv === lv) { c.el.classList.remove("tools"); delete c.el.dataset.lv; } else { c.el.classList.add("tools"); c.el.dataset.lv = lv; } };
+  c.el.querySelector(".gmore").onclick = () => level("cell");
+  c.el.querySelector(".glay").onclick = () => level("layout");
+  c.el.querySelector(".up").onclick = () => moveRow(c, -1);
+  c.el.querySelector(".down").onclick = () => moveRow(c, 1);
+  c.el.querySelector(".left").onclick = () => moveInRow(c, -1);
+  c.el.querySelector(".right").onclick = () => moveInRow(c, 1);
   c.el.querySelector(".merge").onclick = () => mergeUp(c);
+  c.el.querySelector(".mergedown").onclick = () => mergeDown(c);
 
   const nb = $("#nb"), ref = before ?? null;
   nb.insertBefore(c.el, ref); nb.insertBefore(c.add, ref);
@@ -1275,14 +1311,6 @@ function insert(i, spec) {
   focusCell(c); save(); return c;
 }
 
-function move(c, d) {
-  const i = cells.indexOf(c), j = i + d;
-  if (j < 0 || j >= cells.length) return;
-  const other = cells[j], nb = $("#nb");
-  [cells[i], cells[j]] = [cells[j], cells[i]]; normalizeWidths(); renumber();
-  nb.insertBefore(c.el, d < 0 ? other.el : other.add.nextSibling); nb.insertBefore(c.add, c.el.nextSibling);
-  save();
-}
 
 async function open(n) {
   cells.forEach(undefine); cells = []; values.clear(); $("#nb").replaceChildren(topBar); deleted.length = 0; hideToast(); hideTrash();
