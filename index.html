@@ -90,7 +90,7 @@ main{box-sizing:content-box;width:max(90vw,704px);max-width:calc(100% - 128px);m
 .cell{position:relative;border-left:4px solid var(--c-ececec, #ececec);transition:border-color .12s;padding:0 0 0 10px;margin:3px 0 3px -14px}
 .cell.code{border-left-color:var(--blue)}
 .cell:hover:not(.code){border-left-color:var(--c-d3d3d3, #d3d3d3)}
-.cellnum{position:absolute;left:-14px;transform:translateX(-50%);white-space:nowrap;top:9px;font:300 12px/1 var(--sans);color:var(--c-b8b8b8, #b8b8b8);user-select:none;pointer-events:none;transition:color .12s}
+.cellnum{position:absolute;left:-14px;transform:translateX(-50%);white-space:nowrap;top:6px;font:300 12px/1 var(--sans);color:var(--c-b8b8b8, #b8b8b8);user-select:none;pointer-events:none;transition:color .12s}
 .cell:hover .cellnum{color:var(--c-8f8f8f, #8f8f8f)}
 html.lines-hidden .cell:not(.code) .cellnum{opacity:0;transition:color .12s,opacity .12s}html.lines-hidden .cell:not(.code):hover .cellnum{opacity:1}   /* View ▸ Cell Marker ▸ On hover: the cell number follows the line: shown on hover, and always for open-code cells (their blue line stays) */
 .linehit{position:absolute;left:-4px;top:0;bottom:0;width:12px;cursor:pointer} /* the line itself is a click target for show/hide code */
@@ -105,7 +105,7 @@ html.lines-hidden .cell:not(.code) .cellnum{opacity:0;transition:color .12s,opac
 body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!important}
 .cell::before{content:"";position:absolute;left:-87px;top:0;bottom:0;width:87px} /* invisible hover strip: hovering the margin reveals the gutter */
 .gutter{position:absolute;left:-87px;top:0;bottom:0;width:63px;display:flex;gap:3px;opacity:0;pointer-events:none}   /* two columns: .gout (move up, move down, delete) left of .gin (run, code, output, type) next to the cell */
-.gutter .gcol{align-self:flex-start;position:sticky;z-index:6;top:56px;display:flex;flex-direction:column;gap:3px;padding-top:3px} /* follows you down a long cell, below the sticky header */
+.gutter .gcol{align-self:flex-start;position:sticky;z-index:6;top:56px;display:flex;flex-direction:column;gap:3px;padding-top:0} /* follows you down a long cell, below the sticky header */
 .cell:hover .gutter,.cell:has(textarea:focus) .gutter{opacity:1;pointer-events:auto}
 .cell:has(textarea:focus){z-index:2}.cell:hover{z-index:3} /* the hovered cell's (tall) gutter always wins over neighbours' */
 .gutter button{width:30px;height:24px;border-radius:7px;border:1px solid var(--c-cccccc, #ccc);background:var(--c-ffffff, #fff);color:var(--blue);padding:0;font-size:11px}
@@ -169,7 +169,7 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 .cconsole .ch .cn{font-weight:300;letter-spacing:0}.cconsole .ch .cc{margin-left:auto;border:0;background:none;color:inherit;font:inherit;cursor:pointer;text-decoration:underline;padding:0}
 .cconsole .cb{max-height:220px;overflow:auto}.cconsole .cb:empty::before{content:"nothing logged yet";display:block;padding:6px 8px;font:12px var(--sans);opacity:.5}
 .crow{padding:2px 8px;border-bottom:1px solid rgba(128,128,128,.15);white-space:pre-wrap;overflow-wrap:anywhere}.crow:last-child{border-bottom:0}
-.crow>*{vertical-align:top}.crow>*+*{margin-left:.6em}
+.crow>*{vertical-align:top}.crow>*+*{margin-left:.6em}.crow>.observablehq{display:inline-block;vertical-align:baseline}   /* the parts of one call stay on one line, like in the browser's console */
 .crow.warn{background:rgba(245,166,35,.16)}.crow.error{background:rgba(214,64,64,.11);color:#b00020}.crow.info{color:#2c5cc5}.crow.debug{opacity:.6}.crow.grp{font-weight:600}
 .out.error{color:var(--c-b00020, #b00020);font:13px var(--mono);white-space:pre-wrap}
 .out.error details{font:12px var(--sans);color:var(--c-555555, #555);margin-top:6px}.out.error pre{max-height:260px;overflow:auto;font:12px var(--mono)}
