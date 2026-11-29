@@ -890,6 +890,10 @@ function normalizeWidths() {   // after cells moved or went away: a lone cell is
     row.forEach((c, i) => { c.attrs.width = String(ws[i]); });
   }
 }
+function follow(c, change) {   // runs a layout change and scrolls along, so the moved cell stays where it was on the screen
+  const top = c.el.getBoundingClientRect().top; change();
+  const dy = c.el.getBoundingClientRect().top - top; if (Math.abs(dy) > 1) window.scrollBy(0, dy);
+}
 function mergeUp(c) {   // the cell joins the row above; everyone in it gets the same width
   const rows = rowsOf(), ri = rows.findIndex((r) => r.includes(c)); if (ri < 1 || rows[ri - 1].length >= MAX_COLS) return;
   const up = rows[ri - 1], last = up.at(-1), from = cells.indexOf(c), nb = $("#nb");
@@ -1217,12 +1221,12 @@ function makeCell(spec, before) {
   const level = (lv) => { document.querySelectorAll(".cell.tools").forEach((x) => { if (x !== c.el) { x.classList.remove("tools"); delete x.dataset.lv; } }); if (c.el.classList.contains("tools") && c.el.dataset.lv === lv) { c.el.classList.remove("tools"); delete c.el.dataset.lv; } else { c.el.classList.add("tools"); c.el.dataset.lv = lv; } };
   c.el.querySelector(".gmore").onclick = () => level("cell");
   c.el.querySelector(".glay").onclick = () => level("layout");
-  c.el.querySelector(".up").onclick = () => moveRow(c, -1);
-  c.el.querySelector(".down").onclick = () => moveRow(c, 1);
-  c.el.querySelector(".left").onclick = () => moveInRow(c, -1);
-  c.el.querySelector(".right").onclick = () => moveInRow(c, 1);
-  c.el.querySelector(".merge").onclick = () => mergeUp(c);
-  c.el.querySelector(".mergedown").onclick = () => mergeDown(c);
+  c.el.querySelector(".up").onclick = () => follow(c, () => moveRow(c, -1));
+  c.el.querySelector(".down").onclick = () => follow(c, () => moveRow(c, 1));
+  c.el.querySelector(".left").onclick = () => follow(c, () => moveInRow(c, -1));
+  c.el.querySelector(".right").onclick = () => follow(c, () => moveInRow(c, 1));
+  c.el.querySelector(".merge").onclick = () => follow(c, () => mergeUp(c));
+  c.el.querySelector(".mergedown").onclick = () => follow(c, () => mergeDown(c));
 
   const nb = $("#nb"), ref = before ?? null;
   nb.insertBefore(c.el, ref); nb.insertBefore(c.add, ref);
