@@ -203,18 +203,50 @@ Between any two cells (and above the first and below the last) there is a thin b
 
 ### Keyboard shortcuts
 
+The shortcuts follow [Observable's](https://observablehq.github.io/documentation/misc/keyboard-shortcuts); only the features that are LOP's own have keys of their own (marked *LOP*). **Mod** is Cmd on a Mac and Ctrl elsewhere. Browsers keep some keys for themselves (for example Cmd-1 / 2 / 3 switch browser tabs in Chrome); inside VS Code the editor may do the same.
+
+**In a cell's code**
+
 | Keys | Action |
 |---|---|
 | **Shift-Enter** | Run the current cell and move to the next one (a new JavaScript cell is created if you are on the last cell). |
-| **Ctrl/Cmd-Enter** | Run the current cell and stay in it. |
-| **Ctrl/Cmd-S** | Save immediately. |
-| **Space** | Quick look: show the output of the cell under the mouse in a big frame (not while typing in a field). Space or Esc closes it. |
-| **Alt+Space** | Quick look at the cell you are editing. |
+| **Mod-Enter** | Insert a new JavaScript cell **below** (**Shift-Mod-Enter**: above). |
+| **Alt-Enter** | Split the cell at the caret: the text after it goes into a new cell below (**Alt-Shift-Enter**: the caret stays in the upper cell). |
+| **Alt-Backspace** | At the very start of a cell: merge it into the cell above (same type only; Undo brings the cell back). |
+| **Ctrl-Alt-D** | At the very end of a cell: merge the cell below into it. |
+| **Mod-1 / Mod-2 / Mod-3** | Change the cell to JavaScript / Markdown / HTML. |
+| **Mod-,** | Show or hide the cell's output. |
+| **Mod-/** | Comment or uncomment the selected lines (JavaScript cells). |
+| **Ctrl-Shift-↑ / ↓** | Move the cell up or down by rows. |
+| **Alt-Shift-↑ / ↓** | Put the caret into the cell above / below. |
+| **Mod-S** | Save immediately. |
 | **Ctrl-Space** | Open the autocomplete list (it also opens by itself while you type). |
 | **↑ / ↓**, **Tab** or **Enter** | Move through and accept an autocomplete suggestion. |
 | **Tab** | Without a suggestion list: insert two spaces. |
 | **Enter** | Insert a newline and keep the indentation (one level deeper after `{`, `[` or `(`). |
-| **Esc** | Close the autocomplete list or a menu; in an editor, leave the cell. |
+| **Esc** | Close the autocomplete list or a menu; in an editor, leave the cell and **select** it. |
+| **Alt+Space** | *LOP:* quick look at the cell you are editing. |
+
+**Cell selection** (press **Esc** in a cell; click anywhere to leave it)
+
+| Keys | Action |
+|---|---|
+| **J** / **K** (or ↓ / ↑) | Select the next / previous cell. |
+| **Enter** | Go into the selected cell (puts the caret in it). |
+| **Shift-Enter** | Run the selected cell. |
+| **O** / **Shift-O** (or **Mod-Enter** / **Shift-Mod-Enter**) | Insert a cell below / above. |
+| **D** (or **Alt-Backspace**) | Delete the cell (Undo below). |
+| **,** | Show or hide its output. |
+| **Alt-↑ / ↓** | Move the cell up or down. |
+| **Esc** | Clear the selection. |
+
+**Anywhere on the page**
+
+| Keys | Action |
+|---|---|
+| **/** | Put the caret into the search field (when no cell is focused or selected). |
+| **Mod-Z** | Undo a deleted cell (not while typing in a field, where it undoes the typing). |
+| **Space** | *LOP:* quick look at the output of the cell under the mouse in a big frame. Space or Esc closes it. |
 
 ### Editing aids
 

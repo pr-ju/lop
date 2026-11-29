@@ -141,6 +141,8 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 .gutter .gout{visibility:hidden}.cell.tools[data-lv=cell] .gutter .gcellcol,.cell.tools[data-lv=layout] .gutter .glaycol{visibility:visible}   /* the left column is opened and closed by the "⋯" button of that cell; only one cell has it open, and that cell keeps its buttons showing while the pointer is elsewhere; the column's space stays reserved so nothing moves */
 .cell.tools{z-index:4}.cell.tools .gutter{opacity:1;pointer-events:auto}   /* above the hovered neighbour (z-index 3): the open column is never covered, so it can always be closed */
 .cell.tools[data-lv=cell] .gutter .gmore,.cell.tools[data-lv=layout] .gutter .glay{background:var(--c-e8eefc, #e8eefc);color:var(--blue)}
+/* selected cell (Esc, then J / K / Enter / D …, as in Observable) */
+.cell.selcell{outline:2px solid var(--blue);outline-offset:3px;border-radius:2px}
 #qlook{position:fixed;inset:0;z-index:80;display:none;background:#0006}#qlook.open{display:block}
 #qlook .qframe{position:absolute;inset:2.5vh 2.5vw;background:var(--c-ffffff, #fff);color:var(--c-111111, #111);border-radius:10px;box-shadow:0 10px 40px #0005;display:flex;flex-direction:column;overflow:hidden}
 #qlook .qbar{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--c-e8e8e8, #e8e8e8);font:13px var(--sans);color:var(--c-555555, #555)}#qlook .qbar b{font-weight:600;flex:1}
@@ -1190,17 +1192,26 @@ function makeCell(spec, before) {
       if (e.key === "Escape") { e.preventDefault(); return hideAC(); }
     }
     if (e.key === " " && e.ctrlKey) { e.preventDefault(); showAC(c, true); }
-    else if (e.key === "Enter" && mod) {
+    else if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !e.altKey) { e.preventDefault(); const i = cells.indexOf(c); insert(e.shiftKey ? i : i + 1, {type: "module", value: "", pinned: true}); }   // as in Observable: a new cell below (Shift: above)
+    else if (e.key === "Enter" && e.altKey) { e.preventDefault(); splitCell(c, !e.shiftKey); }
+    else if (e.key === "Enter" && e.shiftKey) {
       e.preventDefault(); run(c);
-      if (e.shiftKey) { const i = cells.indexOf(c); focusCell(cells[i + 1] ?? insert(i + 1, {type: "module", value: "", pinned: true})); }
-    } else if (e.key === "Enter") { // keep indentation
+      const i = cells.indexOf(c); focusCell(cells[i + 1] ?? insert(i + 1, {type: "module", value: "", pinned: true}));
+    } else if (e.key === "Backspace" && e.altKey && !ta.selectionStart && !ta.selectionEnd && cells.indexOf(c) > 0) { e.preventDefault(); mergeCells(cells[cells.indexOf(c) - 1], c); }
+    else if (e.code === "KeyD" && e.ctrlKey && e.altKey && ta.selectionStart === ta.value.length && cells[cells.indexOf(c) + 1]) { e.preventDefault(); mergeCells(c, cells[cells.indexOf(c) + 1]); }
+    else if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && /^Digit[123]$/.test(e.code)) { e.preventDefault(); if (c.type !== DT) setType(c, ["module", "text/markdown", "text/html"][+e.code.slice(5) - 1]); }
+    else if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.code === "Comma") { e.preventDefault(); c.hidden = !c.hidden; syncUI(c); save(); }
+    else if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.code === "Slash") { e.preventDefault(); toggleComment(c); }
+    else if (e.ctrlKey && e.shiftKey && !e.altKey && !e.metaKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault(); const sel = [ta.selectionStart, ta.selectionEnd]; follow(c, () => moveRow(c, e.key === "ArrowUp" ? -1 : 1)); ta.focus(); ta.setSelectionRange(...sel); }
+    else if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault(); const o = cells[cells.indexOf(c) + (e.key === "ArrowUp" ? -1 : 1)]; if (o) focusCell(o); }
+    else if (e.key === "Enter") { // keep indentation
       e.preventDefault();
       const s = ta.selectionStart, line = ta.value.slice(ta.value.lastIndexOf("\n", s - 1) + 1, s);
       ta.setRangeText("\n" + /^\s*/.exec(line)[0] + (/[{[(]\s*$/.test(line) ? "  " : ""), s, ta.selectionEnd, "end");
       ta.dispatchEvent(new Event("input"));
     } else if (e.key === "Tab") {
       e.preventDefault(); ta.setRangeText("  ", ta.selectionStart, ta.selectionEnd, "end"); ta.dispatchEvent(new Event("input"));
-    } else if (e.key === "Escape") ta.blur();
+    } else if (e.key === "Escape") { ta.blur(); selectCell(c); }   // as in Observable: Esc leaves the cell and selects it
   });
   ta.addEventListener("keyup", (e) => { if (/^(Arrow(Left|Right)|Home|End)$/.test(e.key)) hideAC(); });
   ta.addEventListener("blur", hideAC);
@@ -1219,7 +1230,7 @@ function makeCell(spec, before) {
   delBtn.onmouseleave = disarm;
   delBtn.onclick = () => {
     if (!delBtn.classList.contains("armed")) { delBtn.classList.add("armed"); c.el.classList.add("deleting"); delBtn.title = ""; delTimer = setTimeout(disarm, 3000); return; } // first click only arms
-    disarm(); rememberDeleted(c); undefine(c); c.el.remove(); c.add.remove(); cells.splice(cells.indexOf(c), 1); normalizeWidths(); renumber(); paintAll(); refreshProblems(); save();
+    disarm(); deleteCell(c);
   };
   c.el.querySelector(".qbtn").onclick = () => quickLook(c);
   c.el.querySelector(".hid").onclick = () => { c.hidden = !c.hidden; syncUI(c); save(); };
@@ -1314,6 +1325,53 @@ addEventListener("keydown", (e) => {
 });
 
 
+// ---------- keys that Observable has too: split / merge cells, comment lines, cell selection mode (Esc, J, K, Enter, D, O, comma, Alt-Up / Down) ----------
+function splitCell(c, focusNew) {   // Alt-Enter: the text after the caret moves to a new cell of the same type below
+  const ta = c.ta, s = ta.selectionStart, rest = ta.value.slice(ta.selectionEnd);
+  ta.value = ta.value.slice(0, s); c.value = ta.value; grow(ta); paint(c);
+  const n = insert(cells.indexOf(c) + 1, {type: c.type, value: rest, pinned: true, open: true});
+  if (!focusNew) { c.ta.focus(); c.ta.setSelectionRange(s, s); } else { n.ta.focus(); n.ta.setSelectionRange(0, 0); }
+  run(c); run(n); save();
+}
+function mergeCells(a, b) {   // the text of b joins the end of a; b goes away (it can be brought back with Undo)
+  if (a.type !== b.type || a.type === DT || !a.ta || !b.ta) return;
+  const at = a.value.length + (a.value ? 1 : 0);
+  a.value = a.value ? a.value + "\n" + b.value : b.value; a.ta.value = a.value; grow(a.ta);
+  deleteCell(b); paint(a); run(a); a.ta.focus(); a.ta.setSelectionRange(at, at); save();
+}
+function toggleComment(c) {   // Mod-/: comment or uncomment the selected lines (JavaScript cells)
+  if (c.type !== "module" && c.type !== OJS) return;
+  const ta = c.ta, v = ta.value, a = v.lastIndexOf("\n", ta.selectionStart - 1) + 1; let z = v.indexOf("\n", ta.selectionEnd); if (z < 0) z = v.length;
+  const lines = v.slice(a, z).split("\n"), off = lines.filter((l) => l.trim()).every((l) => /^\s*\/\/ ?/.test(l));
+  const out = lines.map((l) => off ? l.replace(/^(\s*)\/\/ ?/, "$1") : l.trim() ? l.replace(/^(\s*)/, "$1// ") : l).join("\n");
+  ta.setRangeText(out, a, z, "select"); ta.dispatchEvent(new Event("input"));
+}
+let selCell = null;
+function selectCell(c) {
+  selCell?.el.classList.remove("selcell"); selCell = c || null;
+  if (c) { c.el.classList.add("selcell"); c.el.scrollIntoView({block: "nearest"}); }
+}
+document.addEventListener("mousedown", () => selectCell(null), true);
+document.addEventListener("focusin", (e) => { if (e.target.closest?.(".cell")) selectCell(null); });
+addEventListener("keydown", (e) => {
+  if (qlook.classList.contains("open") || e.target.closest?.("input, textarea, select, [contenteditable], button")) return;
+  const mod = e.metaKey || e.ctrlKey, k = e.key, c = selCell;
+  if (!c) { if (k === "/" && !mod && !e.altKey && !e.shiftKey) { e.preventDefault(); $("#search").focus(); } return; }   // "/": search, as in Observable (when no cell is focused)
+  const go = (d) => selectCell(cells[Math.max(0, Math.min(cells.length - 1, cells.indexOf(c) + d))]), i = cells.indexOf(c);
+  let used = true;
+  if (!mod && !e.altKey && !e.shiftKey && (k === "j" || k === "ArrowDown")) go(1);
+  else if (!mod && !e.altKey && !e.shiftKey && (k === "k" || k === "ArrowUp")) go(-1);
+  else if (k === "Escape") selectCell(null);
+  else if (k === "Enter" && !mod && !e.altKey && !e.shiftKey) { selectCell(null); if (!c.el.classList.contains("code")) { if (isProse(c)) setEditing(c, true); else { c.open = true; syncUI(c); } } c.ta?.focus(); }
+  else if (k === "Enter" && e.shiftKey && !mod && !e.altKey) run(c);
+  else if ((k === "o" && !mod && !e.altKey) || (k === "Enter" && mod && !e.altKey)) { selectCell(null); insert(e.shiftKey ? i : i + 1, {type: "module", value: "", pinned: true}); }
+  else if ((k === "d" && !mod && !e.altKey && !e.shiftKey) || (k === "Backspace" && e.altKey)) { const n = cells[i + 1] || cells[i - 1]; deleteCell(c); selectCell(n); }
+  else if (k === "," && !mod && !e.altKey) { c.hidden = !c.hidden; syncUI(c); save(); }
+  else if (e.altKey && !mod && !e.shiftKey && (k === "ArrowUp" || k === "ArrowDown")) follow(c, () => moveRow(c, k === "ArrowUp" ? -1 : 1));
+  else used = false;
+  if (used) e.preventDefault();
+});
+
 // Quick look: the output of a cell in a big frame over the page (a copy of it; Esc, Space or a click outside closes it)
 const qlook = document.createElement("div"); qlook.id = "qlook";
 qlook.innerHTML = '<div class="qframe"><div class="qbar"><b></b><button class="qx" title="Close (Esc)">✕</button></div><div class="qbody"></div></div>';
@@ -1349,6 +1407,9 @@ addEventListener("keydown", (e) => {
   e.preventDefault(); quickLook(c);
 }, true);
 
+function deleteCell(c) {
+  rememberDeleted(c); undefine(c); c.el.remove(); c.add.remove(); cells.splice(cells.indexOf(c), 1); normalizeWidths(); renumber(); paintAll(); refreshProblems(); save();
+}
 function insert(i, spec) {
   const a = cells[i - 1], b = cells[i], row = a && b && rowsOf().find((r) => r.includes(a));
   if (row?.includes(b)) i = cells.indexOf(row.at(-1)) + 1;   // a new cell goes below the row, not between its cells
