@@ -141,6 +141,12 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 .gutter .gout{visibility:hidden}.cell.tools[data-lv=cell] .gutter .gcellcol,.cell.tools[data-lv=layout] .gutter .glaycol{visibility:visible}   /* the left column is opened and closed by the "⋯" button of that cell; only one cell has it open, and that cell keeps its buttons showing while the pointer is elsewhere; the column's space stays reserved so nothing moves */
 .cell.tools{z-index:4}.cell.tools .gutter{opacity:1;pointer-events:auto}   /* above the hovered neighbour (z-index 3): the open column is never covered, so it can always be closed */
 .cell.tools[data-lv=cell] .gutter .gmore,.cell.tools[data-lv=layout] .gutter .glay{background:var(--c-e8eefc, #e8eefc);color:var(--blue)}
+#qlook{position:fixed;inset:0;z-index:80;display:none;background:#0006}#qlook.open{display:block}
+#qlook .qframe{position:absolute;inset:2.5vh 2.5vw;background:var(--c-ffffff, #fff);color:var(--c-111111, #111);border-radius:10px;box-shadow:0 10px 40px #0005;display:flex;flex-direction:column;overflow:hidden}
+#qlook .qbar{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--c-e8e8e8, #e8e8e8);font:13px var(--sans);color:var(--c-555555, #555)}#qlook .qbar b{font-weight:600;flex:1}
+#qlook .qx{border:0;background:none;font-size:18px;line-height:1;cursor:pointer;color:inherit;padding:2px 6px;border-radius:5px}#qlook .qx:hover{background:var(--c-e8eefc, #e8eefc)}
+#qlook .qbody{flex:1;min-height:0;overflow:auto;padding:16px 24px;display:flex;flex-direction:column;align-items:stretch}#qlook .qbody>*{max-width:100%}
+#qlook .qbody svg.qfit{overflow:visible;width:100%!important;height:auto!important;max-height:calc(95vh - 230px)}
 #typemenu{position:fixed;z-index:60;display:none;min-width:170px;background:var(--c-ffffff, #fff);border:1px solid var(--c-cccccc, #ccc);border-radius:6px;box-shadow:0 6px 20px #0003;font:13px var(--sans);padding:4px 0}
 #typemenu div{padding:5px 12px;cursor:pointer}#typemenu div:hover{background:var(--c-eef2fc, #eef2fc)}#typemenu div.sel{font-weight:700;color:var(--blue)}
 .gutter .tog{font-size:26px;line-height:1;padding:0 0 4px;display:flex;align-items:center;justify-content:center} /* bigger symbol, same 26px button */
@@ -1163,7 +1169,7 @@ function makeCell(spec, before) {
   if (c.type === DT) c.open = false;
   c.pinned = c.open;       // `pinned` in the file = the code is open (one state, saved)
   c.el = el("section", c.type === DT ? "cell cell-dt" : "cell");
-  c.el.innerHTML = `<div class="cellnum"></div><div class="linehit" title="Show / hide code"></div><div class="gutter"><div class="gslot"><div class="gcol gout gcellcol"><button class="hid tool" title="Hide output"></button><button class="typebtn" title="Cell type"></button><button class="cons tool" title="Console: show what this cell logs under its output (turning it on runs the cell again)" aria-pressed="false"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M4.5 6.3l2.2 1.7-2.2 1.7M8.4 10h3"/></svg></button><button class="del tool" title="Delete cell">✕</button></div><div class="gcol gout glaycol"><button class="up tool" title="Move up">↑</button><button class="down tool" title="Move down">↓</button><button class="left tool" title="Move left">←</button><button class="right tool" title="Move right">→</button><button class="merge tool" title="Merge with the row above: side by side"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><rect x="1.5" y="1.5" width="5.5" height="6.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="6.5" rx="1"/><path d="M8 14.5v-4M5.8 12.6L8 10.4l2.2 2.2"/></svg></button><button class="mergedown tool" title="Merge with the row below: side by side"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><g transform="translate(0 16) scale(1 -1)"><rect x="1.5" y="1.5" width="5.5" height="6.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="6.5" rx="1"/><path d="M8 14.5v-4M5.8 12.6L8 10.4l2.2 2.2"/></g></svg></button></div></div>
+  c.el.innerHTML = `<div class="cellnum"></div><div class="linehit" title="Show / hide code"></div><div class="gutter"><div class="gslot"><div class="gcol gout gcellcol"><button class="qbtn tool" title="Quick look: show the output big (Space over the cell, Alt+Space while editing)"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 1.5h5v5M14.5 1.5L9 7M6.5 14.5h-5v-5M1.5 14.5L7 9"/></svg></button><button class="hid tool" title="Hide output"></button><button class="typebtn" title="Cell type"></button><button class="cons tool" title="Console: show what this cell logs under its output (turning it on runs the cell again)" aria-pressed="false"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M4.5 6.3l2.2 1.7-2.2 1.7M8.4 10h3"/></svg></button><button class="del tool" title="Delete cell">✕</button></div><div class="gcol gout glaycol"><button class="up tool" title="Move up">↑</button><button class="down tool" title="Move down">↓</button><button class="left tool" title="Move left">←</button><button class="right tool" title="Move right">→</button><button class="merge tool" title="Merge with the row above: side by side"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><rect x="1.5" y="1.5" width="5.5" height="6.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="6.5" rx="1"/><path d="M8 14.5v-4M5.8 12.6L8 10.4l2.2 2.2"/></svg></button><button class="mergedown tool" title="Merge with the row below: side by side"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><g transform="translate(0 16) scale(1 -1)"><rect x="1.5" y="1.5" width="5.5" height="6.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="6.5" rx="1"/><path d="M8 14.5v-4M5.8 12.6L8 10.4l2.2 2.2"/></g></svg></button></div></div>
     <div class="gcol gin"><button class="run" title="Run (Shift-Enter)">▶</button><button class="tog" title="Show / hide code">‹›</button><button class="gmore tool" title="Cell tools: output, type, console, delete"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><circle cx="3.2" cy="8" r="1.9"/><circle cx="8" cy="8" r="1.9"/><circle cx="12.8" cy="8" r="1.9"/></svg></button><button class="glay tool" title="Layout: move and merge cells"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5v13M1.5 8h13M8 1.5L6 3.5M8 1.5l2 2M8 14.5l-2-2M8 14.5l2-2M1.5 8l2-2M1.5 8l2 2M14.5 8l-2-2M14.5 8l-2 2"/></svg></button></div></div>
     <div class="out"></div><div class="editor"><pre class="hl"><code></code></pre><textarea spellcheck="false" rows="1" autocapitalize="off" autocomplete="off"></textarea></div><div class="peek"></div>`;
   Object.assign(c, {ta: c.el.querySelector("textarea"), code: c.el.querySelector("code"), out: c.el.querySelector(".out"), num: c.el.querySelector(".cellnum"), peek: c.el.querySelector(".peek"), typeBtn: c.el.querySelector(".typebtn"), hidBtn: c.el.querySelector(".hid"), consBtn: c.el.querySelector(".cons")});
@@ -1215,6 +1221,7 @@ function makeCell(spec, before) {
     if (!delBtn.classList.contains("armed")) { delBtn.classList.add("armed"); c.el.classList.add("deleting"); delBtn.title = ""; delTimer = setTimeout(disarm, 3000); return; } // first click only arms
     disarm(); rememberDeleted(c); undefine(c); c.el.remove(); c.add.remove(); cells.splice(cells.indexOf(c), 1); normalizeWidths(); renumber(); paintAll(); refreshProblems(); save();
   };
+  c.el.querySelector(".qbtn").onclick = () => quickLook(c);
   c.el.querySelector(".hid").onclick = () => { c.hidden = !c.hidden; syncUI(c); save(); };
   c.consBtn.onclick = () => (c.consoleOn ? consoleOff(c) : consoleOn(c));
   // the second level: the cell tools (⋯) or the layout tools, one at a time and in the same place; the button of the other one closes this one and opens that one
@@ -1305,6 +1312,42 @@ addEventListener("keydown", (e) => {
   if (e.target.closest?.("input, textarea, select, [contenteditable]")) return;   // inside a field Cmd/Ctrl+Z undoes typing, as usual
   e.preventDefault(); undoDelete();
 });
+
+
+// Quick look: the output of a cell in a big frame over the page (a copy of it; Esc, Space or a click outside closes it)
+const qlook = document.createElement("div"); qlook.id = "qlook";
+qlook.innerHTML = '<div class="qframe"><div class="qbar"><b></b><button class="qx" title="Close (Esc)">✕</button></div><div class="qbody"></div></div>';
+document.body.appendChild(qlook);
+const qBody = qlook.querySelector(".qbody");
+function quickLook(c) {
+  if (!c?.out || !c.out.childNodes.length) return;
+  qBody.replaceChildren(...[...c.out.childNodes].map((n) => n.cloneNode(true)));
+  const src = c.out.querySelectorAll("canvas"), dst = qBody.querySelectorAll("canvas");   // a cloned canvas is blank: paint it again
+  src.forEach((cv, i) => { try { dst[i].getContext("2d").drawImage(cv, 0, 0); } catch {} });
+  qBody.querySelectorAll('[aria-label="tip"]').forEach((t) => t.remove());   // a tooltip that was showing at that moment
+  qBody.querySelectorAll("svg").forEach((v) => {   // charts grow to the width of the frame (small icons and svgs inside tables stay as they are)
+    if (v.parentElement.closest("svg, table, button, label")) return;
+    const w = parseFloat(v.getAttribute("width")), h = parseFloat(v.getAttribute("height")); if (!(w >= 200 && h >= 100)) return;
+    if (!v.getAttribute("viewBox")) v.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    v.classList.add("qfit");
+  });
+  qlook.querySelector("b").textContent = `Cell ${c.num?.textContent || ""}`.trim();
+  qlook.classList.add("open"); qBody.scrollTop = 0;
+}
+const quickClose = () => qlook.classList.remove("open");
+qlook.addEventListener("mousedown", (e) => { if (!e.target.closest(".qframe")) quickClose(); });
+qlook.querySelector(".qx").onclick = quickClose;
+addEventListener("keydown", (e) => {
+  const open = qlook.classList.contains("open");
+  if (open && (e.key === "Escape" || e.code === "Space")) { e.preventDefault(); e.stopPropagation(); quickClose(); return; }
+  if (open || e.code !== "Space" || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  const t = e.target, field = t.closest?.("input, textarea, select, [contenteditable]");
+  let cell = null;
+  if (e.altKey) cell = t.closest?.(".cell") || document.querySelector(".cell:hover");   // Alt+Space also works while typing in a cell
+  else if (!field && !t.closest?.("button, a, summary")) cell = document.querySelector(".cell:hover");
+  const c = cell && cells.find((x) => x.el === cell); if (!c || !c.out.childNodes.length) return;
+  e.preventDefault(); quickLook(c);
+}, true);
 
 function insert(i, spec) {
   const a = cells[i - 1], b = cells[i], row = a && b && rowsOf().find((r) => r.includes(a));

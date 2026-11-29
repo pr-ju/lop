@@ -157,6 +157,7 @@ Move the mouse into the left margin of a cell and a column of small buttons appe
 | ‹› | next to the cell | Show or hide this cell's code. (Clicking the thin line to the left of the cell does the same.) |
 | ⋯ | next to the cell | Open or close the **cell tools**. Only one cell has a second level open at a time; that cell keeps its buttons showing while the mouse is elsewhere, and they are drawn above the neighbouring cells' buttons so the buttons can always be reached. |
 | Four-way arrow | next to the cell | Open or close the **layout tools** of this cell. |
+| Four arrows pointing outwards | cell tools | **Quick look** at the output (see below). |
 | Eye icon | cell tools | Hide or show the cell's *output* (it is saved as the `hidden` attribute). |
 | Type badge (`JS`, `MD`, `HTML`, …) | cell tools | Click to change the cell's type. |
 | Console icon (a small terminal) | cell tools | Turn the cell's **console** on or off (JavaScript cells only, see below). |
@@ -165,6 +166,8 @@ Move the mouse into the left margin of a cell and a column of small buttons appe
 | ← → | layout tools | Move the cell **left or right inside its row**: it swaps places with its neighbour, and each keeps its width. Greyed out at the ends of the row, and for a cell that is alone in its row. |
 | Merge icon, arrow up | layout tools | Put this cell **side by side** with the row above (see below). Greyed out in the first row. |
 | Merge icon, arrow down | layout tools | The same with the row below: the cell joins it at its start. Greyed out in the last row. |
+
+**Quick look.** Press **Space** while the mouse is over a cell (and you are not typing in a field), or **Alt+Space** while you edit its code, or click the quick look button, and the output of that cell opens in a big frame over the page, about 95% of the width and height. Charts grow to the width of the frame and are shown whole; tables and other HTML scroll inside it. **Esc**, **Space**, a click outside the frame or the ✕ closes it. The frame shows a *copy* of the output, so inputs, sliders and other controls in it do not work, and a tooltip that was showing is left out; cells without output do nothing.
 
 **Console of a cell.** `console.log` and its relatives normally only write to the browser's developer tools, which a notebook user rarely has open (and in VS Code they are hidden). Turn the console button on for a cell and a **Console** strip appears under its output; the cell is run again, with a `console` of its own. The strip shows what *this* cell logs, one row per call: `log`, `info`, `debug` (grey), `warn` (yellow) and `error` (red), objects and arrays as expandable trees, `%s %d %f` placeholders, `count`, `time` / `timeEnd`, `group` / `groupEnd` (indented), `assert`, `table` (as a tree) and `clear`. An error of the cell is added as a line as well. The messages are still sent to the browser's console too. Each run starts with an empty strip, and **Clear** empties it by hand. Turning the button off removes the strip from the page; the cell keeps running as before and is not run again. The state is not saved in the file. Cells that use `import.meta` cannot get their own console; their messages reach the browser's console only (the strip says so).
 
@@ -205,6 +208,8 @@ Between any two cells (and above the first and below the last) there is a thin b
 | **Shift-Enter** | Run the current cell and move to the next one (a new JavaScript cell is created if you are on the last cell). |
 | **Ctrl/Cmd-Enter** | Run the current cell and stay in it. |
 | **Ctrl/Cmd-S** | Save immediately. |
+| **Space** | Quick look: show the output of the cell under the mouse in a big frame (not while typing in a field). Space or Esc closes it. |
+| **Alt+Space** | Quick look at the cell you are editing. |
 | **Ctrl-Space** | Open the autocomplete list (it also opens by itself while you type). |
 | **↑ / ↓**, **Tab** or **Enter** | Move through and accept an autocomplete suggestion. |
 | **Tab** | Without a suggestion list: insert two spaces. |
