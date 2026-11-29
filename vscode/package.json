@@ -3,7 +3,7 @@
   "displayName": "LOP: Local Observable Plot",
   "description": "LOP (Local Observable Plot): an unofficial editor for Observable Notebook Kit notebooks (*.onb.html, *.onb) inside VS Code: reactive cells, charts, inputs and a Data table.",
   "icon": "images/icon.png",
-  "version": "0.1.10",
+  "version": "0.2.0",
   "publisher": "lop",
   "license": "PolyForm-Noncommercial-1.0.0",
   "private": true,

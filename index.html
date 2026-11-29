@@ -161,6 +161,16 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 .peek{display:none;padding:5px 0;font:12.5px/1.5 var(--mono);color:var(--c-8a8a8a, #8a8a8a);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .peek:empty::before{content:"empty cell";color:var(--c-bbbbbb, #bbb);font:12px var(--sans)}
 .cell.ran:not(.code) .out:empty ~ .peek,.cell.ran.hiddenout:not(.code) .peek{display:block} /* closed cell without output: show the first line of its code */
+.errline{background:rgba(214,64,64,.12)}.errtok{background:rgba(214,64,64,.3);text-decoration:underline wavy #d14b4b;text-underline-offset:3px;text-decoration-thickness:1.5px}   /* where the error is: the line and the token (no padding or borders: the text must stay aligned with the textarea) */
+.errloc{margin-top:6px;font:12px var(--sans);color:var(--c-8a1020, #8a1020)}.errloc a{color:inherit;text-decoration:underline;cursor:pointer}
+.gutter .cons.on{background:var(--blue);border-color:var(--blue);color:var(--c-ffffff, #fff)}
+.cconsole{margin:6px 0 4px;border:1px solid rgba(128,128,128,.3);border-radius:6px;background:rgba(128,128,128,.05);font:12px var(--mono)}
+.cconsole .ch{display:flex;align-items:center;gap:8px;padding:3px 8px;border-bottom:1px solid rgba(128,128,128,.25);font:600 11px var(--sans);letter-spacing:.04em;text-transform:uppercase;opacity:.75}
+.cconsole .ch .cn{font-weight:300;letter-spacing:0}.cconsole .ch .cc{margin-left:auto;border:0;background:none;color:inherit;font:inherit;cursor:pointer;text-decoration:underline;padding:0}
+.cconsole .cb{max-height:220px;overflow:auto}.cconsole .cb:empty::before{content:"nothing logged yet";display:block;padding:6px 8px;font:12px var(--sans);opacity:.5}
+.crow{padding:2px 8px;border-bottom:1px solid rgba(128,128,128,.15);white-space:pre-wrap;overflow-wrap:anywhere}.crow:last-child{border-bottom:0}
+.crow>*{vertical-align:top}.crow>*+*{margin-left:.6em}
+.crow.warn{background:rgba(245,166,35,.16)}.crow.error{background:rgba(214,64,64,.11);color:#b00020}.crow.info{color:#2c5cc5}.crow.debug{opacity:.6}.crow.grp{font-weight:600}
 .out.error{color:var(--c-b00020, #b00020);font:13px var(--mono);white-space:pre-wrap}
 .out.error details{font:12px var(--sans);color:var(--c-555555, #555);margin-top:6px}.out.error pre{max-height:260px;overflow:auto;font:12px var(--mono)}
 .out h1,.out h2,.out h3{font-family:var(--sans)}
@@ -464,8 +474,105 @@ addEventListener("keydown", (e) => {
 });
 
 function undefine(c) { c.vars.forEach((v) => v.delete()); c.vars = []; c.dtName = null; c.dgen++; c.last = undefined; c.compiled.forEach((n) => values.delete(n)); }
+// Where in the cell's code did it go wrong? A line and a column, or null. The code of a module cell reaches the page unchanged: after one header line
+// ("(inputs) => {") in the compiled function, so line k of the stack trace is line k - 1 of the cell.
+function errorLocation(c, e) {
+  if (c.type !== "module" || !c.value) return null;
+  const lines = c.value.split("\n"), ok = (l, k) => l >= 1 && l <= lines.length && k >= 0 && k <= lines[l - 1].length ? {line: l, col: k} : null;
+  if (e?.syntax) { const m = /\((\d+):(\d+)\)\s*$/.exec(e.message ?? ""); return m ? ok(+m[1], +m[2]) : null; }   // "Unexpected token (2:13)"
+  for (const frame of String(e?.stack ?? "").split("\n")) {   // the top-most call in this cell's code
+    for (const tag of c.locTags ?? []) {
+      const i = frame.indexOf(tag), m = i >= 0 && /^:(\d+):(\d+)/.exec(frame.slice(i + tag.length));
+      if (m) { const r = ok(+m[1] - (c.locOffset ?? 1), +m[2] - 1); if (r) return r; }
+    }
+  }
+  const nd = /^(.+) is not defined$/.exec(String(e?.message ?? ""));   // reported by the runtime, without a stack: the first use of the name
+  if (nd && /^[\w$]+$/.test(nd[1])) {
+    const re = new RegExp(`(?<![\\w$.])${nd[1].replace(/\$/g, "\\$")}(?![\\w$])`);
+    for (let i = 0; i < lines.length; i++) { const code = lines[i].replace(/\/\/.*$/, (m0) => " ".repeat(m0.length)), m = re.exec(code); if (m) return {line: i + 1, col: m.index}; }
+  }
+  return null;
+}
+function errorRanges(c) {   // the character ranges of the failing line and of the token at the error
+  const loc = c.errLoc; if (!loc) return null;
+  const lines = c.value.split("\n"); if (loc.line < 1 || loc.line > lines.length) return null;
+  let start = 0; for (let i = 0; i < loc.line - 1; i++) start += lines[i].length + 1;
+  const text = lines[loc.line - 1], rest = text.slice(loc.col), skip = /^\s*/.exec(rest)[0].length, word = /^[\w$]+/.exec(rest.slice(skip))?.[0].length ?? 1;
+  const from = Math.min(start + loc.col + skip, start + text.length);
+  return {line: [start, start + text.length], tok: [from, Math.min(from + word, start + text.length)]};
+}
+// ---------- the cell console (on demand: the console button in the second level of the gutter) ----------
+// While it is on, the cell's code gets its own `console`: its messages are shown in a strip under the output (and still go to the browser's console).
+const realConsole = console;
+function consoleOn(c) {
+  c.consoleOn = true; c.consGen = (c.consGen ?? 0) + 1; c.consDepth = 0;
+  const box = el("div", "cconsole", '<div class="ch">Console <span class="cn"></span><button class="cc" title="Remove the messages">Clear</button></div><div class="cb"></div>');
+  c.out.after(box); c.cons = {box, body: box.querySelector(".cb"), count: box.querySelector(".cn"), n: 0};
+  box.querySelector(".cc").onclick = () => clearConsole(c);
+  c.consBtn.classList.add("on"); c.consBtn.setAttribute("aria-pressed", "true");
+  run(c);   // the console only exists for code that is compiled with it
+}
+function consoleOff(c) {
+  c.consoleOn = false; c.consGen = (c.consGen ?? 0) + 1; c.cons?.box.remove(); c.cons = null;
+  c.consBtn.classList.remove("on"); c.consBtn.setAttribute("aria-pressed", "false");
+}
+function clearConsole(c) { if (!c.cons) return; c.cons.body.replaceChildren(); c.cons.n = 0; c.consDepth = 0; c.cons.count.textContent = ""; }
+function consoleFormat(args) {   // console.log("%s is %d", "x", 3): the % specifiers, the rest of the arguments are appended
+  const first = args[0];
+  if (typeof first !== "string" || !/%[sdifoOjc%]/.test(first)) return args;
+  let k = 1;
+  const text = first.replace(/%([sdifoOjc%])/g, (m, f) => {
+    if (f === "%") return "%";
+    if (k >= args.length) return m;
+    const v = args[k++];
+    return f === "s" ? String(v) : f === "d" || f === "i" ? String(f === "i" ? parseInt(v) : Number(v)) : f === "f" ? String(parseFloat(v)) : f === "c" ? "" : (() => { try { return JSON.stringify(v); } catch { return String(v); } })();
+  });
+  return [text, ...args.slice(k)];
+}
+function consoleAdd(c, level, args, cls = "") {
+  const cons = c.cons; if (!cons) return;
+  const row = el("div", `crow ${level}${cls ? " " + cls : ""}`); row.style.paddingLeft = 8 + c.consDepth * 14 + "px";
+  for (const a of consoleFormat(args)) {
+    const part = el("span");
+    if (typeof a === "string") part.textContent = a; else new Inspector(part).fulfilled(a);
+    row.append(part);
+  }
+  const near = cons.body.scrollHeight - cons.body.scrollTop - cons.body.clientHeight < 30;
+  cons.body.append(row); cons.n++;
+  if (cons.body.childElementCount > 500) { cons.body.firstElementChild.remove(); }
+  cons.count.textContent = `(${cons.n})`;
+  if (near) cons.body.scrollTop = cons.body.scrollHeight;
+}
+function cellConsole(c) {   // the `console` of one run of the cell; messages of an older run only go to the browser's console
+  const gen = c.consGen, live = () => c.consoleOn && c.cons && c.consGen === gen;
+  const counts = new Map(), timers = new Map();
+  const out = (level, method = level) => (...a) => { realConsole[method](...a); if (live()) consoleAdd(c, level, a); };
+  const mine = {
+    log: out("log"), info: out("info"), debug: out("debug"), warn: out("warn"), error: out("error"), dir: out("log", "dir"), table: out("log", "table"),
+    trace: (...a) => { realConsole.trace(...a); if (live()) consoleAdd(c, "error", [...a, "\n" + String(new Error().stack).split("\n").slice(2).join("\n")]); },
+    assert: (ok, ...a) => { realConsole.assert(ok, ...a); if (!ok && live()) consoleAdd(c, "error", ["Assertion failed:", ...a]); },
+    clear: () => { realConsole.clear(); if (live()) clearConsole(c); },
+    count: (l = "default") => { const n = (counts.get(l) ?? 0) + 1; counts.set(l, n); realConsole.count(l); if (live()) consoleAdd(c, "log", [`${l}: ${n}`]); },
+    countReset: (l = "default") => { counts.delete(l); realConsole.countReset(l); },
+    time: (l = "default") => { timers.set(l, performance.now()); realConsole.time(l); },
+    timeLog: (l = "default", ...a) => { realConsole.timeLog(l, ...a); if (live() && timers.has(l)) consoleAdd(c, "log", [`${l}: ${(performance.now() - timers.get(l)).toFixed(1)} ms`, ...a]); },
+    timeEnd: (l = "default") => { realConsole.timeEnd(l); if (live() && timers.has(l)) consoleAdd(c, "log", [`${l}: ${(performance.now() - timers.get(l)).toFixed(1)} ms`]); timers.delete(l); },
+    group: (...a) => { realConsole.group(...a); if (live()) { consoleAdd(c, "log", a.length ? a : ["group"], "grp"); c.consDepth++; } },
+    groupCollapsed: (...a) => { realConsole.groupCollapsed(...a); if (live()) { consoleAdd(c, "log", a.length ? a : ["group"], "grp"); c.consDepth++; } },
+    groupEnd: () => { realConsole.groupEnd(); if (live()) c.consDepth = Math.max(0, c.consDepth - 1); }
+  };
+  return new Proxy(realConsole, {get: (t, k) => k in mine ? mine[k] : typeof t[k] === "function" ? t[k].bind(t) : t[k]});
+}
 function fail(c, e) {
-  c.out.className = "out error"; c.out.replaceChildren(renderError(e)); c.err = e; refreshProblems();
+  c.out.className = "out error"; c.out.replaceChildren(renderError(e)); c.err = e;
+  c.errLoc = errorLocation(c, e); paint(c);
+  if (c.consoleOn && c.cons) consoleAdd(c, "error", [e instanceof Error ? `Uncaught ${e.name}: ${e.message}` : String(e)]);
+  if (c.errLoc) {
+    const d = el("div", "errloc", `Line ${c.errLoc.line}, column ${c.errLoc.col + 1} · <a href="#">Show in code</a>`);
+    d.querySelector("a").onclick = (ev) => { ev.preventDefault(); showErrorInCode(c); };
+    c.out.append(d);
+  }
+  refreshProblems();
   if (c.debug) { const d = el("details", "", "<summary>compiled code</summary><pre></pre>"); d.querySelector("pre").textContent = c.debug; c.out.append(d); }
 }
 
@@ -488,10 +595,12 @@ function define(c, t, fn) {
     if (hasView) mk(vn, [dn, "Generators"], (d, G) => (input) => (d(input), G.input(input)));
   }
   const inputs = t.inputs.map((i) => (i === "display" ? dn : i === "view" ? vn : i));
-  mk(direct ?? (outputs.length ? `cell ${c.id}` : null), inputs, fn, {
+  // with the console on, every evaluation of the cell starts with an empty console (the runtime calls pending() more than once, so this is not the place)
+  const evaluate = c.consoleOn ? function (...a) { if (c.consoleOn && c.cons) clearConsole(c); return fn.apply(this, a); } : fn;
+  mk(direct ?? (outputs.length ? `cell ${c.id}` : null), inputs, evaluate, {
     pending() { c.out.classList.add("pending"); },
     fulfilled(v) {
-      c.out.className = "out"; c.err = null; refreshProblems();
+      c.out.className = "out"; c.err = null; if (c.errLoc) { c.errLoc = null; paint(c); } refreshProblems();
       if (direct) values.set(direct, v);
       if (!hasView && !outputs.length && v !== undefined && v !== c.last) c.out.replaceChildren(render(v));
     },
@@ -555,13 +664,17 @@ async function prepare(c) {
   let t;
   try { t = await api("transpile", {method: "POST", body: {id: c.id, type: c.type, value: c.value}}); } catch (error) { return {c, tok, error}; }
   c.debug = t.error ? t.source : `// name: ${t.name ?? "-"}\n// inputs: ${t.inputs}\n// outputs: ${t.outputs}\n${t.body}`;
-  if (t.error) return {c, tok, error: new SyntaxError(t.error)};
+  if (t.error) return {c, tok, error: Object.assign(new SyntaxError(t.error), {syntax: true})};
   try {
     let fn;
-    try { if (t.module) throw 0; fn = (0, eval)(`(${t.body})`); } // plain eval first (sloppy mode, like classic notebooks)
+    c.locTags = [`lop-cell-${c.id}`, t.url].filter(Boolean);   // names of this cell's code in stack traces, to find the line of an error
+    c.locOffset = /^[^\n]*\nreturn \(\n/.test(t.body) ? 2 : 1;   // a cell that is one expression is compiled as `return (` + the code: its first line comes one line later
+    if (c.consoleOn) c.consGen++;   // messages of an older run are not shown any more
+    const cc = c.consoleOn && c.type === "module" ? cellConsole(c) : null;   // the console of this run (null: the page's own console)
+    try { if (t.module) throw 0; fn = cc ? (0, eval)(`((console) => (${t.body}))\n//# sourceURL=lop-cell-${c.id}`)(cc) : (0, eval)(`(${t.body})\n//# sourceURL=lop-cell-${c.id}`); } // plain eval first (sloppy mode, like classic notebooks)
     catch {                                                        // real module only when needed (import.meta, strict-only syntax)
-      if (!VS) fn = (await import(t.url)).default;
-      else { const u = URL.createObjectURL(new Blob([`export default (${t.body});\n`], {type: "text/javascript"})); try { fn = (await import(u)).default; } finally { URL.revokeObjectURL(u); } }
+      if (!VS) { fn = (await import(t.url)).default; if (cc) cc.info("This cell uses import.meta: its messages only reach the browser's console."); }
+      else { const u = URL.createObjectURL(new Blob([cc ? `export default (console) => (${t.body});\n//# sourceURL=lop-cell-${c.id}\n` : `export default (${t.body});\n//# sourceURL=lop-cell-${c.id}\n`], {type: "text/javascript"})); try { fn = (await import(u)).default; if (cc) fn = fn(cc); } finally { URL.revokeObjectURL(u); } }
     }
     return {c, tok, t, fn};
   } catch (error) { return {c, tok, error}; }
@@ -574,7 +687,7 @@ async function runCells(list) {
   for (const p of current) {
     const {c} = p;
     c.el.classList.add("ran"); // from now on an empty output may show the code peek (avoids a flash while loading)
-    c.compiled = []; c.err = null;
+    c.compiled = []; c.err = null; c.errLoc = null;
     if (p.error) fail(c, p.error);
     else if (p.dt) { c.compiled = /^[A-Za-z_$][\w$]*$/.test(p.dt.name ?? "") ? [p.dt.name] : []; defineTable(c, p.dt); }
     else if (p.clear != null) { c.out.className = "out"; if (p.clear) c.out.textContent = p.clear; else c.out.replaceChildren(); }
@@ -613,8 +726,31 @@ function markMatches(root, q) {   // wrap matches in <mark>; text content stays 
     n.replaceWith(f);
   }
 }
+function markRanges(root, ranges, cls) {   // like markMatches: wrap character ranges in a <span>, the text content stays identical
+  const nodes = [], w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());) nodes.push(n);
+  let pos = 0;
+  for (const n of nodes) {
+    const s = pos, e = (pos += n.data.length), parts = ranges.filter(([a, b]) => a < e && b > s);
+    if (!parts.length) continue;
+    const f = document.createDocumentFragment(); let cur = 0;
+    for (const [a, b] of parts) {
+      const from = Math.max(a, s) - s, to = Math.min(b, e) - s;
+      if (from > cur) f.append(n.data.slice(cur, from));
+      const m = document.createElement("span"); m.className = cls; m.textContent = n.data.slice(from, to); f.append(m); cur = to;
+    }
+    if (cur < n.data.length) f.append(n.data.slice(cur));
+    n.replaceWith(f);
+  }
+}
+function showErrorInCode(c) {   // opens the code of the cell and puts the cursor on the error
+  const r = errorRanges(c); if (!r) return;
+  if (!c.open) { c.open = true; c.pinned = true; c.el.classList.remove("editing"); syncUI(c); save(); }
+  requestAnimationFrame(() => { c.ta.focus(); c.ta.setSelectionRange(r.tok[0], r.tok[1]); c.code.querySelector(".errtok")?.scrollIntoView({block: "center", behavior: "smooth"}); });
+}
 const paint = (c, k = known()) => {
   c.code.innerHTML = highlight(c.value, c.type, k) + "\n"; markMatches(c.code, query);
+  const er = errorRanges(c); if (er) { markRanges(c.code, [er.line], "errline"); markRanges(c.code, [er.tok], "errtok"); }
   const first = c.value.split("\n").find((l) => l.trim())?.trim(); // first non-blank line: shown when the cell is closed and has no output
   c.peek.innerHTML = first ? highlight(first, c.type, k) : "";
 };
@@ -797,6 +933,8 @@ function syncUI(c) {
   c.el.classList.toggle("prose", isProse(c));
   c.el.classList.toggle("hiddenout", c.hidden);
   c.typeBtn.textContent = BADGE[c.type] ?? "?"; c.typeBtn.title = `Cell type: ${TYPES[c.type] ?? c.type} (click to change)`;
+  c.consBtn.hidden = c.type !== "module";   // the console is for JavaScript cells
+  if (c.type !== "module" && c.consoleOn) consoleOff(c);
   c.hidBtn.classList.toggle("off", c.hidden); c.hidBtn.innerHTML = EYE(c.hidden); c.hidBtn.title = c.hidden ? "Show output" : "Hide output";
   requestAnimationFrame(() => grow(c.ta));
 }
@@ -991,17 +1129,17 @@ function makeCell(spec, before) {
   if (c.type === DT) c.open = false;
   c.pinned = c.open;       // `pinned` in the file = the code is open (one state, saved)
   c.el = el("section", c.type === DT ? "cell cell-dt" : "cell");
-  c.el.innerHTML = `<div class="cellnum"></div><div class="linehit" title="Show / hide code"></div><div class="gutter"><div class="gcol gout"><button class="hid tool" title="Hide output"></button><button class="typebtn" title="Cell type"></button><button class="up tool" title="Move up">↑</button><button class="down tool" title="Move down">↓</button><button class="merge tool" title="Merge with the row above: side by side"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><rect x="1.5" y="1.5" width="5.5" height="6.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="6.5" rx="1"/><path d="M8 14.5v-4M5.8 12.6L8 10.4l2.2 2.2"/></svg></button><button class="del tool" title="Delete cell">✕</button></div>
+  c.el.innerHTML = `<div class="cellnum"></div><div class="linehit" title="Show / hide code"></div><div class="gutter"><div class="gcol gout"><button class="hid tool" title="Hide output"></button><button class="typebtn" title="Cell type"></button><button class="cons tool" title="Console: show what this cell logs under its output (turning it on runs the cell again)" aria-pressed="false"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M4.5 6.3l2.2 1.7-2.2 1.7M8.4 10h3"/></svg></button><button class="up tool" title="Move up">↑</button><button class="down tool" title="Move down">↓</button><button class="merge tool" title="Merge with the row above: side by side"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><rect x="1.5" y="1.5" width="5.5" height="6.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="6.5" rx="1"/><path d="M8 14.5v-4M5.8 12.6L8 10.4l2.2 2.2"/></svg></button><button class="del tool" title="Delete cell">✕</button></div>
     <div class="gcol gin"><button class="run" title="Run (Shift-Enter)">▶</button><button class="tog" title="Show / hide code">‹›</button><button class="gmore tool" title="More cell tools: move, delete, output, type"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><circle cx="3.2" cy="8" r="1.9"/><circle cx="8" cy="8" r="1.9"/><circle cx="12.8" cy="8" r="1.9"/></svg></button></div></div>
     <div class="out"></div><div class="editor"><pre class="hl"><code></code></pre><textarea spellcheck="false" rows="1" autocapitalize="off" autocomplete="off"></textarea></div><div class="peek"></div>`;
-  Object.assign(c, {ta: c.el.querySelector("textarea"), code: c.el.querySelector("code"), out: c.el.querySelector(".out"), num: c.el.querySelector(".cellnum"), peek: c.el.querySelector(".peek"), typeBtn: c.el.querySelector(".typebtn"), hidBtn: c.el.querySelector(".hid")});
+  Object.assign(c, {ta: c.el.querySelector("textarea"), code: c.el.querySelector("code"), out: c.el.querySelector(".out"), num: c.el.querySelector(".cellnum"), peek: c.el.querySelector(".peek"), typeBtn: c.el.querySelector(".typebtn"), hidBtn: c.el.querySelector(".hid"), consBtn: c.el.querySelector(".cons")});
   c.ta.value = c.value;
   c.add = makeBar(() => cells.indexOf(c) + 1);
   paint(c); syncUI(c);
 
   const ta = c.ta;
   ta.addEventListener("input", () => {
-    c.value = ta.value; outlineSoon(); grow(ta); paint(c); clearTimeout(c.pt); c.pt = setTimeout(paintAll, 300); save();
+    c.value = ta.value; if (c.errLoc) { c.errLoc = null; c.out.querySelector(".errloc")?.remove(); } outlineSoon(); grow(ta); paint(c); clearTimeout(c.pt); c.pt = setTimeout(paintAll, 300); save();
     if (c.noAC) c.noAC = false; else showAC(c);
   });
   ta.addEventListener("keydown", (e) => {
@@ -1044,6 +1182,7 @@ function makeCell(spec, before) {
     disarm(); rememberDeleted(c); undefine(c); c.el.remove(); c.add.remove(); cells.splice(cells.indexOf(c), 1); normalizeWidths(); renumber(); paintAll(); refreshProblems(); save();
   };
   c.el.querySelector(".hid").onclick = () => { c.hidden = !c.hidden; syncUI(c); save(); };
+  c.consBtn.onclick = () => (c.consoleOn ? consoleOff(c) : consoleOn(c));
   c.el.querySelector(".gmore").onclick = () => { document.querySelectorAll(".cell.tools").forEach((x) => x !== c.el && x.classList.remove("tools")); c.el.classList.toggle("tools"); };
   c.el.querySelector(".up").onclick = () => move(c, -1);
   c.el.querySelector(".down").onclick = () => move(c, 1);

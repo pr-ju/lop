@@ -177,7 +177,8 @@ exports.run = async () => {
   await until("Add Data Table", () => inLibs("document.querySelectorAll('#nb .cell').length === 12 && document.querySelectorAll('#nb .cell')[0].querySelectorAll('.dt tbody tr').length > 10"), 40000);
   assert.strictEqual(await inLibs("document.querySelector('#nb .out.error')?.textContent ?? ''"), "", "the new table shows no error");
   assert.strictEqual(await inLibs("document.querySelectorAll('#nb .out.error').length"), 0, "no library cell shows an error");
-  assert.deepStrictEqual(await api.evalIn(libsUri, "performance.getEntriesByType('resource').map((r) => r.name).filter((n) => /jsdelivr|esm\\.sh|unpkg|googleapis|gstatic|observableusercontent/.test(n))"), [], "no library came from a CDN");
+  // (the "+ Data Table" cell above uses the built-in `penguins` dataset, which is fetched on demand from Observable's file host by design: it is data, not a library)
+  assert.deepStrictEqual(await api.evalIn(libsUri, "performance.getEntriesByType('resource').map((r) => r.name).filter((n) => /jsdelivr|esm\\.sh|unpkg|googleapis|gstatic/.test(n) || (/observableusercontent/.test(n) && !/\\/files\\/[0-9a-f]{64,}$/.test(n)))"), [], "no library came from a CDN");
   console.log("ok  standard library and font are local");
 
   // ---- a deleted cell can be brought back: with the page's Undo button, and with VS Code's own Undo
@@ -254,5 +255,34 @@ exports.run = async () => {
   const page1 = fs.readFileSync(exported, "utf8");
   assert.ok(page1.includes('id="nb-data"') && page1.includes("<title>Untitled 1</title>"), "the export is a stand-alone page");
   console.log("ok  New Observable Notebook and Export as HTML");
+  // ---- the Notebook Kit's built-in sample datasets: plain variables in every notebook (fetched from the internet on first use)
+  const dsFile = path.join(nbDir, "datasets.onb.html"), dsUri = vscode.Uri.file(dsFile);
+  fs.writeFileSync(dsFile, `<!doctype html>\n<notebook theme="air">\n  <title>Datasets</title>\n${[b("penguins", "penguins.length"), b("pizza", "pizza.length")].map((c, i) => cell("module", c, " pinned").replace('id="X"', `id="${i + 1}"`)).join("\n")}\n</notebook>\n`);
+  await vscode.commands.executeCommand("vscode.openWith", dsUri, "lop.notebook");
+  await api.whenReady(dsUri);
+  const dsShown = (sel) => until("datasets: " + sel, () => api.evalIn(dsUri, `document.querySelector(${JSON.stringify(sel)})?.textContent`), 60000);
+  assert.strictEqual(await dsShown("#penguins"), "344"); assert.strictEqual(await dsShown("#pizza"), "29853");
+  console.log("ok  built-in sample datasets (penguins, pizza)");
+  // ---- the console of a cell: on demand, shown under the output, removed again when it is turned off; an error shows where it happens
+  const consFile = path.join(nbDir, "console.onb.html"), consUri = vscode.Uri.file(consFile);
+  fs.writeFileSync(consFile, `<!doctype html>\n<notebook theme="air">\n  <title>Console</title>\n${[
+    'console.log("hello", 42);\nconsole.warn("careful");\ndisplay("shown");',
+    'const a = 1;\ndisplay(a.foo.bar);',
+    'console.log([{a: "x"}, {b: 34}])'   // one expression: the runtime asks for a fresh evaluation more than once, the message must survive that
+  ].map((c, i) => cell("module", c, " pinned").replace('id="X"', `id="${i + 1}"`)).join("\n")}\n</notebook>\n`);
+  await vscode.commands.executeCommand("vscode.openWith", consUri, "lop.notebook");
+  await api.whenReady(consUri);
+  const inCons = (code) => api.evalIn(consUri, code);
+  await until("the cells run", () => inCons("document.querySelectorAll('#nb .cell .out').length === 3 && document.querySelectorAll('#nb .out.error').length === 1"));
+  assert.strictEqual(await inCons("document.querySelectorAll('.cconsole').length"), 0, "no console until it is turned on");
+  await inCons("document.querySelectorAll('#nb .cell')[0].querySelector('.cons').click(); 1");
+  await until("the console rows", () => inCons("[...document.querySelectorAll('#nb .cell')[0].querySelectorAll('.crow')].map((r) => r.className.replace('crow ', '') + ':' + r.innerText.replace(/\\s+/g, ' ').trim()).join('|') === 'log:hello 42|warn:careful'"));
+  await inCons("document.querySelectorAll('#nb .cell')[0].querySelector('.cons').click(); 1");
+  assert.strictEqual(await inCons("document.querySelectorAll('.cconsole').length"), 0, "turned off: the console is removed from the page");
+  await inCons("document.querySelectorAll('#nb .cell')[2].querySelector('.cons').click(); 1");
+  await until("a single-expression cell logs into its console, also when run again", async () => { await inCons("document.querySelectorAll('#nb .cell')[2].querySelector('.run').click(); 1"); await sleep(600); return (await inCons("document.querySelectorAll('#nb .cell')[2].querySelectorAll('.crow').length")) === 1; });
+  assert.strictEqual(await inCons("document.querySelector('#nb .errtok')?.textContent"), "bar", "the exact place of the error is marked");
+  assert.match(await inCons("document.querySelector('#nb .errloc')?.textContent ?? ''"), /Line 2, column 15/);
+  console.log("ok  cell console and the place of an error");
   console.log("all extension checks passed");
 };

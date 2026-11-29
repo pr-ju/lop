@@ -158,9 +158,12 @@ Move the mouse into the left margin of a cell and two columns of small buttons a
 | ⋯ | next to the cell | Open or close the left column for this cell. Only one cell has it open at a time; that cell keeps its buttons showing while the mouse is elsewhere, and they are drawn above the neighbouring cells' buttons so ⋯ can always be reached. |
 | Eye icon | left column | Hide or show the cell's *output* (it is saved as the `hidden` attribute). |
 | Type badge (`JS`, `MD`, `HTML`, …) | left column | Click to change the cell's type. |
+| Console icon (a small terminal) | left column | Turn the cell's **console** on or off (JavaScript cells only, see below). |
 | ↑ ↓ | left column | Move the cell up or down. |
 | Merge icon (two boxes, arrow up) | left column | Put this cell **side by side** with the row above (see below). Greyed out in the first row. |
 | ✕ | left column | Delete the cell. The first click arms the button: it turns red with "Click again to delete this cell" and the cell's left border turns red too; moving the mouse away (or 3 seconds) cancels. The second click deletes. |
+
+**Console of a cell.** `console.log` and its relatives normally only write to the browser's developer tools, which a notebook user rarely has open (and in VS Code they are hidden). Turn the console button on for a cell and a **Console** strip appears under its output; the cell is run again, with a `console` of its own. The strip shows what *this* cell logs, one row per call: `log`, `info`, `debug` (grey), `warn` (yellow) and `error` (red), objects and arrays as expandable trees, `%s %d %f` placeholders, `count`, `time` / `timeEnd`, `group` / `groupEnd` (indented), `assert`, `table` (as a tree) and `clear`. An error of the cell is added as a line as well. The messages are still sent to the browser's console too. Each run starts with an empty strip, and **Clear** empties it by hand. Turning the button off removes the strip from the page; the cell keeps running as before and is not run again. The state is not saved in the file. Cells that use `import.meta` cannot get their own console; their messages reach the browser's console only (the strip says so).
 
 **Undo a deletion.** After a cell is deleted a message "Cell N deleted · **Undo**" appears at the bottom left for 12 seconds. Besides its button, **Cmd/Ctrl+Z** (when the cursor is not inside a text field) restores the most recently deleted cell at its old position, and again for the one before, up to 50 cells. The Undo button and Cmd/Ctrl+Z know the cells deleted since the page was opened; older deletions are in **Deleted cells** (the button at the end of the notebook, see above), which also survives reloads. In the VS Code version the editor's own **Edit ▸ Undo** (Cmd+Z) brings a deleted cell back as well, because deleting a cell is an ordinary edit of the file.
 
@@ -206,6 +209,16 @@ Between any two cells (and above the first and below the last) there is a thin b
 ### Editing aids
 
 The code editor highlights syntax and completes names. Completion knows every name declared in *any* cell of the notebook, the Observable standard library, and the usual JavaScript globals. Highlighting colours names that other cells define, so you can see at a glance which identifiers are notebook variables.
+
+### Errors in a cell
+
+When a cell fails, three things show it:
+
+- **The cell** gets a dark red line at its left edge, and its output shows the error message.
+- **A banner** above the notebook lists the different errors once, with the numbers of the cells that have them. Click its ✗ to hide it; it comes back when the set of errors changes. Fixing or deleting the cell clears banner and line.
+- **The place in the code** is marked for JavaScript cells: under the message the output says *Line 3, column 15* with a **Show in code** link, and in the code the failing line has a pink background and the exact token a darker one with a wavy red underline. The link opens the code of the cell and puts the cursor on the token.
+
+The place is the first of these that applies: for a **syntax error** the token the compiler stopped at; for an error **thrown while the cell runs**, the top-most call in this cell's own code (an error inside a function that another cell defines points at the call in the cell that failed, not into the other cell); for **`x is not defined`**, the first use of `x`. The marks disappear as soon as you edit the cell, and when it runs without an error. Cells of other types (Markdown, HTML, …) only show the message.
 
 ### Exporting and previewing
 

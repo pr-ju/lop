@@ -10,12 +10,12 @@
 cd lop                   # the repository folder
 npm install              # project dependencies (rolldown, notebook-kit)
 cd vscode
-npm run package          # builds, then creates lop-0.1.10.vsix
+npm run package          # builds, then creates lop-0.2.0.vsix
 ```
 
 `npm run package` does two things:
 - It builds the extension into `vscode/dist/` and `vscode/media/`.
-- It packs them into `vscode/lop-0.1.10.vsix` with `vsce`. `npx` fetches `vsce` automatically.
+- It packs them into `vscode/lop-0.2.0.vsix` with `vsce`. `npx` fetches `vsce` automatically.
 
 ## 2. Install it
 
@@ -23,13 +23,13 @@ npm run package          # builds, then creates lop-0.1.10.vsix
 1. Open the Extensions view.
 2. Click the **…** menu at the top right.
 3. Choose **Install from VSIX…**.
-4. Pick `vscode/lop-0.1.10.vsix`.
+4. Pick `vscode/lop-0.2.0.vsix`.
 5. Reload the window if VS Code asks you to.
 
 **Option B, from the terminal:**
 ```sh
 "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code" \
-  --install-extension lop-0.1.10.vsix
+  --install-extension lop-0.2.0.vsix
 ```
 
 ## 3. Use it
