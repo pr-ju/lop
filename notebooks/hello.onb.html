@@ -24,14 +24,7 @@
   <script id="2" type="module">
     // Data table — Filter, sort and summarize tabular data
     display(DataTable(
-      // 1st argument: the data, an array of objects (here: sample rows; use your own variable
-      // or `await FileAttachment("data.csv").csv({typed: true})`).
-      Array.from({length: 200}, (_, i) => ({
-        id: i + 1,
-        group: ["A", "B", "C"][i % 3],
-        expected: 20 + (i * 7) % 50,
-        guessed: 20 + (i * 13) % 55
-      })),
+      fruit,
       // 2nd argument: options. Everything is optional; remove or add lines as you like.
       // The Save button of the table writes filters, sort, columns, slice, types and widths into this object,
       // the "+" button adds new columns to `derive`, and the name field writes `name`.

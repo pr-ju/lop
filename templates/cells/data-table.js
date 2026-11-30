@@ -10,10 +10,10 @@ display(DataTable(
     // ---- data -------------------------------------------------------------------------------
     // name: "pens",                 // other cells can use the shown rows (with derived columns, filters,
     //                               // sort, search...) as the variable `pens`
-    derive: {                        // extra columns: (row, index) => value, or an expression string
-      mass_kg: (d) => d.body_mass_g / 1000,
-      ratio: "row.culmen_length_mm / row.culmen_depth_mm"   // `row` (or `d`), `index`; other cells' names work too
-    },
+    // derive: {                     // extra columns: (row, index) => value, or an expression string
+    //   difference: (row) => row.column_a - row.column_b,    // column_a, column_b: replace with columns of your data
+    //   ratio: "row.column_a / row.column_b"                 // `row` (or `d`), `index`; other cells' names work too
+    // },                            // (the "+" button in the table adds columns here by itself)
 
     // ---- starting state (also what Save writes) -------------------------------------------
     // filters: [{col: "species", op: "is", value: "Adelie"}],   // ops: string "is", "is not", "contains", "does not contain",
@@ -22,7 +22,7 @@ display(DataTable(
     //                                                    // date: "is before", "is after", "is on or before", "is on or after"
     //                                                    // boolean: "=", "≠", "is null", "is not null"
     // sort: [{col: "body_mass_g", dir: "desc"}],            // dir: "asc" | "desc"; several entries = tie-breakers
-    // columns: ["species", "island", "mass_kg"],                // show only these columns (in the data order)
+    // columns: ["species", "island", "body_mass_g"],      // show only these columns (in the data order)
     // slice: [0, 100],                                   // show rows from (included) to (excluded); null = to the end
     // types: {species: "string", island: "string"},            // override the detected type: "string", "number", "integer",
     //                                                    //   "date", "boolean", "object"
