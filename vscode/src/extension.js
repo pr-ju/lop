@@ -140,6 +140,7 @@ async function pageHtml(webview, mediaUri, name) {
   }
   let libs = null;
   try { libs = {base: uri("lib").replace(/\/*$/, "/"), index: JSON.parse(fs.readFileSync(path.join(mediaUri.fsPath, "lib", "index.json"), "utf8"))}; } catch {}
+  try { if (libs) libs.datasets = {base: uri("datasets").replace(/\/*$/, "/"), map: JSON.parse(fs.readFileSync(path.join(mediaUri.fsPath, "datasets", "index.json"), "utf8"))}; } catch {}
   const nonce = crypto.randomBytes(16).toString("base64"), src = webview.cspSource;
   // Cells are programs: they import from CDNs, fetch data and show images from anywhere, so https stays open; the page itself is only what the extension ships.
   const csp = [`default-src 'none'`, `script-src 'nonce-${nonce}' 'unsafe-eval' blob: ${src} https:`, `style-src 'unsafe-inline' ${src} https:`,

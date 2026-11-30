@@ -149,6 +149,21 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 #qlook .qx{border:0;background:none;font-size:18px;line-height:1;cursor:pointer;color:inherit;padding:2px 6px;border-radius:5px}#qlook .qx:hover{background:var(--c-e8eefc, #e8eefc)}
 #qlook .qbody{flex:1;min-height:0;overflow:auto;padding:16px 24px;display:flex;flex-direction:column;align-items:stretch}#qlook .qbody>*{max-width:100%}
 #qlook .qbody svg.qfit{overflow:visible;width:100%!important;height:auto!important;max-height:calc(95vh - 230px)}
+/* project panel (the app): the folder of notebooks and data files as a tree, docked at the left; the page makes room for it */
+#project{position:fixed;left:0;top:0;bottom:0;width:var(--pjw,260px);z-index:30;background:var(--c-ffffff, #fff);border-right:1px solid var(--c-e4e4e4, #e4e4e4);display:none;flex-direction:column;font:13px var(--sans);color:var(--c-333333, #333);user-select:none}
+body.pj-open #project{display:flex}body.pj-open{padding-left:var(--pjw,260px)}
+#project .pjh{box-sizing:border-box;display:flex;align-items:center;gap:2px;padding:0 8px 0 12px;height:46px;border-bottom:1px solid var(--c-e4e4e4, #e4e4e4)}   /* as high as the toolbar (the script below keeps them equal when the toolbar wraps) */#project .pjh b{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#project .pjh button,#project .row .more{border:0;background:none;color:var(--c-777777, #777);border-radius:5px;padding:3px 5px;line-height:0;cursor:pointer}#project .pjh button:hover,#project .row .more:hover{background:var(--c-f3f3f3, #f3f3f3);color:var(--c-111111, #111)}
+#project .pjt{flex:1;overflow:auto;padding:4px 0 24px}#project .pjt.dropping{background:var(--c-eef2fc, #eef2fc)}
+#project .row{display:flex;align-items:center;gap:5px;height:26px;padding-right:6px;cursor:pointer;white-space:nowrap;border-left:3px solid transparent}#project .row:hover{background:var(--c-f3f3f3, #f3f3f3)}
+#project .row.active{background:var(--c-eef2fc, #eef2fc);border-left-color:var(--blue);color:var(--blue)}#project .row.dropon{background:var(--c-e8eefc, #e8eefc);outline:1px solid var(--blue);outline-offset:-1px}
+#project .row .lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}#project .row svg{flex:none}#project .row .ic{color:var(--c-888888, #888)}#project .row.active .ic{color:var(--blue)}#project .row .chev{width:12px;color:var(--c-888888, #888);transition:transform .12s}#project .row.openrow .chev{transform:rotate(90deg)}
+#project .row .more{visibility:hidden}#project .row:hover .more,#project .row.menuopen .more{visibility:visible}
+#project .row input{flex:1;min-width:0;font:inherit;padding:1px 4px;border:1px solid var(--blue);border-radius:4px;outline:none;background:var(--c-ffffff, #fff);color:var(--c-111111, #111)}
+#project .none{padding:14px;color:var(--c-888888, #888)}
+#project .pjr{position:absolute;top:0;right:-3px;bottom:0;width:6px;cursor:col-resize}#project .pjr:hover,#project .pjr.on{background:#3a55b433}
+#pjmenu{position:fixed;z-index:70;display:none;min-width:190px;background:var(--c-ffffff, #fff);border:1px solid var(--c-cccccc, #ccc);border-radius:6px;box-shadow:0 6px 20px #0003;font:13px var(--sans);padding:4px 0}#pjmenu.open{display:block}
+#pjmenu div{padding:5px 14px;cursor:pointer}#pjmenu div:hover{background:var(--c-eef2fc, #eef2fc)}#pjmenu div.danger{color:var(--c-c0392b, #c0392b)}#pjmenu div.armed{background:var(--c-c0392b, #c0392b);color:var(--c-ffffff, #fff)}#pjmenu hr{border:0;border-top:1px solid var(--c-e8e8e8, #e8e8e8);margin:4px 0}
 #typemenu{position:fixed;z-index:60;display:none;min-width:170px;background:var(--c-ffffff, #fff);border:1px solid var(--c-cccccc, #ccc);border-radius:6px;box-shadow:0 6px 20px #0003;font:13px var(--sans);padding:4px 0}
 #typemenu div{padding:5px 12px;cursor:pointer}#typemenu div:hover{background:var(--c-eef2fc, #eef2fc)}#typemenu div.sel{font-weight:700;color:var(--blue)}
 .gutter .tog{font-size:26px;line-height:1;padding:0 0 4px;display:flex;align-items:center;justify-content:center} /* bigger symbol, same 26px button */
@@ -247,6 +262,7 @@ body.vs a,body.vs a:hover{color:-webkit-link}
 </head>
 <body>
 <header>
+  <button id="projbtn" hidden title="Project folder (Cmd/Ctrl-B)" aria-expanded="false"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
   <button id="menu" title="Notebooks: open, create or delete"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px"><rect x="4.5" y="3" width="15" height="18" rx="2.2"/><path d="M8.5 3v18M12.5 8h4M12.5 12h4"/></svg><span class="lbl">Notebooks</span></button><div id="list"></div>
   <button id="addchart" title="Insert an example chart (or other example) after the cell you are in"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px;overflow:visible"><g fill="currentColor" stroke="none"><rect x="1.5" y="7.5" width="4" height="14" rx="1"/><rect x="7" y="11" width="4" height="10.5" rx="1"/><rect x="12.5" y="17.8" width="4" height="3.7" rx="1"/></g><path d="M18.8 1.2v14M11.8 8.2h14"/></svg><span class="lbl">Add Example Chart</span></button>
   <button id="lecture" title="Chart Collection: examples sorted by topic" aria-expanded="false"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px;overflow:visible"><rect x="2.5" y="3" width="19" height="13" rx="2"/><path d="M6.5 12.5l3.5-4 3 2.5 4.5-5"/><path d="M12 16v3.5M8 21.5l4-2 4 2"/></svg><span class="lbl">Chart Collection</span></button>
@@ -335,7 +351,7 @@ applyTheme(); matchMedia("(prefers-color-scheme: dark)").addEventListener("chang
 if (VS) new MutationObserver(applyTheme).observe(document.body, {attributes: true, attributeFilter: ["class"]});   // the user switches VS Code's theme
 
 // ---------- runtime ----------
-// In VS Code the standard library's packages (d3, Plot, Inputs, KaTeX, …) are files inside the extension (see vscode/build.mjs): names that match one of them
+// In VS Code (and in the app, see electron/) the standard library's packages (d3, Plot, Inputs, KaTeX, …) are files inside the extension (see vscode/build.mjs): names that match one of them
 // load from there, everything else (your own require("x"), DuckDB, …) still goes through the runtime's usual CDN resolver.
 function libResolver({base, index}) {
   const fallback = Library.resolveFrom(), NAME = /^((?:@[^/@]+\/)?[^/@]+)(?:@([^/]+))?(?:\/(.*))?$/, pkgs = new Map();
@@ -354,7 +370,16 @@ function libResolver({base, index}) {
     return fallback(name, from);
   };
 }
-if (VS?.libs) Library.require = Library.requireFrom(libResolver(VS.libs));
+const LIBS = VS?.libs ?? globalThis.__OBS_LIBS__;   // the extension, or the server started with LIBS (the Electron app): the libraries are local files
+if (LIBS) Library.require = Library.requireFrom(libResolver(LIBS));
+// The runtime's sample datasets (penguins, cars, …) are fetched from Observable's file host. The runtime stays as it is; requests for those addresses are answered from the local copies.
+if (LIBS?.datasets) {
+  const {base, map} = LIBS.datasets, realFetch = globalThis.fetch.bind(globalThis);
+  globalThis.fetch = (input, init) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input?.url;
+    return realFetch(url in map && !init?.method ? base + map[url] : input, init);
+  };
+}
 const lib = new Library();
 const builtinValue = async (n) => (typeof lib[n] === "function" ? lib[n]() : lib[n]);
 const Mutable = (value) => { // Notebook Kit style: const x = Mutable(0); x.value = 1 (in the declaring cell)
@@ -367,7 +392,8 @@ const FileAttachment = (file, base) => { // resolves inside the server's files/ 
   let name = typeof file === "string" ? file : file instanceof URL ? file.href : file?.path ?? file?.name ?? String(file);
   const remote = /^https?:/.test(name) && new URL(name).origin !== location.origin;
   if (!remote) { try { if (/^https?:/.test(name)) name = new URL(name).pathname; } catch {} name = decodeURIComponent(name).replace(/^\/?files\//, "").replace(/^(\.\/)+/, "").replace(/^\/+/, ""); }
-  const url = remote ? name : new URL("/files/" + name.split("/").map(encodeURIComponent).join("/"), location.href).href;
+  let url = remote ? name : new URL("/files/" + name.split("/").map(encodeURIComponent).join("/"), location.href).href;
+  if (!remote && !VS && nbName()?.includes("/")) url += "?nb=" + encodeURIComponent(nbName());   // a notebook in a subfolder: the server looks next to it first
   const notFound = () => new Error(`File not found: ${name} — put it in the files/ folder or next to the notebook.`);
   const get = VS && !remote   // in VS Code the extension reads the file; the page gets its bytes
     ? () => call({type: "file", name}).then((r) => (r?.bytes ? new Response(r.bytes, {headers: {"content-type": r.type}}) : Promise.reject(notFound())))
@@ -448,6 +474,7 @@ const render = (v) => { const d = el("div"); new Inspector(d).fulfilled(v); retu
 const renderError = (e) => { const d = el("div"); new Inspector(d).rejected(e); return d; };
 
 let name = null, cells = [], uid = 0, timer;
+const nbName = () => name;   // the open notebook's name (inside FileAttachment, `name` is the file)
 
 const svg16 = (inner) => `<svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
 const RING = '<circle class="ring" cx="12" cy="12" r="10.5" stroke-width="1.5"/>';   // the same for every state; only the symbol inside tells the state
@@ -1126,25 +1153,26 @@ function chooseTemplate(it, at0 = am.getIndex()) {
 // "Add Data File": choose files, copy them into the files folder (the server or the extension does that), and show each table file as a Data table cell
 const dataPicker = Object.assign(el("input"), {type: "file", multiple: true, hidden: true}); document.body.append(dataPicker);
 const toBase64 = (buf) => { const u = new Uint8Array(buf); let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+// The cell that shows a data file: a Data table for csv / tsv / json, a ready-made cell for spreadsheets, XML and images; null for any other file
+function dataCellSpec(rel) {
+  const base = rel.split("/").pop(), ext = base.split(".").pop().toLowerCase(), have = known().declared, q = JSON.stringify(rel);
+  let name = base.replace(/\.[^.]+$/, "").replace(/[^\p{L}\p{N}_$]+/gu, "_").replace(/^(\d)/, "_$1") || "data", k = name, j = 2;
+  while (have.has(k)) k = name + j++;
+  if (/^(csv|tsv|json)$/.test(ext)) return {type: DT, value: JSON.stringify({source: {file: rel}, name: k}), pinned: false, open: false};
+  if (!/^(xlsx|xml|png|jpe?g|gif|svg|webp)$/.test(ext)) return null;
+  const code = ext === "xlsx" ? `// ${rel}: the first sheet as a table. workbook.sheetNames lists all sheets; workbook.sheet("name", {headers: true}) reads another.\nconst ${k} = await FileAttachment(${q}).xlsx();\ndisplay(Inputs.table(${k}.sheet(${k}.sheetNames[0], {headers: true})));`
+    : ext === "xml" ? `// ${rel}: the parsed document (${k}.documentElement is its root element)\nconst ${k} = await FileAttachment(${q}).xml();\ndisplay(htl.html\`<pre style="white-space:pre-wrap">\${new XMLSerializer().serializeToString(${k})}</pre>\`);`
+    : `// ${rel}\nconst ${k} = await FileAttachment(${q}).image();\ndisplay(${k});`;
+  return {type: "module", value: code, pinned: true, open: true};
+}
 function pickDataFile(getIndex) {
   dataPicker.onchange = async () => {
     const files = [...dataPicker.files]; dataPicker.value = ""; let at = getIndex(); const made = [], notes = [];
     for (const f of files) {
       let r; try { r = await api("files", {method: "POST", body: {name: f.name, data: toBase64(await f.arrayBuffer())}}); } catch (e) { r = {error: e.message}; }
       if (!r || r.error) { notes.push(`${f.name}: ${r?.error ?? "not added"}`); continue; }
-      if (/\.(csv|tsv|json)$/i.test(r.name)) {
-        const have = known().declared; let name = r.name.replace(/\.[^.]+$/, "").replace(/[^\p{L}\p{N}_$]+/gu, "_").replace(/^(\d)/, "_$1") || "data", k = name, j = 2;
-        while (have.has(k)) k = name + j++;
-        made.push(insert(at++, {type: DT, value: JSON.stringify({source: {file: r.name}, name: k}), pinned: false, open: false}));
-      } else if (/\.(xlsx|xml|png|jpe?g|gif|svg|webp)$/i.test(r.name)) {   // a ready-made cell that reads the file
-        const have = known().declared, q = JSON.stringify(r.name), ext = r.name.split(".").pop().toLowerCase();
-        let name = r.name.replace(/\.[^.]+$/, "").replace(/[^\p{L}\p{N}_$]+/gu, "_").replace(/^(\d)/, "_$1") || "data", k = name, j = 2;
-        while (have.has(k)) k = name + j++;
-        const code = ext === "xlsx" ? `// ${r.name}: the first sheet as a table. workbook.sheetNames lists all sheets; workbook.sheet("name", {headers: true}) reads another.\nconst ${k} = await FileAttachment(${q}).xlsx();\ndisplay(Inputs.table(${k}.sheet(${k}.sheetNames[0], {headers: true})));`
-          : ext === "xml" ? `// ${r.name}: the parsed document (${k}.documentElement is its root element)\nconst ${k} = await FileAttachment(${q}).xml();\ndisplay(htl.html\`<pre style="white-space:pre-wrap">\${new XMLSerializer().serializeToString(${k})}</pre>\`);`
-          : `// ${r.name}\nconst ${k} = await FileAttachment(${q}).image();\ndisplay(${k});`;
-        made.push(insert(at++, {type: "module", value: code, pinned: true, open: true}));
-      } else notes.push(`${r.name} added: read it with FileAttachment("${r.name}")`);
+      const spec = dataCellSpec(r.name);
+      if (spec) made.push(insert(at++, spec)); else notes.push(`${r.name} added: read it with FileAttachment("${r.name}")`);
     }
     if (made.length) runCells(made);
     showToast(notes.length ? notes.join(" | ") : `${files.length > 1 ? files.length + " files" : files[0]?.name} added to the files folder`, false);
@@ -1620,7 +1648,8 @@ titleEl.addEventListener("input", () => {            // anything that got past b
 $("#title").addEventListener("keydown", (e) => { if (e.key === "Enter") e.target.blur(); });
 $("#title").addEventListener("change", async () => {
   if (VS) return;                                            // the file keeps its name in VS Code
-  const want = fileNameFor($("#title").value);
+  const pre = name?.includes("/") ? name.slice(0, name.lastIndexOf("/") + 1) : "";   // a notebook in a subfolder stays there
+  const base = fileNameFor($("#title").value), want = base && pre + base;
   if (!name || !want || want === name) return;
   await saveNow();                                           // the file still has its old name: write the new title there first
   const r = await api("notebooks/" + encodeURIComponent(name) + "/rename", {method: "POST", body: {to: want}});
@@ -1703,6 +1732,206 @@ let spyBusy = false;   // mark the heading of the cell being read (at most every
 addEventListener("scroll", () => { if (spyBusy || !outlineEl.classList.contains("open")) return; spyBusy = true; setTimeout(() => { spyBusy = false; outlineSpy(); }, 60); }, {passive: true});
 addEventListener("resize", () => { if (outlineEl.classList.contains("open")) outlineEl.style.top = document.querySelector("header").offsetHeight + "px"; });
 addEventListener("hashchange", () => { const n = decodeURIComponent(location.hash.slice(1)); if (n && n !== name) open(n); });
+
+// ---------- the project panel (the app only): the folder as a tree of folders, notebooks and data files ----------
+const APP = !VS ? globalThis.__OBS_APP__ ?? null : null;
+if (APP) {
+  const SVG = (inner, w = 14) => `<svg viewBox="0 0 16 16" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+  const ICON = {
+    dir: SVG('<path d="M1.8 4.2c0-.7.5-1.2 1.2-1.2h3l1.5 1.7H13c.7 0 1.2.5 1.2 1.2v6.2c0 .7-.5 1.2-1.2 1.2H3c-.7 0-1.2-.5-1.2-1.2z"/>'),
+    notebook: SVG('<path d="M3.5 1.8h6.3l3 3v9.4h-9.3z"/><path d="M9.5 1.8v3.2h3.3M5.5 8h5M5.5 10.5h5"/>'),
+    file: SVG('<path d="M3.5 1.8h6.3l3 3v9.4h-9.3z"/><path d="M9.5 1.8v3.2h3.3"/>'),
+    chev: SVG('<path d="M6 3.5l4.5 4.5L6 12.5"/>', 12),
+    more: SVG('<circle cx="3.5" cy="8" r="1.1" fill="currentColor"/><circle cx="8" cy="8" r="1.1" fill="currentColor"/><circle cx="12.5" cy="8" r="1.1" fill="currentColor"/>'),
+    newnb: SVG('<path d="M3.5 1.8h6.3l3 3v9.4h-9.3z"/><path d="M9.5 1.8v3.2h3.3M8 7.5v4M6 9.5h4"/>', 15),
+    newdir: SVG('<path d="M1.8 4.2c0-.7.5-1.2 1.2-1.2h3l1.5 1.7H13c.7 0 1.2.5 1.2 1.2v6.2c0 .7-.5 1.2-1.2 1.2H3c-.7 0-1.2-.5-1.2-1.2z"/><path d="M8 7v3.6M6.2 8.8h3.6"/>', 15),
+  };
+  const store = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+  const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  let entries = [], last = "", expanded = new Set(store("lopProjOpen", []));
+  const pj = el("aside", "", `<div class="pjh"><b></b><button class="newnb" title="New notebook">${ICON.newnb}</button><button class="newdir" title="New folder">${ICON.newdir}</button></div><div class="pjt"></div><div class="pjr"></div>`);
+  pj.id = "project"; pj.setAttribute("aria-label", "Project folder"); document.body.append(pj);
+  pj.querySelector("b").textContent = APP.root; pj.querySelector("b").title = "The project folder";
+  const pjHead = pj.querySelector(".pjh"), toolbar = document.querySelector("header");
+  new ResizeObserver(() => { pjHead.style.height = toolbar.offsetHeight + "px"; }).observe(toolbar);   // the header of the panel is as high as the toolbar next to it
+  const tree = pj.querySelector(".pjt"), menu = el("div"); menu.id = "pjmenu"; document.body.append(menu);
+  const btn = $("#projbtn"); btn.hidden = false; $("#menu").hidden = true;   // the panel replaces the notebooks list
+  const parentOf = (p) => (p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "");
+  const baseOf = (p) => p.slice(p.lastIndexOf("/") + 1);
+  const nbPath = (n) => n + ".html";
+  const setWidth = (w) => document.documentElement.style.setProperty("--pjw", w + "px");
+  setWidth(Math.min(520, Math.max(180, +store("lopProjWidth", 260))));
+  const showPanel = (on) => { document.body.classList.toggle("pj-open", on); btn.setAttribute("aria-expanded", String(on)); put("lopProjOpen_on", on); if (on) refresh(true); };
+  btn.onclick = () => showPanel(!document.body.classList.contains("pj-open"));
+  addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.code === "KeyB" && !e.target.closest?.("textarea, input")) { e.preventDefault(); btn.click(); } });
+  pj.querySelector(".pjr").onpointerdown = (e) => {   // drag the right edge to change the width
+    const h = e.currentTarget, x0 = e.clientX, w0 = pj.offsetWidth; h.setPointerCapture(e.pointerId); h.classList.add("on");
+    h.onpointermove = (ev) => setWidth(Math.min(520, Math.max(180, w0 + ev.clientX - x0)));
+    h.onpointerup = () => { h.classList.remove("on"); h.onpointermove = h.onpointerup = null; put("lopProjWidth", pj.offsetWidth); };
+  };
+
+  // ----- what is shown
+  const kids = (dir) => {
+    const own = entries.filter((e) => parentOf(e.path) === dir);
+    return [...own.filter((e) => e.kind === "dir"), ...own.filter((e) => e.kind !== "dir")];
+  };
+  const current = () => (name ? nbPath(name) : null);
+  function revealCurrent() { const c = current(); if (!c) return; for (let d = parentOf(c); d; d = parentOf(d)) expanded.add(d); }
+  function render() {
+    revealCurrent();
+    tree.replaceChildren();
+    const draw = (dir, depth) => {
+      for (const e of kids(dir)) {
+        const open = e.kind === "dir" && expanded.has(e.path), label = e.kind === "notebook" ? baseOf(e.path).slice(0, -5) : baseOf(e.path);
+        const row = el("div", "row" + (open ? " openrow" : "") + (e.path === current() ? " active" : ""), `<span class="chev">${e.kind === "dir" ? ICON.chev : ""}</span><span class="ic">${ICON[e.kind]}</span><span class="lbl"></span><button class="more" title="More…">${ICON.more}</button>`);
+        row.style.paddingLeft = 6 + depth * 14 + "px"; row.dataset.path = e.path; row.dataset.kind = e.kind; row.draggable = true;
+        row.querySelector(".lbl").textContent = label; row.title = e.path;
+        row.onclick = (ev) => {
+          if (ev.target.closest(".more")) return;
+          if (e.kind === "dir") { open ? expanded.delete(e.path) : expanded.add(e.path); put("lopProjOpen", [...expanded]); render(); }
+          else if (e.kind === "notebook") { if (nbPath(name) !== e.path) openNotebook(e.path.slice(0, -5)); }
+          else insertFile(e.path);
+        };
+        row.querySelector(".more").onclick = (ev) => { ev.stopPropagation(); showMenu(row, e); };
+        row.oncontextmenu = (ev) => { ev.preventDefault(); showMenu(row, e, ev); };
+        row.ondragstart = (ev) => { ev.dataTransfer.setData("text/lop-path", e.path); ev.dataTransfer.effectAllowed = "move"; };
+        tree.append(row);
+        if (open) draw(e.path, depth + 1);
+      }
+    };
+    draw("", 0);
+    if (!entries.length) tree.append(el("div", "none", "This folder is empty. Make a notebook with the button above."));
+  }
+  async function refresh(force) {
+    if (document.hidden && !force) return;
+    const t = await api("tree").catch(() => null); if (!t?.entries) return;
+    const s = JSON.stringify(t.entries); if (s === last && !force) return;
+    last = s; entries = t.entries; if (!tree.querySelector("input")) render();   // not while a name is being typed
+  }
+  setInterval(() => document.body.classList.contains("pj-open") && refresh(), 2000);
+  addEventListener("hashchange", () => render());
+  const openNotebook = async (n) => { await open(n); render(); };
+
+  // ----- naming: a row turns into a text field (window.prompt does not exist in an app)
+  function askName(dir, initial, done, existingRow) {
+    let row = existingRow;
+    if (!row) {   // a new entry: a row at the top of its folder
+      if (dir) { expanded.add(dir); put("lopProjOpen", [...expanded]); }
+      render();
+      row = el("div", "row", `<span class="chev"></span><span class="ic">${ICON.notebook}</span><span class="lbl"></span>`);
+      const depth = dir ? dir.split("/").length : 0; row.style.paddingLeft = 6 + depth * 14 + "px";
+      const parentRow = dir ? tree.querySelector(`.row[data-path="${CSS.escape(dir)}"]`) : null;
+      if (parentRow) parentRow.after(row); else tree.prepend(row);
+    }
+    const lbl = row.querySelector(".lbl"), input = el("input"); input.value = initial; lbl.replaceWith(input);
+    input.focus(); input.setSelectionRange(0, initial.includes(".") && existingRow ? initial.indexOf(".") : initial.length); row.scrollIntoView({block: "nearest"});
+    let finished = false;
+    const end = async (ok) => {
+      if (finished) return; finished = true;
+      const v = input.value.trim();
+      render();   // the text field goes away (the old list, until the change is done)
+      if (ok && v && v !== initial) { const err = /[\\/\0]/.test(v) ? "A name cannot contain / or \\" : v.startsWith(".") ? "A name cannot start with a dot" : null; if (err) status(err); else await done(v); }
+      refresh(true);
+    };
+    input.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter") end(true); else if (e.key === "Escape") end(false); };
+    input.onblur = () => end(true); input.onclick = (e) => e.stopPropagation();
+  }
+  const join = (dir, n) => (dir ? dir + "/" + n : n);
+  const fail = (r) => { if (r?.error) { status(r.error); return true; } return false; };
+  async function newNotebook(dir) {
+    askName(dir, "Untitled", async (v) => {
+      const n = join(dir, v.replace(/\.html$/i, ""));
+      if (entries.some((e) => e.path.toLowerCase() === nbPath(n).toLowerCase())) return status(`“${v}” already exists`);
+      const r = await api("notebooks/" + encodeURIComponent(n), {method: "PUT", body: {title: v, cells: [{type: "module", value: "1 + 2", pinned: true}]}});
+      if (fail(r)) return;
+      await refresh(true); openNotebook(n);
+    });
+  }
+  async function newFolder(dir) {
+    askName(dir, "New folder", async (v) => { const p = join(dir, v); if (!fail(await api("tree", {method: "POST", body: {op: "mkdir", path: p}}))) { expanded.add(p); if (dir) expanded.add(dir); put("lopProjOpen", [...expanded]); } });
+  }
+  async function move(from, to) {   // rename or move; the open notebook follows (its pending changes are saved first)
+    if (from === to) return;
+    const cur = current(), affected = cur && (cur === from || cur.startsWith(from + "/"));
+    if (affected) await saveNow();
+    const keep = name; if (affected) name = null;   // nothing may save into the old place while the file moves
+    const r = await api("tree", {method: "POST", body: {op: "rename", from, to}});
+    if (fail(r)) { name = keep; return; }
+    if (affected) { name = (to + cur.slice(from.length)).slice(0, -5); location.hash = encodeURIComponent(name); }
+    if (expanded.has(from)) { expanded.delete(from); expanded.add(to); put("lopProjOpen", [...expanded]); }
+    refresh(true);
+  }
+  async function remove(e) {
+    if (e.kind === "notebook") {
+      const n = e.path.slice(0, -5);
+      if (n === name) await deleteNotebook(n);   // (it opens another notebook, or makes an Untitled one)
+      else fail(await api("tree", {method: "POST", body: {op: "delete", path: e.path}}));
+    } else fail(await api("tree", {method: "POST", body: {op: "delete", path: e.path}}));
+    refresh(true);
+  }
+  async function insertFile(p) {
+    if (!name) return;
+    const spec = dataCellSpec(p);
+    if (!spec) return showToast(`${baseOf(p)}: no ready-made cell for this type. Read it with FileAttachment("${p}").`, false);
+    const c = insert(cells.length, spec); runCells([c]);
+    showToast(`${baseOf(p)} added to the notebook`, false);
+  }
+
+  // ----- the menu of a row
+  let menuRow = null;
+  const hideMenu = () => { menu.classList.remove("open"); menuRow?.classList.remove("menuopen"); menuRow = null; };
+  function showMenu(row, e, at) {
+    hideMenu(); menuRow = row; row.classList.add("menuopen");
+    const dir = e.kind === "dir" ? e.path : parentOf(e.path), items = [];
+    if (e.kind === "dir") items.push(["New notebook here", () => newNotebook(e.path)], ["New folder here", () => newFolder(e.path)], "-");
+    if (e.kind === "notebook") items.push(["Open", () => openNotebook(e.path.slice(0, -5))], "-");
+    if (e.kind === "file") items.push(["Insert into the notebook", () => insertFile(e.path)], "-");
+    items.push(["Rename", () => {
+      const r2 = tree.querySelector(`.row[data-path="${CSS.escape(e.path)}"]`); if (!r2) return;
+      askName(null, e.kind === "notebook" ? baseOf(e.path).slice(0, -5) : baseOf(e.path), (v) => move(e.path, join(parentOf(e.path), e.kind === "notebook" ? v.replace(/\.html$/i, "") + ".html" : v)), r2);
+    }]);
+    if (e.kind === "notebook") items.push(["Duplicate", async () => { const r = await api("notebooks/" + encodeURIComponent(e.path.slice(0, -5)) + "/fork", {method: "POST", body: {}}); if (!fail(r)) { await refresh(true); } }]);
+    items.push(["Reveal in " + (navigator.platform.startsWith("Mac") ? "Finder" : "the file manager"), null, "reveal"]);
+    items.push("-", [e.kind === "dir" ? "Delete folder (only when empty)" : "Delete", () => remove(e), "danger"]);
+    menu.replaceChildren();
+    for (const it of items) {
+      if (it === "-") { menu.append(el("hr")); continue; }
+      if (it[2] === "reveal") continue;   // (needs the native side; not built yet)
+      const d = el("div", it[2] ?? "", ""); d.textContent = it[0];
+      d.onclick = (ev) => {
+        ev.stopPropagation();
+        if (it[2] === "danger") { if (!d.classList.contains("armed")) { d.classList.add("armed"); d.textContent = "Click again to delete"; setTimeout(() => { if (d.isConnected && d.classList.contains("armed")) { d.classList.remove("armed"); d.textContent = it[0]; } }, 3000); return; } }
+        hideMenu(); it[1]();
+      };
+      menu.append(d);
+    }
+    const r = (at ? {left: at.clientX, bottom: at.clientY, top: at.clientY} : row.querySelector(".more").getBoundingClientRect());
+    menu.classList.add("open");
+    Object.assign(menu.style, {left: Math.min(r.left, innerWidth - 220) + "px", top: Math.min(r.bottom + 2, innerHeight - menu.offsetHeight - 8) + "px"});
+  }
+  addEventListener("mousedown", (e) => { if (!menu.contains(e.target)) hideMenu(); }, true);
+  addEventListener("keydown", (e) => { if (e.key === "Escape") hideMenu(); });
+
+  // ----- header buttons, drag and drop
+  pj.querySelector(".newnb").onclick = () => newNotebook("");
+  pj.querySelector(".newdir").onclick = () => newFolder("");
+  const dropTarget = (ev) => ev.target.closest('.row[data-kind="dir"]');
+  const clear = () => { tree.classList.remove("dropping"); tree.querySelectorAll(".dropon").forEach((r) => r.classList.remove("dropon")); };
+  tree.ondragover = (ev) => { ev.preventDefault(); clear(); const r = dropTarget(ev); if (r) r.classList.add("dropon"); else tree.classList.add("dropping"); };
+  tree.ondragleave = (ev) => { if (!tree.contains(ev.relatedTarget)) clear(); };
+  tree.ondrop = async (ev) => {
+    ev.preventDefault(); const r = dropTarget(ev), dir = r ? r.dataset.path : ""; clear();
+    const from = ev.dataTransfer.getData("text/lop-path");
+    if (from) { if (parentOf(from) === dir || dir === from || dir.startsWith(from + "/")) return; return move(from, join(dir, baseOf(from))); }
+    for (const f of ev.dataTransfer.files) {   // files from the Finder: copied into that folder
+      const res = await api("files", {method: "POST", body: {name: f.name, data: toBase64(await f.arrayBuffer()), dir: dir || "."}}).catch((e) => ({error: e.message}));
+      if (fail(res)) break;
+    }
+    if (dir) { expanded.add(dir); put("lopProjOpen", [...expanded]); }
+    refresh(true);
+  };
+  showPanel(store("lopProjOpen_on", true));
+}
 
 if (VS) {
   addEventListener("message", ({data: m}) => {

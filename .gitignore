@@ -15,3 +15,6 @@ vscode/media/
 vscode/.vscode-test/
 *.vsix
 vscode/.cache/
+
+# the standalone app (Electron) stays local for now
+electron/

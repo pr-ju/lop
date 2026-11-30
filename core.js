@@ -58,12 +58,17 @@ export async function pruneTrash(root, days = 30, now = Date.now()) {
 }
 
 export function createCore({dir, filesDir, tplDir, assetsDir, store, local, trashDir}) {
-  const file = (n) => { // any file name is fine (spaces, dots, …) as long as it stays inside the notebooks folder
-    const f = path.resolve(dir, `${n}.html`);
-    if (!n || /[\\/\0]/.test(n) || n.startsWith(".") || path.dirname(f) !== dir) throw new Error(`Invalid notebook name: ${n}`);
+  // A notebook's name is its path inside the project folder without ".html": "hello", or "lectures/week1/intro" for a notebook in subfolders.
+  // Any file name is fine (spaces, dots, …) as long as it stays inside the folder and no part of it starts with a dot (".trash" and the like are ours).
+  const nameOk = (n) => typeof n === "string" && !!n && !/[\\\0]/.test(n) && n.split("/").every((x) => x && !x.startsWith("."));
+  const inside = (rel) => { // a path inside the project folder (any kind of entry), or an error
+    if (!nameOk(rel)) throw new Error(`Invalid path: ${rel}`);
+    const f = path.resolve(dir, rel);
+    if (!f.startsWith(dir + path.sep)) throw new Error(`Invalid path: ${rel}`);
     return f;
   };
-  const fsStore = {read: (n) => fs.readFile(file(n), "utf8"), write: (n, text) => fs.writeFile(file(n), text)};
+  const file = (n) => { if (!nameOk(n)) throw new Error(`Invalid notebook name: ${n}`); return inside(`${n}.html`); };
+  const fsStore = {read: (n) => fs.readFile(file(n), "utf8"), write: async (n, text) => { const f = file(n); await fs.mkdir(path.dirname(f), {recursive: true}); return fs.writeFile(f, text); }};
   const st = {...fsStore, ...store};
 
   // ---- deleted cells: kept per notebook so that they can be restored later, even after a reload. Newest last in the file, at most 200.
@@ -73,7 +78,7 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
   const changeTrash = (n, fn) => (trashQueue = trashQueue.then(async () => { // one change at a time: two quick deletions must not overwrite each other
     const list = fn(await readTrash(n)).slice(-MAX_TRASH);
     if (!list.length) return fs.rm(trashFile(n), {force: true});   // nothing left: no file
-    await fs.mkdir(trashDir, {recursive: true}); await fs.writeFile(trashFile(n), JSON.stringify(list));
+    await fs.mkdir(path.dirname(trashFile(n)), {recursive: true}); await fs.writeFile(trashFile(n), JSON.stringify(list));
   }));
   const plainCell = (x) => { // only what a cell is made of
     if (!x || typeof x.type !== "string" || typeof x.value !== "string") throw new Error("a cell needs a type and a value");
@@ -110,32 +115,34 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
   }
 
   // ---- data files: like Notebook Kit, files and modules live next to the notebook; files/ works too
-  async function findFile(rel) { // exact path first, then the same name in a subfolder
-    const roots = [filesDir, dir];
+  async function findFile(rel, nb) { // exact path first (next to the notebook, in files/, in the project folder), then the same name in a subfolder
+    const nbDir = nb && nameOk(nb) && nb.includes("/") ? path.dirname(file(nb)) : null;   // a notebook in a subfolder: files next to it come first
+    const roots = [...(nbDir ? [nbDir] : []), filesDir, dir];
     for (const root of roots) {
       const exact = path.resolve(root, rel);
-      if ((exact === root || exact.startsWith(root + path.sep)) && !(root === dir && exact.endsWith(".html")) && (await isFile(exact))) return exact; // never expose notebooks themselves
+      if ((exact === root || exact.startsWith(root + path.sep)) && !(exact.endsWith(".html") && root !== filesDir) && (await isFile(exact))) return exact; // never expose notebooks themselves
     }
     const base = path.basename(rel), hits = [];
     const walk = async (d) => { for (const e of await fs.readdir(d, {withFileTypes: true}).catch(() => [])) { const f = path.join(d, e.name); if (e.isDirectory()) await walk(f); else if (e.name === base && !f.endsWith(".html")) hits.push(f); } };
     for (const root of roots) await walk(root);
     return hits[0] ?? null;
   }
-  async function readData(rel) {
-    const f = await findFile(rel);
+  async function readData(rel, nb) {
+    const f = await findFile(rel, nb);
     return f ? {type: MIME[path.extname(f).toLowerCase()] ?? "application/octet-stream", bytes: await fs.readFile(f)} : null;
   }
   // Copy a data file (name and base64 content, as the page sends it) into the files folder. An existing file is never overwritten: "x.csv" becomes "x-2.csv".
-  async function addDataFile(name, data) {
+  async function addDataFile(name, data, folder) {   // folder: a folder of the project (the tree panel's drop target); default: the files folder
     if (typeof data !== "string" || typeof name !== "string") throw new Error("A file name and its content are needed");
     if (data.length > 140e6) throw new Error("The file is too large (limit: about 100 MB)");
     const base = path.basename(name.replace(/\\/g, "/")).trim().replace(/[^\p{L}\p{N}._ -]+/gu, "_").replace(/^[.\s]+/, "").slice(0, 120);
     if (!base) throw new Error("This file name cannot be used");
     const ext = path.extname(base), stem = base.slice(0, base.length - ext.length);
-    await fs.mkdir(filesDir, {recursive: true});
+    const target = folder === "." ? dir : folder ? inside(String(folder)) : filesDir;   // "." is the project folder itself
+    await fs.mkdir(target, {recursive: true});
     let n = base, k = 2;
     for (;;) {
-      try { await fs.writeFile(path.join(filesDir, n), Buffer.from(data, "base64"), {flag: "wx"}); return {name: n}; }
+      try { await fs.writeFile(path.join(target, n), Buffer.from(data, "base64"), {flag: "wx"}); return {name: folder ? path.relative(dir, path.join(target, n)).split(path.sep).join("/") : n}; }
       catch (e) { if (e.code !== "EEXIST") throw e; n = `${stem}-${k++}${ext}`; }
     }
   }
@@ -169,15 +176,16 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
 
   // The stand-alone page of a notebook (see export.js). `embed`: put the data files into it.
   async function exportPage(n, embed) {
-    return buildExport(parse(await st.read(n)), {compileCell, embed, dtSource: await fs.readFile(path.join(assetsDir, "datatable.js"), "utf8"), readData, assetsDir});
+    return buildExport(parse(await st.read(n)), {compileCell, embed, dtSource: await fs.readFile(path.join(assetsDir, "datatable.js"), "utf8"), readData: (rel) => readData(rel, n), assetsDir});
   }
 
   // A copy of a notebook, titled "<title> Fork" (then "Fork 2", …); its file name follows the title like a rename does, and is a .onb notebook.
   async function forkNotebook(from) {
     const text = await st.read(from);
     const stem = (x) => x.trim().replace(/\s+/g, "_").replace(/[^\p{L}\p{N}_-]+/gu, "_").replace(/_{2,}/g, "_").slice(0, 100).replace(/^[_-]+|[_-]+$/g, "");
-    const oldTitle = parse(text).title; let title = `${oldTitle} Fork`, k = 2, n = `${stem(title)}.onb`;
-    while (await exists(file(n))) { title = `${oldTitle} Fork ${k++}`; n = `${stem(title)}.onb`; }
+    const pre = from.includes("/") ? from.slice(0, from.lastIndexOf("/") + 1) : "";   // the copy stays in the folder of the original
+    const oldTitle = parse(text).title; let title = `${oldTitle} Fork`, k = 2, n = `${pre}${stem(title)}.onb`;
+    while (await exists(file(n))) { title = `${oldTitle} Fork ${k++}`; n = `${pre}${stem(title)}.onb`; }
     const cut = text.search(/<script\b/), head = cut < 0 ? text : text.slice(0, cut);
     const titleHtml = title.replace(/&/g, "&amp;").replace(/</g, "&lt;");
     const copy = head.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${titleHtml}</title>`) + (cut < 0 ? "" : text.slice(cut)); // the rest of the file is copied untouched
@@ -191,12 +199,56 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
     return serialize({...body, theme: body.theme ?? prev?.theme, nbAttrs: body.nbAttrs ?? prev?.nbAttrs});
   }
 
+  // ---- the project folder as a tree: folders, notebooks (.html) and other files; names that start with a dot and node_modules are left out
+  async function walkProject(maxEntries = 5000) {
+    const out = [];
+    const walk = async (d, rel, depth) => {
+      const list = (await fs.readdir(d, {withFileTypes: true}).catch(() => [])).filter((e) => !e.name.startsWith(".") && e.name !== "node_modules").sort((a, b) => a.name.localeCompare(b.name, undefined, {numeric: true}));
+      for (const e of list) {
+        if (out.length >= maxEntries) return;
+        const p = rel ? `${rel}/${e.name}` : e.name;
+        if (e.isDirectory()) { out.push({path: p, kind: "dir"}); if (depth < 12) await walk(path.join(d, e.name), p, depth + 1); }
+        else if (e.isFile()) out.push({path: p, kind: e.name.endsWith(".html") ? "notebook" : "file"});
+      }
+    };
+    await walk(dir, "", 0);
+    return out;
+  }
+  // changes to the tree: new folder, rename or move (a folder, a notebook, any file), delete (a file, or an empty folder)
+  async function changeTree(op, body) {
+    if (op === "mkdir") { await fs.mkdir(inside(String(body.path ?? "")), {recursive: true}); return {ok: true}; }
+    if (op === "delete") {
+      const f = inside(String(body.path ?? "")), s = await fs.stat(f).catch(() => null);
+      if (!s) throw new Error("Not found");
+      if (s.isDirectory()) { if ((await fs.readdir(f)).some((x) => !x.startsWith("."))) throw new Error("The folder is not empty"); await fs.rm(f, {recursive: true, force: true}); }
+      else { await fs.unlink(f); if (trashDir && f.endsWith(".html")) await fs.rm(trashFile(String(body.path).slice(0, -5)), {force: true}).catch(() => {}); }
+      return {ok: true};
+    }
+    if (op === "rename") {
+      const from = String(body.from ?? ""), to = String(body.to ?? ""), a = inside(from), b = inside(to);
+      if (!(await exists(a))) throw new Error("Not found");
+      if (b === a) return {path: to};
+      if (b.toLowerCase() !== a.toLowerCase() && (await exists(b))) throw new Error(`“${to}” already exists`);
+      if (b.startsWith(a + path.sep)) throw new Error("A folder cannot be moved into itself");
+      await fs.mkdir(path.dirname(b), {recursive: true}); await fs.rename(a, b);
+      if (trashDir) {   // deleted cells go with the notebook (or with every notebook of a moved folder)
+        const t = (r) => path.join(trashDir, r);
+        if (from.endsWith(".html") && to.endsWith(".html")) { await fs.mkdir(path.dirname(t(to.slice(0, -5) + ".json")), {recursive: true}); await fs.rename(t(from.slice(0, -5) + ".json"), t(to.slice(0, -5) + ".json")).catch(() => {}); }
+        else if ((await fs.stat(b)).isDirectory() && (await exists(t(from)))) { await fs.mkdir(path.dirname(t(to)), {recursive: true}); await fs.rename(t(from), t(to)).catch(() => {}); }
+      }
+      return {path: to};
+    }
+    throw new Error("Unknown operation");
+  }
+
   // ---- the JSON requests the page makes: api("GET", "/api/notebooks/x") -> {status, body, type?}
   async function api(method, p, body = {}, query = new URLSearchParams()) {
     const ok = (b, status = 200) => ({status, body: b}), fail = (status, message) => ({status, body: {error: message}});
     try {
+      if (p === "/api/tree" && method === "GET") return ok({root: path.basename(dir), entries: await walkProject()});
+      if (p === "/api/tree" && method === "POST") { try { return ok(await changeTree(String(body.op), body)); } catch (e) { return fail(400, e.message); } }
       if (p === "/api/files" && method === "GET") return ok(await listDataFiles());
-      if (p === "/api/files" && method === "POST") return ok(await addDataFile(body.name, body.data)); // a data file chosen in the page: copied into the files folder
+      if (p === "/api/files" && method === "POST") return ok(await addDataFile(body.name, body.data, body.dir)); // a data file chosen in the page: copied into the files folder
       if (p === "/api/trash/prune" && method === "POST") { // deleted cells older than 30 days are removed for real; asked by the page a few seconds after a notebook is shown, done at most every 6 hours
         if (!trashDir) return fail(404, "Deleted cells are not kept in this version");
         const due = Date.now() - lastPrune >= 6 * 36e5; if (due) lastPrune = Date.now();
@@ -207,7 +259,7 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
       }
       if (p === "/api/transpile" && method === "POST") { const t = await compileCell(body); return ok(t.error ? t : {module: /\bimport\.meta\b/.test(t.body), ...t}); }
       if (p === "/api/notebooks" && method === "GET") {
-        const names = (await fs.readdir(dir)).filter((f) => f.endsWith(".html")).map((f) => f.slice(0, -5)).sort();
+        const names = (await walkProject()).filter((e) => e.kind === "notebook").map((e) => e.path.slice(0, -5)).sort();
         return ok(await Promise.all(names.map(async (name) => { // one unreadable file must not break the list
           try { return {name, title: parse(await st.read(name)).title}; } catch { return {name, title: name}; }
         })));
@@ -222,8 +274,8 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
         const to = String(body.to ?? "");
         let dest; try { dest = file(to); } catch (e) { return fail(400, e.message); }
         if (to !== from && dest.toLowerCase() !== src.toLowerCase() && (await exists(dest))) return fail(409, `A notebook called “${to}” already exists`);
-        if (dest !== src) await fs.rename(src, dest);
-        if (trashDir && dest !== src) await fs.rename(trashFile(from), trashFile(to)).catch(() => {});   // its deleted cells go with it
+        if (dest !== src) { await fs.mkdir(path.dirname(dest), {recursive: true}); await fs.rename(src, dest); }
+        if (trashDir && dest !== src) { await fs.mkdir(path.dirname(trashFile(to)), {recursive: true}); await fs.rename(trashFile(from), trashFile(to)).catch(() => {}); }   // its deleted cells go with it
         return ok({name: to});
       }
       m = /^\/api\/notebooks\/([^/]+)\/trash(?:\/([^/]+))?$/.exec(p); // deleted cells: GET list (newest first), POST keep one, DELETE <id> forget one, DELETE without id forget all

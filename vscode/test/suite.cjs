@@ -177,8 +177,8 @@ exports.run = async () => {
   await until("Add Data Table", () => inLibs("document.querySelectorAll('#nb .cell').length === 12 && document.querySelectorAll('#nb .cell')[0].querySelectorAll('.dt tbody tr').length > 10"), 40000);
   assert.strictEqual(await inLibs("document.querySelector('#nb .out.error')?.textContent ?? ''"), "", "the new table shows no error");
   assert.strictEqual(await inLibs("document.querySelectorAll('#nb .out.error').length"), 0, "no library cell shows an error");
-  // (the "+ Data Table" cell above uses the built-in `penguins` dataset, which is fetched on demand from Observable's file host by design: it is data, not a library)
-  assert.deepStrictEqual(await api.evalIn(libsUri, "performance.getEntriesByType('resource').map((r) => r.name).filter((n) => /jsdelivr|esm\\.sh|unpkg|googleapis|gstatic/.test(n) || (/observableusercontent/.test(n) && !/\\/files\\/[0-9a-f]{64,}$/.test(n)))"), [], "no library came from a CDN");
+  // (the "+ Data Table" cell above uses the built-in `penguins` dataset: it comes from the local copy in media/datasets, not from Observable's file host)
+  assert.deepStrictEqual(await api.evalIn(libsUri, "performance.getEntriesByType('resource').map((r) => r.name).filter((n) => /jsdelivr|esm\\.sh|unpkg|googleapis|gstatic|observableusercontent/.test(n))"), [], "no library or sample dataset came from the internet");
   console.log("ok  standard library and font are local");
 
   // ---- a deleted cell can be brought back: with the page's Undo button, and with VS Code's own Undo
@@ -255,7 +255,7 @@ exports.run = async () => {
   const page1 = fs.readFileSync(exported, "utf8");
   assert.ok(page1.includes('id="nb-data"') && page1.includes("<title>Untitled 1</title>"), "the export is a stand-alone page");
   console.log("ok  New Observable Notebook and Export as HTML");
-  // ---- the Notebook Kit's built-in sample datasets: plain variables in every notebook (fetched from the internet on first use)
+  // ---- the Notebook Kit's built-in sample datasets: plain variables in every notebook (local copies in media/datasets)
   const dsFile = path.join(nbDir, "datasets.onb.html"), dsUri = vscode.Uri.file(dsFile);
   fs.writeFileSync(dsFile, `<!doctype html>\n<notebook theme="air">\n  <title>Datasets</title>\n${[b("penguins", "penguins.length"), b("pizza", "pizza.length")].map((c, i) => cell("module", c, " pinned").replace('id="X"', `id="${i + 1}"`)).join("\n")}\n</notebook>\n`);
   await vscode.commands.executeCommand("vscode.openWith", dsUri, "lop.notebook");

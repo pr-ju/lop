@@ -169,6 +169,8 @@ Move the mouse into the left margin of a cell and a column of small buttons appe
 
 **Quick look.** Press **Space** while the mouse is over a cell (and you are not typing in a field), or **Alt+Space** while you edit its code, or click the quick look button, and the output of that cell opens in a big frame over the page, about 95% of the width and height. Charts grow to the width of the frame and are shown whole; tables and other HTML scroll inside it. **Esc**, **Space**, a click outside the frame or the ✕ closes it. The frame shows a *copy* of the output, so inputs, sliders and other controls in it do not work, and a tooltip that was showing is left out; cells without output do nothing.
 
+<img src="docs/screenshots/quick-look.png" alt="Quick look: the output of a cell in a big frame over the page" width="720">
+
 **Console of a cell.** `console.log` and its relatives normally only write to the browser's developer tools, which a notebook user rarely has open (and in VS Code they are hidden). Turn the console button on for a cell and a **Console** strip appears under its output; the cell is run again, with a `console` of its own. The strip shows what *this* cell logs, one row per call: `log`, `info`, `debug` (grey), `warn` (yellow) and `error` (red), objects and arrays as expandable trees, `%s %d %f` placeholders, `count`, `time` / `timeEnd`, `group` / `groupEnd` (indented), `assert`, `table` (as a tree) and `clear`. An error of the cell is added as a line as well. The messages are still sent to the browser's console too. Each run starts with an empty strip, and **Clear** empties it by hand. Turning the button off removes the strip from the page; the cell keeps running as before and is not run again. The state is not saved in the file. Cells that use `import.meta` cannot get their own console; their messages reach the browser's console only (the strip says so).
 
 <img src="docs/screenshots/cell-console.png" alt="A cell with the console turned on: the Console strip with three messages sits under the chart, the console button is highlighted in the cell tools of the gutter" width="720">
@@ -177,7 +179,7 @@ Move the mouse into the left margin of a cell and a column of small buttons appe
 
 **Cells side by side.** A cell can have a **width** (a percentage, the `width` attribute in the file: `<script id="2" type="module" width="50">`). A cell without a width, or with 100, has a row of its own, as always. Cells with a width are placed next to each other, left to right, until their widths add up to 100; a cell that does not fit starts the next row. A row of 100 is full.
 
-<img src="docs/screenshots/side-by-side.png" alt="Three cells side by side (34 / 33 / 33), with the buttons of the middle cell open in the gap" width="720">
+<img src="docs/screenshots/side-by-side.png" alt="Three cells side by side (34 / 33 / 33), with the layout tools of the middle cell open in the gap" width="720">
 
 - **Merge:** the merge buttons of the layout tools move the cell into the row above (or, with the other button, into the row below), and all cells of that row get the same width: two cells 50 / 50, three 34 / 33 / 33, then 25 each, up to six per row. If the cell was in the middle of its own row it jumps to the end of the row above; the cells it leaves share its width.
 - **Resize:** hover a cell's left border where it touches the cell before it: the pointer becomes ↔. Drag it to move the line between the two cells; their total stays the same (minimum 10% each). A click on that border without dragging still shows or hides the code.
@@ -334,7 +336,7 @@ The **+** button on the bar between two cells opens the Add cell menu. It is mod
 The new cell is inserted exactly where the **+** was clicked, and its type is set from the template. A few details make the generated cells pleasant to work with:
 
 - **Templates run immediately** so that you see a result right away. Four entries are inserted but *not* run, because they need something from you first: *SQL query*, *File attachment*, *Cloud file* and *Import notebook*.
-- **Templates use the built-in sample datasets.** The Notebook Kit provides 12 sample datasets as ready-made variables (`penguins`, `cars`, `olympians`, `pizza`, `aapl`, `flare`, `miserables`, …; see *Sample data* below), so a template needs no data cell and no file: it simply uses the variable. The datasets are real data. They are loaded from the internet the first time a cell uses one, so the first run needs a connection. Replace the variable with your own data to adapt an example. A few examples use small hand-made data, which the catalogue mentions (Gantt chart, Symbol map, Mermaid, Graphviz).
+- **Templates use the built-in sample datasets.** The Notebook Kit provides 12 sample datasets as ready-made variables (`penguins`, `cars`, `olympians`, `pizza`, `aapl`, `flare`, `miserables`, …; see *Sample data* below), so a template needs no data cell and no file: it simply uses the variable. The datasets are real data. In the browser version they are loaded from the internet the first time a cell uses one; the VS Code extension has them built in and needs no connection. Replace the variable with your own data to adapt an example. A few examples use small hand-made data, which the catalogue mentions (Gantt chart, Symbol map, Mermaid, Graphviz).
 - **No name clashes.** Input templates declare a variable such as `checkbox`. If a cell with that name already exists, the new one is called `checkbox2`, then `checkbox3`, and so on.
 - **The Data table is inserted with its code closed**, so you see the table first. Every other JavaScript template is inserted with its code open.
 - **Edits to the catalogue are picked up without a restart**: the templates are read from disk every time the menu opens (see [Customising the template catalogue](#6-customising-the-template-catalogue)).
@@ -876,7 +878,9 @@ The page talks to the server through a small JSON API. You do not need it for no
 |---|---|
 | `GET /` | The editor page. |
 | `GET /editor.js`, `/datatable.js`, `/dtcode.js` | The front-end modules. |
-| `GET /api/notebooks` | A list of `{name, title}` for every notebook. |
+| `GET /api/notebooks` | A list of `{name, title}` for every notebook in the project folder and its subfolders. A name is the path without `.html`: `intro`, or `lectures/week1/intro` (write `/` as `%2F` in a URL). |
+| `GET /api/tree` | The project folder as a flat list `{root, entries: [{path, kind}]}`; `kind` is `dir`, `notebook` (a `.html` file) or `file`. Names that start with a dot and `node_modules` are left out. |
+| `POST /api/tree` | Change the tree. Body `{op: "mkdir", path}`, `{op: "rename", from, to}` (also moves; a notebook's deleted cells go with it) or `{op: "delete", path}` (a file, or an empty folder). Paths are relative to the project folder and use the `.html` file names. |
 | `GET /api/notebooks/:name` | One notebook as `{title, theme, cells}`. |
 | `PUT /api/notebooks/:name` | Write a notebook from `{title, cells}`. Creates it if it does not exist. The notebook's `theme` and other attributes (such as `readonly`) stay as they are in the file. |
 | `DELETE /api/notebooks/:name` | Delete a notebook. |
@@ -889,10 +893,10 @@ The page talks to the server through a small JSON API. You do not need it for no
 | `POST /api/notebooks/:name/rename` | Rename a notebook's file. Body: `{"to": "new name"}`. Answers 409 if the name is taken. |
 | `POST /api/transpile` | Compile one cell with Notebook Kit's `transpile()`. The result is a generated ES module that the page then loads, so `import.meta` and relative URLs work inside cells. |
 | `GET /api/files` | The `.csv`, `.tsv` and `.json` files that the Data table's source menu offers. |
-| `POST /api/files` | Add a data file to the `files/` folder: body `{name, data}` with the file content as base64. Never overwrites (`x.csv` becomes `x-2.csv`); returns the stored name. |
+| `POST /api/files` | Add a data file to the `files/` folder: body `{name, data}` with the file content as base64. With `dir` (a folder of the project, `"."` for the project folder itself) it goes there instead. Never overwrites (`x.csv` becomes `x-2.csv`); returns the stored name. |
 | `GET /api/templates` | The catalogue of the Add cell menu. |
 | `GET /api/export/:name` | The notebook as a stand-alone page (the preview). With `?download=1` the data files are embedded and the page is sent as a file. |
-| `GET /files/<path>` | A data file or local module for `FileAttachment` and `import`. |
+| `GET /files/<path>` | A data file or local module for `FileAttachment` and `import`. With `?nb=<notebook name>` the folder of that notebook is searched first. |
 
 ## 10. Using it in VS Code
 
@@ -938,6 +942,7 @@ Then *Extensions → … → Install from VSIX…*. For development, open the `v
 |---|---|
 | `server.js` | The HTTP server: static routes, file and module serving; the API itself comes from `core.js`. |
 | `core.js` | What the page asks of "the other side", independent of how it is reached: the API routes, cell compilation, data files, templates, fork. Used by `server.js` and by the VS Code extension. |
+| `tools/libs.mjs` | Downloads the page's libraries (runtime, d3, Plot, …) for offline use; the extension's build uses it. |
 | `vscode/` | The VS Code extension ([Using it in VS Code](#10-using-it-in-vs-code)): `src/extension.js`, `build.mjs`, tests. Its `dist/` and `media/` folders are build output. |
 | `index.html` | The entire user interface: cells, gutter, Add cell menu, runtime, search, saving. |
 | `datatable.js` | The Data table: type detection, profile charts, selections, toolbar, derived columns and `DataTable()`. |
