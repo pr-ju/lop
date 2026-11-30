@@ -141,7 +141,7 @@
       Plot --> Chart
       Inputs --> Plot`
   </script>
-  <script id="17" type="text/markdown">
+  <script id="17" type="text/markdown" width="22">
     ## Where to go next
 
     - **Add** a cell with the big **+** between cells. The menu also has example charts and a Data table.
@@ -149,5 +149,94 @@
     - **Deleted a cell by mistake?** Press Cmd/Ctrl+Z, or open *Deleted cells* at the very end of the page.
     - **Export** turns a notebook into a single HTML page you can share.
     - Fork this notebook before you change it, and keep the original as a reference.
+  </script>
+  <script id="18" type="module" width="23">
+    // Burger chart — Set intersections as stacked layers, the width is the size
+    // After: P. Riehmann, D. Kiesel, J. König and B. Froehlich: Burger Charts: A Quantitative Display of Set Intersections. EuroVis 2025 (short paper).
+    {
+      // weather: the Notebook Kit's built-in sample dataset (no data cell needed)
+      // elements: the days of Seattle; sets: days that were rainy, windy, warm, cold or sunny
+      const sets = [
+        {name: "rainy", test: (d) => d.precipitation > 0},
+        {name: "windy", test: (d) => d.wind >= 4},
+        {name: "warm", test: (d) => d.temp_max >= 20},
+        {name: "cold", test: (d) => d.temp_min <= 3},
+        {name: "sunny", test: (d) => d.weather === "sun"}
+      ];
+      const days = weather.filter((d) => d.location === "Seattle");
+
+      // an intersection = the days that are in exactly the same sets; the biggest ones, ordered by size from left to right
+      const count = d3.rollup(days, (v) => v.length, (d) => sets.map((s) => (s.test(d) ? 1 : 0)).join(""));
+      const intersections = [...count].filter(([key]) => key.includes("1")).map(([key, size]) => ({key, size, rows: [...key].map((c, i) => (c === "1" ? i : -1)).filter((i) => i >= 0)}))
+        .sort((a, b) => d3.descending(a.size, b.size)).slice(0, 20);
+
+      const rowH = 30, gap = 4, left = 90, top = 28, W = 640, perDay = W / d3.sum(intersections, (d) => d.size), colGap = 4;
+      const color = d3.scaleOrdinal(sets.map((s) => s.name), d3.schemeTableau10), y = (i) => top + i * (rowH + gap);
+      let x = left; for (const d of intersections) { d.w = Math.max(7, d.size * perDay); d.x = x; x += d.w + colGap; }
+      const width = x + 10, height = y(sets.length) + 8;
+      const rounded = (x, y, w, h, up, down) => {   // a layer, rounded at the top and/or the bottom like the buns of a burger
+        const t = up ? Math.min(10, w / 2, h / 2) : 0, b = down ? Math.min(10, w / 2, h / 2) : 0;
+        return `M${x + t},${y}H${x + w - t}${t ? `A${t},${t} 0 0 1 ${x + w},${y + t}` : ""}V${y + h - b}${b ? `A${b},${b} 0 0 1 ${x + w - b},${y + h}` : ""}H${x + b}${b ? `A${b},${b} 0 0 1 ${x},${y + h - b}` : ""}V${y + t}${t ? `A${t},${t} 0 0 1 ${x + t},${y}` : ""}Z`;
+      };
+
+      const svg = d3.create("svg").attr("viewBox", [0, 0, width, height]).attr("width", width).attr("height", height).style("max-width", "100%").style("height", "auto").attr("font-family", "sans-serif").attr("font-size", 12);
+      sets.forEach((s, i) => {   // one toned-down row per set, with its name and its number of days
+        svg.append("rect").attr("x", left - 4).attr("y", y(i)).attr("width", width - left - 6).attr("height", rowH).attr("rx", 6).attr("fill", color(s.name)).attr("fill-opacity", 0.12);
+        svg.append("text").attr("x", left - 12).attr("y", y(i) + rowH / 2).attr("dy", "0.35em").attr("text-anchor", "end").attr("font-weight", "bold").attr("fill", color(s.name)).text(s.name);
+      });
+      for (const d of intersections) {
+        const g = svg.append("g");
+        g.append("title").text(`${d.rows.map((i) => sets[i].name).join(" + ")}: ${d.size} days`);
+        const first = d.rows[0], last = d.rows.at(-1);
+        g.append("line").attr("x1", d.x + d.w / 2).attr("x2", d.x + d.w / 2).attr("y1", y(first) + rowH / 2).attr("y2", y(last) + rowH / 2).attr("stroke", "#444").attr("stroke-width", 2);   // the skewer through the layers
+        for (const i of d.rows) g.append("path").attr("d", rounded(d.x, y(i), d.w, rowH, i === first, i === last)).attr("fill", color(sets[i].name)).attr("stroke", "white").attr("stroke-width", 1);
+        if (d.w >= 22) svg.append("text").attr("x", d.x + d.w / 2).attr("y", top - 8).attr("text-anchor", "middle").attr("font-size", 10).attr("fill", "#666").text(d.size);
+      }
+      display(svg.node());
+    }
+  </script>
+  <script id="19" type="module" width="55">
+    // Parallel sets — Categorical dimensions as bars, with ribbons for the combinations
+    import {sankey, sankeyLinkHorizontal} from "npm:d3-sankey@0.12";
+
+    {
+      // penguins: the Notebook Kit's built-in sample dataset (Palmer Archipelago; no data cell needed)
+      const rows = penguins.map((d) => ({...d, sex: d.sex ?? "unknown"}));   // some penguins have no recorded sex
+      // the dimensions, left to right (try other categorical columns, or add one)
+      const keys = ["island", "species", "sex"];
+
+      // one node per category of each dimension; between neighbouring dimensions one ribbon per combination of the categories so far,
+      // so a ribbon keeps its color and its width all the way from the first dimension
+      const nodes = [], index = new Map();
+      const order = (k) => [...new Set(rows.map((d) => d[k]))];
+      const meanNext = (name) => d3.mean(rows.filter((d) => d[keys[0]] === name), (d) => order(keys[1]).indexOf(d[keys[1]]));
+      const categories = keys.map((k, i) => (i === 0 ? order(k).sort((a, b) => d3.ascending(meanNext(a), meanNext(b))) : order(k)));   // the first dimension is ordered by where its ribbons go, which avoids crossings
+      keys.forEach((k, i) => categories[i].forEach((name) => { index.set(JSON.stringify([k, name]), nodes.length); nodes.push({name, dimension: k}); }));
+      const paths = new Map();
+      for (let i = 1; i < keys.length; i++) for (const d of rows) {
+        const names = keys.slice(0, i + 1).map((k) => d[k]), id = JSON.stringify(names);
+        const link = paths.get(id);
+        if (link) link.value++;
+        else paths.set(id, {source: index.get(JSON.stringify([keys[i - 1], d[keys[i - 1]]])), target: index.get(JSON.stringify([keys[i], d[keys[i]]])), names, value: 1});
+      }
+
+      // stack the ribbons in the order of the categories, so that ribbons of the same path stay side by side and cross as little as possible
+      const rank = (path) => path.map((name, i) => index.get(JSON.stringify([keys[i], name])));
+      const links = [...paths.values()].sort((a, b) => d3.ascending(a.target, b.target) || d3.ascending(rank(a.names).join(), rank(b.names).join()) || d3.ascending(a.source, b.source));
+
+      const width = 620, height = 340, top = 24;
+      const graph = sankey().nodeSort(null).linkSort(null).nodeWidth(10).nodePadding(22).extent([[1, top], [width - 70, height - 5]])({nodes, links});
+      const color = d3.scaleOrdinal(d3.schemeTableau10);   // ribbons are colored by the first dimension
+      const svg = d3.create("svg").attr("viewBox", [0, 0, width, height]).attr("width", width).attr("height", height).style("max-width", "100%").style("height", "auto").attr("font-family", "sans-serif").attr("font-size", 12);
+      svg.append("g").attr("fill", "none").attr("stroke-opacity", 0.55).selectAll("path").data(graph.links).join("path")
+        .attr("d", sankeyLinkHorizontal()).attr("stroke", (d) => color(d.names[0])).attr("stroke-width", (d) => Math.max(1, d.width))
+        .append("title").text((d) => `${d.names.join(" → ")}: ${d.value}`);
+      svg.append("g").selectAll("rect").data(graph.nodes).join("rect").attr("x", (d) => d.x0).attr("y", (d) => d.y0).attr("width", (d) => d.x1 - d.x0).attr("height", (d) => d.y1 - d.y0).attr("fill", "#444")
+        .append("title").text((d) => `${d.name}: ${d.value}`);
+      svg.append("g").selectAll("text").data(graph.nodes).join("text").attr("x", (d) => d.x1 + 6).attr("y", (d) => (d.y0 + d.y1) / 2).attr("dy", "0.35em")
+        .attr("paint-order", "stroke").attr("stroke", "white").attr("stroke-width", 3).text((d) => d.name);
+      svg.append("g").attr("font-weight", "bold").selectAll("text").data(keys).join("text").attr("x", (k) => graph.nodes.find((n) => n.dimension === k).x0).attr("y", 12).text((k) => k);
+      display(svg.node());
+    }
   </script>
 </notebook>
