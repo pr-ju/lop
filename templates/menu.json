@@ -41,6 +41,13 @@
           "run": false
         },
         {
+          "id": "image-file",
+          "name": "Image file",
+          "description": "Choose a picture: it is saved in files/images and shown in a cell",
+          "type": "module",
+          "action": "image-file"
+        },
+        {
           "id": "cloud-file",
           "name": "Cloud file",
           "description": "Load a file from Google or Microsoft",
@@ -849,6 +856,7 @@
       "items": [
         "sql-query",
         "file-attachment",
+        "image-file",
         "cloud-file",
         "fetch-url"
       ]

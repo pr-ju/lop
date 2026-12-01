@@ -49,6 +49,8 @@ header button:hover{background:var(--c-e9e9e9, #e9e9e9)}
 header button:not(#addchart):not(#lecture):not(#adddata) svg,#trashbtn svg{color:var(--c-666666, #666)}   /* the toolbar symbols are a quiet grey, lighter than the labels (Add Example Chart keeps its blue) */
 html.lines-hidden .cell:not(.code){border-left-color:var(--c-ffffff, #fff)}html.lines-hidden .cell:hover:not(.code){border-left-color:var(--c-d3d3d3, #d3d3d3)}   /* View ▸ Cell Marker ▸ On hover: no line until you hover; open-code (blue) lines stay */
 #viewbtn{padding:2px 7px}
+.cell.mdcell .out{font-size:var(--md-size,16px)}   /* View > Text size: the base size of Markdown output; headings are em-based, so they follow */
+#viewmenu .seg .val{min-width:3.6em;font-variant-numeric:tabular-nums}#viewmenu .seg button:disabled{opacity:.35;cursor:default}
 html.tb-icons header .lbl,html.tb-icons #footrow .lbl{display:none}html.tb-icons header button svg,html.tb-icons #footrow button svg{margin-right:0!important}html.tb-icons #status svg{margin-right:0}   /* toolbar: icons only (chosen, or automatic when the labels do not fit) */
 #viewmenu{position:fixed;right:16px;z-index:60;display:none;flex-direction:column;gap:8px;padding:12px 14px;background:var(--c-ffffff, #fff);border:1px solid var(--c-cccccc, #ccc);border-radius:8px;box-shadow:0 6px 24px #0003;font:13px var(--sans)}
 #viewmenu.open{display:flex}#viewmenu .row{display:flex;align-items:center;justify-content:space-between;gap:18px}#viewmenu .seg{display:flex;border:1px solid var(--c-cccccc, #ccc);border-radius:6px;overflow:hidden}
@@ -73,12 +75,16 @@ html.tb-icons header .lbl,html.tb-icons #footrow .lbl{display:none}html.tb-icons
 #lecturemenu .li span.nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #lecturemenu .li.sel{background:var(--c-3b55b5, #3b55b5);color:var(--c-ffffff, #fff)}
 #lecturemenu .none{padding:16px;color:var(--c-999999, #999)}
-#list{position:absolute;top:44px;left:12px;width:280px;max-height:70vh;overflow:auto;background:var(--c-ffffff, #fff);border:1px solid var(--c-cccccc, #ccc);border-radius:6px;box-shadow:0 6px 20px #0002;display:none;font:14px var(--sans)}
+#list{position:absolute;top:44px;left:12px;width:330px;max-height:70vh;overflow:auto;background:var(--c-ffffff, #fff);border:1px solid var(--c-cccccc, #ccc);border-radius:6px;box-shadow:0 6px 20px #0002;display:none;font:14px var(--sans)}
 #list.open{display:block}
 #exportmenu{position:fixed;top:44px;right:12px;z-index:20;min-width:260px;background:var(--c-ffffff, #fff);border:1px solid var(--c-cccccc, #ccc);border-radius:6px;box-shadow:0 6px 20px #0002;display:none;font:14px var(--sans);padding:4px 0}
 #exportmenu.open{display:block}#exportmenu div{display:flex;justify-content:space-between;gap:16px;padding:7px 12px;cursor:pointer}#exportmenu div:hover{background:var(--c-f3f3f3, #f3f3f3)}#exportmenu small{color:var(--c-888888, #888)}
-#list div{display:flex;justify-content:space-between;padding:7px 12px;cursor:pointer}#list div:hover{background:var(--c-f3f3f3, #f3f3f3)}#list small{color:var(--c-888888, #888);margin-left:auto}
-#list .nbdel{border:0;background:none;color:var(--c-b5b5b5, #b5b5b5);font:12px var(--sans);padding:0 4px;border-radius:4px;visibility:hidden;margin-left:10px;cursor:pointer}
+#list div{display:flex;align-items:center;gap:8px;padding:7px 12px;cursor:pointer}#list div:hover{background:var(--c-f3f3f3, #f3f3f3)}
+#list .nbt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}   /* the title above, the file name small beneath; long ones are cut with … */
+#list .nbt>span,#list small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#list small{display:block;font-size:11px;color:var(--c-888888, #888)}
+#list div:last-child{border-top:1px solid var(--c-eeeeee, #eee)}
+#list .nbdel{border:0;background:none;color:var(--c-b5b5b5, #b5b5b5);font:12px var(--sans);padding:0 4px;border-radius:4px;visibility:hidden;cursor:pointer}
 #list div:hover .nbdel{visibility:visible}#list .nbdel:hover{color:var(--c-c0392b, #c0392b)}#list .nbdel.armed{visibility:visible;background:var(--c-c0392b, #c0392b);color:var(--c-ffffff, #fff);padding:1px 7px}
 main{box-sizing:content-box;width:max(90vw,704px);max-width:calc(100% - 128px);margin:0;padding:16px 16px 40vh 112px}   /* left-aligned: the left padding holds the cell numbers and the two button columns, whose outer edge is 15px from the window's edge */
 #title{width:100%;min-width:0;text-align:center;border:1px solid transparent;border-radius:4px;outline:0;background:transparent;color:var(--c-111111, #111);font:500 15px/1.4 var(--sans);padding:3px 8px}
@@ -315,13 +321,17 @@ const isProse = (c) => c.type === "text/markdown" || c.type === "text/html";
 // Browser: light unless you choose otherwise with the button in the header (Light → Dark → Auto = follow the system), remembered in this browser.
 // VS Code: always the VS Code theme.
 const pref = (key, allowed, dflt) => { try { const t = localStorage.getItem(key); return allowed.includes(t) ? t : dflt; } catch { return dflt; } };
+const MD_SIZE = {min: 10, max: 32, dflt: 16}, mdSizePref = () => { try { const n = +localStorage.getItem("obsMdSize"); return Number.isInteger(n) && n >= MD_SIZE.min && n <= MD_SIZE.max ? n : MD_SIZE.dflt; } catch { return MD_SIZE.dflt; } };
 const themePref = () => pref("obsTheme", ["light", "dark", "auto"], "light"), toolbarPref = () => pref("obsToolbar", ["auto", "text", "icons"], "auto"), linesPref = () => pref("obsLines", ["grey", "hidden"], "grey");
 const viewMenu = Object.assign(el("div", "", `<div class="row" data-k="theme"><span>Theme</span><div class="seg"><button data-v="light">Light</button><button data-v="dark">Dark</button><button data-v="auto" title="Follow the system">Auto</button></div></div>
   <div class="row" data-k="lines"><span>Cell Marker</span><div class="seg"><button data-v="grey" title="The grey line at the left of every cell is always there">Always</button><button data-v="hidden" title="No line at the left of a cell until you hover it">On hover</button></div></div>
-  <div class="row" data-k="toolbar"><span>Toolbar</span><div class="seg"><button data-v="auto" title="Text while there is room, icons when the window is narrow">Auto</button><button data-v="text">Icons + text</button><button data-v="icons">Icons</button></div></div>`), {id: "viewmenu"});
+  <div class="row" data-k="toolbar"><span>Toolbar</span><div class="seg"><button data-v="auto" title="Text while there is room, icons when the window is narrow">Auto</button><button data-v="text">Icons + text</button><button data-v="icons">Icons</button></div></div>
+  <div class="row" data-k="mdsize"><span>Text size</span><div class="seg"><button data-v="down" title="Smaller text in Markdown cells (headings follow)">A−</button><button data-v="reset" class="val" title="Back to the standard size">16 px</button><button data-v="up" title="Larger text in Markdown cells (headings follow)">A+</button></div></div>`), {id: "viewmenu"});
 document.body.append(viewMenu);
 function renderView() {
   document.documentElement.classList.toggle("lines-hidden", linesPref() === "hidden");
+  const size = mdSizePref(); document.documentElement.style.setProperty("--md-size", size + "px"); viewMenu.querySelector("[data-k=mdsize] .val").textContent = size + " px";
+  viewMenu.querySelector("[data-k=mdsize] [data-v=down]").disabled = size <= MD_SIZE.min; viewMenu.querySelector("[data-k=mdsize] [data-v=up]").disabled = size >= MD_SIZE.max;
   for (const [k, v] of [["theme", themePref()], ["lines", linesPref()], ["toolbar", toolbarPref()]]) viewMenu.querySelectorAll(`[data-k=${k}] button`).forEach((b) => b.classList.toggle("on", b.dataset.v === v));
 }
 function applyTheme() {
@@ -339,6 +349,11 @@ const toggleView = (on = !viewMenu.classList.contains("open")) => { viewMenu.sty
 $("#viewbtn").onclick = () => toggleView();
 viewMenu.addEventListener("click", (e) => {
   const b = e.target.closest("button[data-v]"); if (!b) return;
+  if (b.closest(".row").dataset.k === "mdsize") {   // Text size: a step smaller or larger, or back to the standard size
+    const n = b.dataset.v === "reset" ? MD_SIZE.dflt : Math.min(MD_SIZE.max, Math.max(MD_SIZE.min, mdSizePref() + (b.dataset.v === "up" ? 1 : -1)));
+    try { n === MD_SIZE.dflt ? localStorage.removeItem("obsMdSize") : localStorage.setItem("obsMdSize", String(n)); } catch {}
+    return renderView();
+  }
   try { localStorage.setItem({theme: "obsTheme", lines: "obsLines", toolbar: "obsToolbar"}[b.closest(".row").dataset.k], b.dataset.v); } catch {}
   applyTheme(); fitToolbar();
 });
@@ -1000,6 +1015,7 @@ const grow = (ta) => { ta.style.height = "auto"; ta.style.height = ta.scrollHeig
 function syncUI(c) {
   c.el.classList.toggle("code", c.open || c.el.classList.contains("editing"));
   c.el.classList.toggle("prose", isProse(c));
+  c.el.classList.toggle("mdcell", c.type === "text/markdown");   // the text size setting of the View menu applies to these
   c.el.classList.toggle("hiddenout", c.hidden);
   c.typeBtn.textContent = BADGE[c.type] ?? "?"; c.typeBtn.title = `Cell type: ${TYPES[c.type] ?? c.type} (click to change)`;
   c.consBtn.hidden = c.type !== "module";   // the console is for JavaScript cells
@@ -1134,6 +1150,7 @@ addEventListener("scroll", (e) => { if (am.bar && !addMenu.contains(e.target) &&
 // Insert a template at position i. Sample data that the template needs (penguins, cars, …) is added in front of it if no cell defines it yet.
 function chooseTemplate(it, at0 = am.getIndex()) {
   const i = at0; closeAddMenu();
+  if (it.action === "image-file") return pickDataFile(() => i, true);   // not a template: choose a picture, save it in files/images, show it
   if (!it.code) return insert(i, {type: it.type, value: "", pinned: it.type === "module"});   // plain JavaScript / Markdown / HTML cell
   const have = known().declared, made = [], spec = (type, value) => ({type, value, pinned: type === "module" && it.id !== "data-table", open: it.id !== "data-table"});
   let at = i; const used = new Set();
@@ -1165,17 +1182,22 @@ function dataCellSpec(rel) {
     : `// ${rel}\nconst ${k} = await FileAttachment(${q}).image();\ndisplay(${k});`;
   return {type: "module", value: code, pinned: true, open: true};
 }
-function pickDataFile(getIndex) {
+// "Image File" (menu entry under Add Data): the picture goes to files/images and a JavaScript cell shows it
+const IMAGE = /\.(png|jpe?g|gif|svg|webp|avif|bmp)$/i;
+const imageCellSpec = (rel) => ({type: "module", value: `// ${rel}\ndisplay(await FileAttachment(${JSON.stringify(rel)}).image());`, pinned: true, open: true});
+function pickDataFile(getIndex, image = false) {
+  dataPicker.accept = image ? "image/*" : "";
   dataPicker.onchange = async () => {
     const files = [...dataPicker.files]; dataPicker.value = ""; let at = getIndex(); const made = [], notes = [];
     for (const f of files) {
-      let r; try { r = await api("files", {method: "POST", body: {name: f.name, data: toBase64(await f.arrayBuffer())}}); } catch (e) { r = {error: e.message}; }
+      if (image && !IMAGE.test(f.name)) { notes.push(`${f.name}: not an image the browser can show (use PNG, JPEG, GIF, SVG, WebP)`); continue; }
+      let r; try { r = await api("files", {method: "POST", body: {name: f.name, data: toBase64(await f.arrayBuffer()), ...(image ? {sub: "images"} : {})}}); } catch (e) { r = {error: e.message}; }
       if (!r || r.error) { notes.push(`${f.name}: ${r?.error ?? "not added"}`); continue; }
-      const spec = dataCellSpec(r.name);
+      const spec = image ? imageCellSpec(r.name) : dataCellSpec(r.name);
       if (spec) made.push(insert(at++, spec)); else notes.push(`${r.name} added: read it with FileAttachment("${r.name}")`);
     }
     if (made.length) runCells(made);
-    showToast(notes.length ? notes.join(" | ") : `${files.length > 1 ? files.length + " files" : files[0]?.name} added to the files folder`, false);
+    showToast(notes.length ? notes.join(" | ") : `${files.length > 1 ? files.length + " files" : files[0]?.name} added to the files folder${image ? " (images)" : ""}`, false);
   };
   dataPicker.click();
 }
@@ -1478,7 +1500,8 @@ async function refreshList() {
   if (!Array.isArray(list)) { status("Could not list notebooks: " + (list.error ?? "unexpected response")); list = []; }
   box.replaceChildren();
   for (const nb of list) {
-    const row = el("div", "", `<span>${esc(nb.title)}</span><small>${esc(nb.name)}</small>`);
+    const row = el("div", "", `<span class="nbt"><span>${esc(nb.title)}</span>${nb.title === nb.name ? "" : `<small>${esc(nb.name)}</small>`}</span>`);
+    row.title = nb.name;
     row.onclick = () => { box.classList.remove("open"); open(nb.name); };
     // delete: the first click arms the button, the second one deletes (the file is removed for good)
     const del = el("button", "nbdel", "✕"); let armTimer;

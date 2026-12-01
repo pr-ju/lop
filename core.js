@@ -132,17 +132,25 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
     return f ? {type: MIME[path.extname(f).toLowerCase()] ?? "application/octet-stream", bytes: await fs.readFile(f)} : null;
   }
   // Copy a data file (name and base64 content, as the page sends it) into the files folder. An existing file is never overwritten: "x.csv" becomes "x-2.csv".
-  async function addDataFile(name, data, folder) {   // folder: a folder of the project (the tree panel's drop target); default: the files folder
+  async function addDataFile(name, data, folder, sub) {   // folder: a folder of the project (the tree panel's drop target); default: the files folder; sub: a subfolder of the files folder ("images")
     if (typeof data !== "string" || typeof name !== "string") throw new Error("A file name and its content are needed");
     if (data.length > 140e6) throw new Error("The file is too large (limit: about 100 MB)");
     const base = path.basename(name.replace(/\\/g, "/")).trim().replace(/[^\p{L}\p{N}._ -]+/gu, "_").replace(/^[.\s]+/, "").slice(0, 120);
     if (!base) throw new Error("This file name cannot be used");
-    const ext = path.extname(base), stem = base.slice(0, base.length - ext.length);
     const target = folder === "." ? dir : folder ? inside(String(folder)) : filesDir;   // "." is the project folder itself
+    if (sub !== undefined && !folder) {   // a subfolder of the files folder; the name returned is relative to it, like the names FileAttachment uses
+      const t = path.resolve(filesDir, String(sub));
+      if (typeof sub !== "string" || !sub || t === filesDir || !t.startsWith(filesDir + path.sep)) throw new Error("This folder cannot be used");
+      return await writeUnique(t, base, data, path.relative(filesDir, t).split(path.sep).join("/") + "/");
+    }
+    return await writeUnique(target, base, data, null, folder);
+  }
+  async function writeUnique(target, base, data, prefix, folder) {   // never overwrites: "x.png" becomes "x-2.png"
+    const ext = path.extname(base), stem = base.slice(0, base.length - ext.length);
     await fs.mkdir(target, {recursive: true});
     let n = base, k = 2;
     for (;;) {
-      try { await fs.writeFile(path.join(target, n), Buffer.from(data, "base64"), {flag: "wx"}); return {name: folder ? path.relative(dir, path.join(target, n)).split(path.sep).join("/") : n}; }
+      try { await fs.writeFile(path.join(target, n), Buffer.from(data, "base64"), {flag: "wx"}); return {name: prefix ? prefix + n : folder ? path.relative(dir, path.join(target, n)).split(path.sep).join("/") : n}; }
       catch (e) { if (e.code !== "EEXIST") throw e; n = `${stem}-${k++}${ext}`; }
     }
   }
@@ -248,7 +256,7 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
       if (p === "/api/tree" && method === "GET") return ok({root: path.basename(dir), entries: await walkProject()});
       if (p === "/api/tree" && method === "POST") { try { return ok(await changeTree(String(body.op), body)); } catch (e) { return fail(400, e.message); } }
       if (p === "/api/files" && method === "GET") return ok(await listDataFiles());
-      if (p === "/api/files" && method === "POST") return ok(await addDataFile(body.name, body.data, body.dir)); // a data file chosen in the page: copied into the files folder
+      if (p === "/api/files" && method === "POST") return ok(await addDataFile(body.name, body.data, body.dir, body.sub)); // a data file chosen in the page: copied into the files folder
       if (p === "/api/trash/prune" && method === "POST") { // deleted cells older than 30 days are removed for real; asked by the page a few seconds after a notebook is shown, done at most every 6 hours
         if (!trashDir) return fail(404, "Deleted cells are not kept in this version");
         const due = Date.now() - lastPrune >= 6 * 36e5; if (due) lastPrune = Date.now();

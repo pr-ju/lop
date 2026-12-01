@@ -122,7 +122,7 @@ Open <http://127.0.0.1:3000> in your browser.
 | **Export ▾** | Previews the notebook as a clean page in a new tab or window, or downloads it as one HTML file. See [Exporting and previewing](#exporting-and-previewing). |
 | **Run all** (fast-forward icon) | Runs every cell. |
 | **Code** (`<>` icon) | Opens the code of every cell. If any cell is open, it closes them all instead. |
-| **View** (sliders icon) | A small panel with the settings of the page, remembered in this browser: **Theme** (Light, the default; Dark; Auto, which follows the system; in VS Code the page always follows the VS Code theme), **Cell Marker** (**Always**: the grey line at the left of every closed cell; **On hover**: no line until the pointer is over the cell; a blue line for open code stays in both), and **Toolbar** (**Auto**: labels while they fit, icons when the window is narrow; **Icons + text**; **Icons**). Esc or a click outside closes it. |
+| **View** (sliders icon) | A small panel with the settings of the page, remembered in this browser: **Theme** (Light, the default; Dark; Auto, which follows the system; in VS Code the page always follows the VS Code theme), **Cell Marker** (**Always**: the grey line at the left of every closed cell; **On hover**: no line until the pointer is over the cell; a blue line for open code stays in both), **Toolbar** (**Auto**: labels while they fit, icons when the window is narrow; **Icons + text**; **Icons**), and **Text size** (**A−** and **A+** change the base size of the text in Markdown cells in steps of 1 px, between 10 and 32 px; the headings, lists and code in them follow in proportion; the middle button shows the size and resets it to 16 px). Esc or a click outside closes it. |
 | **Outline** | Slides a panel in from the right edge that lists **every cell** of the notebook in order. The panel lies *over* the notebook, so the cells underneath keep their width. Headings (Markdown `#` headings and HTML `<h1>`–`<h6>`) are shown as text, indented by level. Every other cell is shown under the heading it belongs to, with a badge naming its kind, and a one-line preview (a leading `//` comment if there is one, otherwise the first line). Every entry starts with the number of its cell. Badges: `MD`, `HTML`, `TeX`, `DOT`, `OJS` (classic Observable JavaScript cells), `JS` (plain code), `Chart` (uses Plot, D3, SVG, canvas, Mermaid), `Table` (`DataTable`), `Input` (`view(...)` and `Inputs.…`), `Data` (`FileAttachment`, `fetch`, `d3.csv`, …) and `Import`. Click an entry to scroll to it; the entry you are reading is marked, and the list updates while you type. Close it with **✕** or by clicking **Outline** again. |
 
 At the very end of a notebook, below a thin line, are the **Deleted cells** button and, at the right end of that line, a small rabbit with "LOP - Local Observable Plot" (decoration only, not part of the notebook file):
@@ -141,9 +141,9 @@ At the very end of a notebook, below a thin line, are the **Deleted cells** butt
 
 <img src="docs/screenshots/outline.png" alt="The Outline panel lists every cell of the notebook" width="560">
 
-**View.** The sliders button opens the settings of the page: Theme, Cell Marker and Toolbar.
+**View.** The sliders button opens the settings of the page: Theme, Cell Marker, Toolbar and Text size.
 
-<img src="docs/screenshots/view-panel.png" alt="The View panel: theme, cell marker and toolbar" width="320">
+<img src="docs/screenshots/view-panel.png" alt="The View panel: theme, cell marker, toolbar and text size" width="320">
 
 ### Cells and their gutter
 
@@ -372,6 +372,7 @@ The main menu has 87 entries in 12 sections; the entry *More examples* opens a s
 |---|---|
 | SQL query | A JavaScript cell that loads `penguins` into a DuckDB client and queries it with SQL. It needs the DuckDB client of the standard library; there is no database connection in this app. Not run automatically. |
 | File attachment | `await FileAttachment("data.csv").csv({typed: true})` shown in a table. Put `data.csv` into `files/` and run the cell. Not run automatically. |
+| Image file | Opens a file dialog for one or more pictures (PNG, JPEG, GIF, SVG, WebP). Each is copied into `files/images/` (an existing file is never overwritten: `sketch.png` becomes `sketch-2.png`) and gets a JavaScript cell: `display(await FileAttachment("images/sketch.png").image());`. The `await` is needed: `.image()` returns a promise, and `display` alone would show `Promise {}`. |
 | Cloud file | A `d3.csv(url, d3.autoType)` example with a placeholder link, as a replacement for Google/Microsoft file pickers, which are not available locally. Not run automatically. |
 | Fetch from URL | A `fetch()` of a public JSON API (the latest Observable Plot releases from GitHub) shown in a table. Needs internet. |
 
