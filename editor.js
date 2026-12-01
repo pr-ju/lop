@@ -5,7 +5,10 @@ export const GLOBALS = "Array ArrayBuffer BigInt Boolean Date Error Float32Array
 const KW = new Set(KEYWORDS), LIT = new Set(LITERALS);
 
 export const OJS = "application/vnd.observable.javascript";
-export const isCode = (type) => type === "module" || type === OJS;
+export const TS = "text/x-typescript";   // TypeScript: the Notebook Kit strips the types, there is no type checking
+export const isCode = (type) => type === "module" || type === OJS || type === TS;
+// words that only mean something in TypeScript (highlighted as keywords in TS cells); the built-in type names too
+const TS_KW = new Set("interface type enum namespace declare abstract implements readonly keyof infer is as satisfies public private protected override asserts unique string number boolean bigint symbol object any unknown never".split(" "));
 export const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const span = (c, s) => `<span class="${c}">${esc(s)}</span>`;
 const JS = /(\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|(`(?:\\[\s\S]|[^`\\])*(?:`|$)|"(?:\\.|[^"\\\n])*(?:"|$)|'(?:\\.|[^'\\\n])*(?:'|$))|(\b(?:0[xX][\da-fA-F]+|\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?)\b)|([A-Za-z_$][\w$]*)|([\s\S])/g;
@@ -24,7 +27,7 @@ export function highlight(src, type, known = {}) {
     else if (m[3] != null) out += span("num", m[3]);
     else if (m[4] != null) {
       const w = m[4], prop = src[m.index - 1] === ".";
-      out += prop ? esc(w) : KW.has(w) ? span("kw", w) : LIT.has(w) ? span("lit", w)
+      out += prop ? esc(w) : KW.has(w) || (type === TS && TS_KW.has(w)) ? span("kw", w) : LIT.has(w) ? span("lit", w)
         : known.declared?.has(w) ? span("ref", w) : known.builtins?.has(w) ? span("bi", w) : esc(w);
     } else out += esc(m[5]);
   }

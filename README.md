@@ -18,11 +18,11 @@ It is compatible with the Observable ecosystem. Notebooks are stored in the stan
 > **Not supported yet.** These parts of the Notebook Kit format are read and kept when LOP saves a notebook, but LOP does not run or apply them:
 >
 > - **SQL cells** (`application/sql` and `application/sql+view`, with the `database` attribute)
-> - **TypeScript cells** (`text/x-typescript`)
 > - **Data loader cells**: the `node`, `python` and `r` cell types, and the `output` and `format` attributes
-> - **`readonly`** on the `<notebook>` element: it is ignored, and the notebook stays editable
 >
-> LOP treats such cells as JavaScript, so they fail with an error or do nothing when run. In the file they stay exactly as they are, so a notebook that uses them can still be opened here, edited elsewhere and opened again. See [Known limitations](#12-known-limitations).
+> The `readonly` attribute of the `<notebook>` element is **only partly supported**: the browser version hides the controls that change a notebook, but keyboard shortcuts still work and nothing stops another tool from changing the file. See [Readonly notebooks](#readonly-notebooks).
+>
+> LOP treats the cells above as JavaScript, so they fail with an error or do nothing when run. In the file they stay exactly as they are, so a notebook that uses them can still be opened here, edited elsewhere and opened again. See [Known limitations](#12-known-limitations).
 
 
 <img src="docs/screenshots/overview.png" alt="A notebook in LOP: an input, two charts side by side and a Data table" width="720">
@@ -289,6 +289,21 @@ The notebook is saved first, so the page always shows the current state. What th
 
 The page loads the Observable runtime, the standard library and any `npm:` imports from the CDN when it is opened, so the viewer needs an internet connection. Everything else is in the file.
 
+### Readonly notebooks
+
+A notebook whose `<notebook>` tag has the `readonly` attribute (`<notebook theme="air" readonly>`, as defined by the Notebook Kit format) opens in a mode for reading and running, which is useful for lecture material you hand out. Add or remove the word in the file; the page checks it when it opens the notebook.
+
+- **Marked:** a violet **READ ONLY** label sits in the header, in the place of the *Saved* label (nothing is saved).
+- **Still works:** *Run all*, the ‹› button, *Quick look*, the cell console, search, the outline, the View menu, export, *Fork* (it makes an editable copy), and sorting and filtering in a Data table.
+- **Hidden:** the `+` rows between cells, *Example Chart*, *Chart Collection*, *Add Data File*, *Deleted cells*, the ✕ buttons in the notebook list, and in the cell gutter the layout tools, the cell type, *hide output* and *delete*. In a Data table the *Save*, column **+** and source buttons are hidden.
+- **Locked:** the title and the text of every cell. The code can be selected and copied, but not typed into.
+
+This is a first version, and it only hides things:
+
+- Keyboard shortcuts that change the notebook still work, for example Cmd/Ctrl+Enter (insert a cell) and the delete, split, merge and move shortcuts.
+- The server does not refuse a change that comes from another tool, so the file itself is not protected. Use the file system's permissions for that.
+- The VS Code extension has not been checked for it.
+
 ## 3. How cells work
 
 ### Cell types
@@ -300,6 +315,7 @@ The page loads the Observable runtime, the standard library and any `npm:` impor
 | `text/html` | HTML | HTML, with `${…}` interpolation. |
 | `application/x-tex` | TeX | A TeX formula, typeset as a block. |
 | `text/vnd.graphviz` | DOT | A Graphviz diagram written in DOT. |
+| `text/x-typescript` | TS | TypeScript: the same as a JavaScript cell, with type annotations allowed. The types are removed, not checked. See [TypeScript cells](#typescript-cells). |
 | `application/vnd.observable.javascript` | OJS | Classic Observable JavaScript, such as `name = expression`. See [Known limitations](#12-known-limitations). |
 | `application/x-datatable` | DT | The legacy stand-alone Data table cell. It is kept only so that older notebooks still open. New tables are made with `DataTable(…)` in a JS cell. |
 
@@ -315,6 +331,17 @@ A JavaScript cell is the body of an ES module. The rules that matter in day-to-d
 - **State.** `const count = Mutable(0)` creates a variable that the *declaring* cell can assign with `count.value = 1`. Other cells see each new value.
 - **Blocks.** A cell that only contains a `{ … }` block keeps its local variables private. This is why the sample-chart templates are wrapped in braces: they do not leak names such as `penguins` into your notebook.
 - **Standard library.** `d3`, `Plot`, `Inputs`, `htl`, `html`, `md`, `tex`, `mermaid`, `require`, `Generators`, `width` and the rest of the Observable standard library are available without importing. `width` follows the width of the cell column.
+
+### TypeScript cells
+
+A **TS** cell (`type="text/x-typescript"`; choose *TypeScript* in the cell's type menu) is a JavaScript cell in which you may write TypeScript syntax: type annotations, `interface` and `type` declarations, generics, `as` and `satisfies`, the non-null `!` and `import type`. Everything else works as described for [JavaScript cells](#javascript-cells): variables are shared with the other cells (a JS cell can use a name from a TS cell and the other way round), `display()` shows results, `npm:` imports work, and the cell has a console.
+
+LOP uses the Notebook Kit's own TypeScript mode for this, which **removes the types** and runs what is left. There is no TypeScript compiler in LOP, so:
+
+- **Types are not checked.** `const s: string = 42` runs without a message, and the editor shows no type errors and offers no completion based on types.
+- **Syntax that produces code is not supported:** `enum`, `namespace` and constructor parameter properties (`constructor(public x: number)`) give the error *unsupported syntax*. Use a `const` object, a plain object or an ordinary field instead.
+- **Positions:** a syntax error is marked in the code like in a JavaScript cell. For an error that happens while the cell runs, the message does not point to a place in the code.
+- The editor colours TypeScript keywords (`interface`, `type`, `as`, the type names `string`, `number`, …), but it is the JavaScript highlighter, so complex type expressions look plain.
 
 ### Files and imports
 
@@ -970,7 +997,9 @@ Then *Extensions → … → Install from VSIX…*. For development, open the `v
 
 - **Classic `viewof` and `mutable` cells** are not supported. Rewrite them as `const x = view(Inputs.…)` and `const x = Mutable(…)` in a JavaScript cell.
 - **Importing from other Observable notebooks** (`import … from "@user/notebook"`) is not supported. Use an `npm:` import, or put a module into `files/`.
-- **Not supported yet (Notebook Kit format):** **SQL cells** (`application/sql`, `application/sql+view`, `database`), **TypeScript cells** (`text/x-typescript`), **data loader cells** (the `node`, `python` and `r` types, `output`, `format`) and the notebook's **`readonly`** attribute, which is ignored. They are read and written back unchanged, but LOP runs them as JavaScript, so they fail or do nothing. There is no *Convert to SQL* either, and the *SQL query* template only provides sample data. Google and Microsoft cloud-file pickers are not available.
+- **Not supported yet (Notebook Kit format):** **SQL cells** (`application/sql`, `application/sql+view`, `database`) and **data loader cells** (the `node`, `python` and `r` types, `output`, `format`). They are read and written back unchanged, but LOP runs them as JavaScript, so they fail or do nothing. There is no *Convert to SQL* either, and the *SQL query* template only provides sample data. Google and Microsoft cloud-file pickers are not available.
+- **TypeScript cells** only have their types removed: there is no type checking, and `enum`, `namespace` and constructor parameter properties are not supported (see [TypeScript cells](#typescript-cells)).
+- **`readonly` notebooks** only have their editing controls hidden: keyboard shortcuts that change the notebook still work, and the server does not refuse changes from other tools (see [Readonly notebooks](#readonly-notebooks)).
 - **Data table:** resizing a chart selection after it has been made, and the ⋮ column menu of the original, are not implemented.
 - **Export:** local modules (`import … from "./helpers.js"`) are not embedded in an exported page; use `npm:` imports in notebooks you want to export. Data files are only embedded when `FileAttachment` is called with a literal file name. A cell that reads a table by its `name` may show a short "is not defined" message while the table is still loading. Legacy `application/x-datatable` cells are left out of an export.
 - **Undo in the browser version** exists only for deleting a cell (the Undo message, Cmd/Ctrl+Z, and the Deleted cells list); there is no undo or redo for other cell operations such as moving, merging or resizing. The browser's own undo works inside a code editor. (In VS Code, undo and redo work on the whole file, because every change is an edit of the document.)

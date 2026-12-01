@@ -33,7 +33,7 @@ function toConst(clause, spec, local) {
   if (d) { def = d[1]; rest = rest.slice(d[0].length).trim(); }
   const n = /^\*\s+as\s+([A-Za-z_$][\w$]*)$/.exec(rest); if (n) ns = n[1];
   const b = /^\{([\s\S]*)\}$/.exec(rest);
-  if (b) named = b[1].split(",").map((s) => s.trim()).filter(Boolean).map((s) => s.replace(/\s+as\s+/, ": "));
+  if (b) named = b[1].split(",").map((s) => s.trim()).filter((s) => s && !/^type\s/.test(s)).map((s) => s.replace(/\s+as\s+/, ": "));   // `{type Foo, bar}` (TypeScript): the type is not a value
   if (ns) return `const ${ns} = ${mod};` + (def ? ` const {default: ${def}} = ${ns};` : "");
   const items = [def && `default: ${def}`, ...(named ?? [])].filter(Boolean);
   return `const {${items.join(", ")}} = ${mod};`;
@@ -41,6 +41,6 @@ function toConst(clause, spec, local) {
 
 export function rewriteImports(src, local) {
   return src
-    .replace(/^([ \t]*)import\s+([\w$\s,*{}]+?)\s+from\s*(["'])([^"'\n]+)\3[ \t]*;?/gm, (m, ind, clause, q, spec) => ind + toConst(clause, spec, local))
+    .replace(/^([ \t]*)import\s+([\w$\s,*{}]+?)\s+from\s*(["'])([^"'\n]+)\3[ \t]*;?/gm, (m, ind, clause, q, spec) => /^type\s/.test(clause) ? ind : ind + toConst(clause, spec, local))   // `import type {…} from …` (TypeScript) loads nothing
     .replace(/^([ \t]*)import\s*(["'])([^"'\n]+)\2[ \t]*;?/gm, (m, ind, q, spec) => `${ind}${load(spec, local)};`);
 }

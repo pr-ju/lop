@@ -15,6 +15,7 @@ import {buildExport} from "./export.js";
 export const MIME = {".csv": "text/csv", ".tsv": "text/tab-separated-values", ".json": "application/json", ".txt": "text/plain", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".svg": "image/svg+xml", ".webp": "image/webp", ".xml": "text/xml", ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ".html": "text/html", ".js": "text/javascript"};
 const TPL_EXT = {"module": ".js", "text/markdown": ".md", "text/html": ".html", "application/x-tex": ".tex", "text/vnd.graphviz": ".dot", "application/x-datatable": ".json"};
 const OJS_TYPE = "application/vnd.observable.javascript";
+const TS_TYPE = "text/x-typescript";   // a TypeScript cell: the Notebook Kit's "ts" mode strips the types (no type checking)
 const cdn = (s) => `https://cdn.jsdelivr.net/npm/${s}${/\.m?js$/.test(s) ? "" : "/+esm"}`;
 const tag = (name, v) => `${name}\`${v.replace(/[\\`]/g, "\\$&")}\``; // keeps ${…} interpolation
 const wrap = (type, v) => ({
@@ -175,8 +176,8 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
     try {
       if (type === OJS_TYPE) ({name, expression: source} = ojsToExpression(value)); // classic cell: one named variable
       else source = wrap(type, value);
-      if (type === "module" || (type === OJS_TYPE && !name)) source = rewriteImports(source, local);
-      const t = await transpile({id: +id || 1, mode: "js", value: source, pinned: false, hidden: false});
+      if (type === "module" || type === TS_TYPE || (type === OJS_TYPE && !name)) source = rewriteImports(source, local);
+      const t = await transpile({id: +id || 1, mode: type === TS_TYPE ? "ts" : "js", value: source, pinned: false, hidden: false});
       const body = String(t.body).replace(/(["'`])npm:([^"'`]+)\1/g, (_, q, spec) => JSON.stringify(cdn(spec)));
       return {name, body, source, inputs: t.inputs ?? [], outputs: t.outputs ?? []};
     } catch (e) { return {error: e.message, source}; }

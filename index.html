@@ -48,6 +48,13 @@ header button:hover{background:var(--c-e9e9e9, #e9e9e9)}
 #footrow{display:flex;align-items:center}#footname{margin-left:auto;margin-right:8px;color:var(--c-888888, #888);font:13px var(--sans);user-select:none}#footlogo{height:36px;width:36px;user-select:none;opacity:.9}   /* a small surprise at the very end of the notebook; it is not part of the file */
 header button:not(#addchart):not(#lecture):not(#adddata) svg,#trashbtn svg{color:var(--c-666666, #666)}   /* the toolbar symbols are a quiet grey, lighter than the labels (Add Example Chart keeps its blue) */
 html.lines-hidden .cell:not(.code){border-left-color:var(--c-ffffff, #fff)}html.lines-hidden .cell:hover:not(.code){border-left-color:var(--c-d3d3d3, #d3d3d3)}   /* View ▸ Cell Marker ▸ On hover: no line until you hover; open-code (blue) lines stay */
+/* <notebook readonly>: the controls that change the notebook are hidden (Run, show code, Quick look, console, search, export and the tables' sorting and filtering stay) */
+html.readonly :is(.add, #addchart, #lecture, #adddata, #trashbtn, #list .nbdel, .cell .glay, .cell .hid, .cell .typebtn, .cell .del, .dt-save, .dt-addcol, .dt-src){display:none!important}
+html.readonly #title{pointer-events:none}
+html.readonly #status.saved,html.readonly #status.saving{display:none}   /* nothing is saved in a readonly notebook; failures and other messages still show */
+#robadge{font:400 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:#7c3aed;background:transparent;border:1px solid #7c3aed;border-radius:10px;padding:3px 10px;white-space:nowrap}   /* violet text and border, so that the mode cannot be missed (the same in light and dark) */
+:root.dark #robadge{color:#a78bfa;border-color:#a78bfa}   /* a lighter violet on the dark background */
+#viewbtn svg{margin-right:0!important}   /* the View button has no label: its icon stays centred in every toolbar mode */
 .cell.mdcell .out{font-size:var(--md-size,16px)}   /* View > Text size: the base size of Markdown output; headings are em-based, so they follow */
 #viewmenu .seg .val{min-width:3.6em;font-variant-numeric:tabular-nums}#viewmenu .seg button:disabled{opacity:.35;cursor:default}
 html.tb-icons header .lbl,html.tb-icons #footrow .lbl{display:none}html.tb-icons header button svg,html.tb-icons #footrow button svg{margin-right:0!important}html.tb-icons #status svg{margin-right:0}   /* toolbar: icons only (chosen, or automatic when the labels do not fit) */
@@ -275,6 +282,7 @@ body.vs a,body.vs a:hover{color:-webkit-link}
   <button id="fork" title="Make a copy of this notebook and open it"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px"><rect x="9" y="9" width="12" height="12" rx="2.2"/><path d="M5.5 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v.5"/></svg><span class="lbl">Fork</span></button>
   <input id="search" type="search" placeholder="Search…" spellcheck="false" title="Search all cells; cells with a match get an orange marker (Esc clears)"><span id="searchcount"></span>
   <span id="titlewrap"><input id="title" placeholder="Untitled" spellcheck="false" title="Notebook title"><div id="titleflash" hidden aria-hidden="true"></div><div id="titletip" hidden></div></span>
+  <span id="robadge" hidden title="This notebook is marked readonly: it can be run and read, but not changed">Read only</span>
   <span id="status"></span>
   <button id="exportbtn" hidden title="Preview the notebook as a page, or download it as one HTML file">Export ▾</button>
   <button id="runall" title="Run all cells"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-.2em;margin-right:4px"><g fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M2 5.5v13l9-6.5z" opacity=".28"/><path d="M7 5.5v13l9-6.5z" opacity=".55"/><path d="M12 5.5v13l9-6.5z"/></g></svg><span class="lbl">Run all</span></button>
@@ -289,13 +297,13 @@ body.vs a,body.vs a:hover{color:-webkit-link}
 
 <script type="module">
 import {Runtime, Inspector, Library} from "https://cdn.jsdelivr.net/npm/@observablehq/runtime@5.9.9/dist/runtime.js";
-import {highlight, sourceItems, filterItems, scanDecl, esc, OJS, isCode} from "./editor.js";
+import {highlight, sourceItems, filterItems, scanDecl, esc, OJS, TS, isCode} from "./editor.js";
 import {mountDataTable, DataTable} from "./datatable.js";
 import {patchDataTable, dataArgOf} from "./dtcode.js";
 
 const DT = "application/x-datatable"; // Data table cell: its "code" is a small JSON settings object (source, filters, sort, …)
-const TYPES = {"module": "JavaScript", [OJS]: "Observable JS (classic)", "text/markdown": "Markdown", "text/html": "HTML", "application/x-tex": "TeX", "text/vnd.graphviz": "DOT", [DT]: "Data table"};
-const BADGE = {"module": "JS", "text/markdown": "MD", "text/html": "HTML", "application/x-tex": "TeX", "text/vnd.graphviz": "DOT", [OJS]: "OJS", [DT]: "DT"};
+const TYPES = {"module": "JavaScript", [TS]: "TypeScript", [OJS]: "Observable JS (classic)", "text/markdown": "Markdown", "text/html": "HTML", "application/x-tex": "TeX", "text/vnd.graphviz": "DOT", [DT]: "Data table"};
+const BADGE = {"module": "JS", [TS]: "TS", "text/markdown": "MD", "text/html": "HTML", "application/x-tex": "TeX", "text/vnd.graphviz": "DOT", [OJS]: "OJS", [DT]: "DT"};
 const EYE = (slash) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/>${slash ? '<path d="M3 3l18 18"/>' : ""}</svg>`;
 const KIND = {function: "ƒ", variable: "v", property: "p", builtin: "b", global: "g", keyword: "k", text: "w"};
 const NOOP = {pending() {}, fulfilled() {}, rejected() {}};
@@ -314,6 +322,7 @@ if (VS) {
   for (const k of ["error", "unhandledrejection"]) addEventListener(k, (e) => vscode.postMessage({type: "log", text: String(e.error?.stack ?? e.reason?.stack ?? e.reason ?? e.message)}));
 }
 const sstat = (s) => status(VS ? "" : s);                // "Saved" is for the file on a server; in VS Code its editor shows what is saved
+const isJs = (t) => t === "module" || t === TS;   // JavaScript-like cells: open code by default, with a console
 const isProse = (c) => c.type === "text/markdown" || c.type === "text/html";
 
 // ---------- theme: dark when the browser's setting says so, in VS Code when the theme is dark ----------
@@ -527,9 +536,10 @@ function undefine(c) { c.vars.forEach((v) => v.delete()); c.vars = []; c.dtName 
 // Where in the cell's code did it go wrong? A line and a column, or null. The code of a module cell reaches the page unchanged: after one header line
 // ("(inputs) => {") in the compiled function, so line k of the stack trace is line k - 1 of the cell.
 function errorLocation(c, e) {
-  if (c.type !== "module" || !c.value) return null;
+  if (!isJs(c.type) || !c.value) return null;
   const lines = c.value.split("\n"), ok = (l, k) => l >= 1 && l <= lines.length && k >= 0 && k <= lines[l - 1].length ? {line: l, col: k} : null;
   if (e?.syntax) { const m = /\((\d+):(\d+)\)\s*$/.exec(e.message ?? ""); return m ? ok(+m[1], +m[2]) : null; }   // "Unexpected token (2:13)"
+  if (c.type === TS) return null;   // the stack of a run-time error points into the code with its types removed: no position (a syntax error has one, above)
   for (const frame of String(e?.stack ?? "").split("\n")) {   // the top-most call in this cell's code
     for (const tag of c.locTags ?? []) {
       const i = frame.indexOf(tag), m = i >= 0 && /^:(\d+):(\d+)/.exec(frame.slice(i + tag.length));
@@ -720,7 +730,7 @@ async function prepare(c) {
     c.locTags = [`lop-cell-${c.id}`, t.url].filter(Boolean);   // names of this cell's code in stack traces, to find the line of an error
     c.locOffset = /^[^\n]*\nreturn \(\n/.test(t.body) ? 2 : 1;   // a cell that is one expression is compiled as `return (` + the code: its first line comes one line later
     if (c.consoleOn) c.consGen++;   // messages of an older run are not shown any more
-    const cc = c.consoleOn && c.type === "module" ? cellConsole(c) : null;   // the console of this run (null: the page's own console)
+    const cc = c.consoleOn && isJs(c.type) ? cellConsole(c) : null;   // the console of this run (null: the page's own console)
     try { if (t.module) throw 0; fn = cc ? (0, eval)(`((console) => (${t.body}))\n//# sourceURL=lop-cell-${c.id}`)(cc) : (0, eval)(`(${t.body})\n//# sourceURL=lop-cell-${c.id}`); } // plain eval first (sloppy mode, like classic notebooks)
     catch {                                                        // real module only when needed (import.meta, strict-only syntax)
       if (!VS) { fn = (await import(t.url)).default; if (cc) cc.info("This cell uses import.meta: its messages only reach the browser's console."); }
@@ -1017,8 +1027,8 @@ function syncUI(c) {
   c.el.classList.toggle("mdcell", c.type === "text/markdown");   // the text size setting of the View menu applies to these
   c.el.classList.toggle("hiddenout", c.hidden);
   c.typeBtn.textContent = BADGE[c.type] ?? "?"; c.typeBtn.title = `Cell type: ${TYPES[c.type] ?? c.type} (click to change)`;
-  c.consBtn.hidden = c.type !== "module";   // the console is for JavaScript cells
-  if (c.type !== "module" && c.consoleOn) consoleOff(c);
+  c.consBtn.hidden = !isJs(c.type);   // the console is for JavaScript and TypeScript cells
+  if (!isJs(c.type) && c.consoleOn) consoleOff(c);
   c.hidBtn.classList.toggle("off", c.hidden); c.hidBtn.innerHTML = EYE(c.hidden); c.hidBtn.title = c.hidden ? "Show output" : "Hide output";
   requestAnimationFrame(() => grow(c.ta));
 }
@@ -1150,7 +1160,7 @@ addEventListener("scroll", (e) => { if (am.bar && !addMenu.contains(e.target) &&
 function chooseTemplate(it, at0 = am.getIndex()) {
   const i = at0; closeAddMenu();
   if (it.action === "image-file") return pickDataFile(() => i, true);   // not a template: choose a picture, save it in files/images, show it
-  if (!it.code) return insert(i, {type: it.type, value: "", pinned: it.type === "module"});   // plain JavaScript / Markdown / HTML cell
+  if (!it.code) return insert(i, {type: it.type, value: "", pinned: isJs(it.type)});   // plain JavaScript / Markdown / HTML cell
   const have = known().declared, made = [], spec = (type, value) => ({type, value, pinned: type === "module" && it.id !== "data-table", open: it.id !== "data-table"});
   let at = i; const used = new Set();
   for (const need of it.needs ?? []) {
@@ -1210,13 +1220,13 @@ function makeBar(getIndex) {
     if (it?.code) chooseTemplate(it, at); else insert(at, {type: "module", value: "display(DataTable(Array.from({length: 20}, (_, i) => ({id: i + 1, square: i * i}))));", pinned: false, open: false});
   };
   b.querySelector(".dfx").onclick = () => pickDataFile(getIndex);
-  b.querySelectorAll("[data-t]").forEach((x) => x.onclick = () => insert(getIndex(), {type: x.dataset.t, value: "", pinned: x.dataset.t === "module"}));
+  b.querySelectorAll("[data-t]").forEach((x) => x.onclick = () => insert(getIndex(), {type: x.dataset.t, value: "", pinned: isJs(x.dataset.t)}));
   return b;
 }
 const topBar = makeBar(() => 0);
 
 function makeCell(spec, before) {
-  const c = {id: ++uid, type: spec.type, value: spec.value, pinned: spec.pinned ?? spec.type === "module", open: spec.open ?? false, hidden: !!spec.hidden, attrs: spec.attrs ?? {}, vars: [], dgen: 0, compiled: []};
+  const c = {id: ++uid, type: spec.type, value: spec.value, pinned: spec.pinned ?? isJs(spec.type), open: spec.open ?? false, hidden: !!spec.hidden, attrs: spec.attrs ?? {}, vars: [], dgen: 0, compiled: []};
   if (c.type === DT) c.open = false;
   c.pinned = c.open;       // `pinned` in the file = the code is open (one state, saved)
   c.el = el("section", c.type === DT ? "cell cell-dt" : "cell");
@@ -1224,7 +1234,7 @@ function makeCell(spec, before) {
     <div class="gcol gin"><button class="run" title="Run (Shift-Enter)">▶</button><button class="tog" title="Show / hide code">‹›</button><button class="gmore tool" title="Cell tools: output, type, console, delete"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><circle cx="3.2" cy="8" r="1.9"/><circle cx="8" cy="8" r="1.9"/><circle cx="12.8" cy="8" r="1.9"/></svg></button><button class="glay tool" title="Layout: move and merge cells"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5v13M1.5 8h13M8 1.5L6 3.5M8 1.5l2 2M8 14.5l-2-2M8 14.5l2-2M1.5 8l2-2M1.5 8l2 2M14.5 8l-2-2M14.5 8l-2 2"/></svg></button></div></div>
     <div class="out"></div><div class="editor"><pre class="hl"><code></code></pre><textarea spellcheck="false" rows="1" autocapitalize="off" autocomplete="off"></textarea></div><div class="peek"></div>`;
   Object.assign(c, {ta: c.el.querySelector("textarea"), code: c.el.querySelector("code"), out: c.el.querySelector(".out"), num: c.el.querySelector(".cellnum"), peek: c.el.querySelector(".peek"), typeBtn: c.el.querySelector(".typebtn"), hidBtn: c.el.querySelector(".hid"), consBtn: c.el.querySelector(".cons")});
-  c.ta.value = c.value;
+  c.ta.value = c.value; c.ta.readOnly = readonlyNb;
   c.add = makeBar(() => cells.indexOf(c) + 1);
   paint(c); syncUI(c);
 
@@ -1389,7 +1399,7 @@ function mergeCells(a, b) {   // the text of b joins the end of a; b goes away (
   deleteCell(b); paint(a); run(a); a.ta.focus(); a.ta.setSelectionRange(at, at); save();
 }
 function toggleComment(c) {   // Mod-/: comment or uncomment the selected lines (JavaScript cells)
-  if (c.type !== "module" && c.type !== OJS) return;
+  if (!isCode(c.type)) return;
   const ta = c.ta, v = ta.value, a = v.lastIndexOf("\n", ta.selectionStart - 1) + 1; let z = v.indexOf("\n", ta.selectionEnd); if (z < 0) z = v.length;
   const lines = v.slice(a, z).split("\n"), off = lines.filter((l) => l.trim()).every((l) => /^\s*\/\/ ?/.test(l));
   const out = lines.map((l) => off ? l.replace(/^(\s*)\/\/ ?/, "$1") : l.trim() ? l.replace(/^(\s*)/, "$1// ") : l).join("\n");
@@ -1462,19 +1472,21 @@ function deleteCell(c) {
 function insert(i, spec) {
   const a = cells[i - 1], b = cells[i], row = a && b && rowsOf().find((r) => r.includes(a));
   if (row?.includes(b)) i = cells.indexOf(row.at(-1)) + 1;   // a new cell goes below the row, not between its cells
-  const c = makeCell({...spec, open: spec.open ?? spec.type === "module"}, cells[i]?.el);
+  const c = makeCell({...spec, open: spec.open ?? isJs(spec.type)}, cells[i]?.el);
   cells.splice(i, 0, c); renumber();
   if (isProse(c) && !c.open) setEditing(c, true);
   focusCell(c); save(); return c;
 }
 
 
+let readonlyNb = false;   // the notebook has the readonly attribute: see the html.readonly rules in the style sheet
 async function open(n) {
   cells.forEach(undefine); cells = []; values.clear(); $("#nb").replaceChildren(topBar); deleted.length = 0; hideToast(); hideTrash();
   name = n; if (!VS) location.hash = encodeURIComponent(n);
   const nb = await api("notebooks/" + encodeURIComponent(n));
   if (nb.error) { status(nb.error); return; }
   $("#title").value = nb.title; document.title = nb.title;
+  readonlyNb = "readonly" in (nb.nbAttrs ?? {}); document.documentElement.classList.toggle("readonly", readonlyNb); $("#title").readOnly = readonlyNb; $("#robadge").hidden = !readonlyNb;
   nb.cells.forEach((s) => cells.push(makeCell({...s, open: s.pinned || !s.value.trim()}))); // code open if pinned (and for empty cells)
   renumber(); applySearch();
   paintAll(); runCells(cells); sstat("Saved");

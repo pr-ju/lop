@@ -6,7 +6,7 @@ import path from "node:path";
 import {fileURLToPath} from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const RUNNABLE = new Set(["module", "text/markdown", "text/html", "application/x-tex", "text/vnd.graphviz", "application/vnd.observable.javascript"]);
+const RUNNABLE = new Set(["module", "text/x-typescript", "text/markdown", "text/html", "application/x-tex", "text/vnd.graphviz", "application/vnd.observable.javascript"]);
 const escHtml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const scriptJSON = (v) => JSON.stringify(v).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029"); // safe inside <script>
 
