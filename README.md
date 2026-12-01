@@ -15,6 +15,15 @@ LOP is **not affiliated with Observable, Inc.** and is not a replacement for the
 
 It is compatible with the Observable ecosystem. Notebooks are stored in the standard Notebook Kit HTML format used by Observable Notebook Kit and Observable Desktop. They can be version-controlled, diffed, copied, renamed, shared and edited with ordinary tools. There is no account system, database or proprietary storage layer sitting between you and your work.
 
+> **Not supported yet.** These parts of the Notebook Kit format are read and kept when LOP saves a notebook, but LOP does not run or apply them:
+>
+> - **SQL cells** (`application/sql` and `application/sql+view`, with the `database` attribute)
+> - **TypeScript cells** (`text/x-typescript`)
+> - **Data loader cells**: the `node`, `python` and `r` cell types, and the `output` and `format` attributes
+> - **`readonly`** on the `<notebook>` element: it is ignored, and the notebook stays editable
+>
+> LOP treats such cells as JavaScript, so they fail with an error or do nothing when run. In the file they stay exactly as they are, so a notebook that uses them can still be opened here, edited elsewhere and opened again. See [Known limitations](#12-known-limitations).
+
 
 <img src="docs/screenshots/overview.png" alt="A notebook in LOP: an input, two charts side by side and a Data table" width="720">
 
@@ -961,7 +970,7 @@ Then *Extensions → … → Install from VSIX…*. For development, open the `v
 
 - **Classic `viewof` and `mutable` cells** are not supported. Rewrite them as `const x = view(Inputs.…)` and `const x = Mutable(…)` in a JavaScript cell.
 - **Importing from other Observable notebooks** (`import … from "@user/notebook"`) is not supported. Use an `npm:` import, or put a module into `files/`.
-- **There are no SQL cells** and no *Convert to SQL*. The *SQL query* template only provides sample data. Google and Microsoft cloud-file pickers are not available either.
+- **Not supported yet (Notebook Kit format):** **SQL cells** (`application/sql`, `application/sql+view`, `database`), **TypeScript cells** (`text/x-typescript`), **data loader cells** (the `node`, `python` and `r` types, `output`, `format`) and the notebook's **`readonly`** attribute, which is ignored. They are read and written back unchanged, but LOP runs them as JavaScript, so they fail or do nothing. There is no *Convert to SQL* either, and the *SQL query* template only provides sample data. Google and Microsoft cloud-file pickers are not available.
 - **Data table:** resizing a chart selection after it has been made, and the ⋮ column menu of the original, are not implemented.
 - **Export:** local modules (`import … from "./helpers.js"`) are not embedded in an exported page; use `npm:` imports in notebooks you want to export. Data files are only embedded when `FileAttachment` is called with a literal file name. A cell that reads a table by its `name` may show a short "is not defined" message while the table is still loading. Legacy `application/x-datatable` cells are left out of an export.
 - **Undo in the browser version** exists only for deleting a cell (the Undo message, Cmd/Ctrl+Z, and the Deleted cells list); there is no undo or redo for other cell operations such as moving, merging or resizing. The browser's own undo works inside a code editor. (In VS Code, undo and redo work on the whole file, because every change is an edit of the document.)
