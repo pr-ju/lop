@@ -171,14 +171,20 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
   }
 
   // ---- compile one cell to a plain function body (shared by the editor's transpile request and by the exporter)
+  // A Markdown cell can be wrapped in <div class="lop-text" style="…"> (the Text layout of the editor). The runtime's Markdown does not read
+  // Markdown inside an HTML block, so the inner text is compiled alone and the style is put on the rendered result.
+  const LOP_TEXT = /^<div class="lop-text" style="([^"]*)">\n\n([\s\S]*?)\n*<\/div>\s*$/;
   async function compileCell({id, type, value}) {
-    let source = value, name = null;
+    let name = null, textStyle = null;
+    if (type === "text/markdown") { const m = LOP_TEXT.exec(value); if (m) { textStyle = m[1]; value = m[2]; } }
+    let source = value;
     try {
       if (type === OJS_TYPE) ({name, expression: source} = ojsToExpression(value)); // classic cell: one named variable
       else source = wrap(type, value);
       if (type === "module" || type === TS_TYPE || (type === OJS_TYPE && !name)) source = rewriteImports(source, local);
       const t = await transpile({id: +id || 1, mode: type === TS_TYPE ? "ts" : "js", value: source, pinned: false, hidden: false});
-      const body = String(t.body).replace(/(["'`])npm:([^"'`]+)\1/g, (_, q, spec) => JSON.stringify(cdn(spec)));
+      let body = String(t.body).replace(/(["'`])npm:([^"'`]+)\1/g, (_, q, spec) => JSON.stringify(cdn(spec)));
+      if (textStyle) body = body.replace("return (\n", () => `return ((n) => { if (n?.classList) { n.classList.add("lop-text"); n.style.cssText += ${JSON.stringify(textStyle)}; } return n; })(\n`);
       return {name, body, source, inputs: t.inputs ?? [], outputs: t.outputs ?? []};
     } catch (e) { return {error: e.message, source}; }
   }

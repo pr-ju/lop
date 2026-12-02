@@ -49,12 +49,21 @@ header button:hover{background:var(--c-e9e9e9, #e9e9e9)}
 header button:not(#addchart):not(#lecture):not(#adddata) svg,#trashbtn svg{color:var(--c-666666, #666)}   /* the toolbar symbols are a quiet grey, lighter than the labels (Add Example Chart keeps its blue) */
 html.lines-hidden .cell:not(.code){border-left-color:var(--c-ffffff, #fff)}html.lines-hidden .cell:hover:not(.code){border-left-color:var(--c-d3d3d3, #d3d3d3)}   /* View ▸ Cell Marker ▸ On hover: no line until you hover; open-code (blue) lines stay */
 /* <notebook readonly>: the controls that change the notebook are hidden (Run, show code, Quick look, console, search, export and the tables' sorting and filtering stay) */
-html.readonly :is(.add, #addchart, #lecture, #adddata, #trashbtn, #list .nbdel, .cell .glay, .cell .hid, .cell .typebtn, .cell .del, .dt-save, .dt-addcol, .dt-src){display:none!important}
+html.readonly :is(.add, #addchart, #lecture, #adddata, #trashbtn, #list .nbdel, .cell .glay, .cell .hid, .cell .typebtn, .cell .lay, .cell .del, .dt-save, .dt-addcol, .dt-src){display:none!important}
 html.readonly #title{pointer-events:none}
 html.readonly #status.saved,html.readonly #status.saving{display:none}   /* nothing is saved in a readonly notebook; failures and other messages still show */
 #robadge{font:400 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:#7c3aed;background:transparent;border:1px solid #7c3aed;border-radius:10px;padding:3px 10px;white-space:nowrap}   /* violet text and border, so that the mode cannot be missed (the same in light and dark) */
 :root.dark #robadge{color:#a78bfa;border-color:#a78bfa}   /* a lighter violet on the dark background */
 #viewbtn svg{margin-right:0!important}   /* the View button has no label: its icon stays centred in every toolbar mode */
+.out .lop-text :is(h1,h2,h3){column-span:all}.out .lop-text :is(pre,table,blockquote,figure,img,li){break-inside:avoid}   /* Text layout: headings run across the columns, blocks are not split */
+.gutter .lay.on{color:var(--blue)}
+#laymenu{position:fixed;z-index:60;display:none;width:280px;background:var(--c-ffffff, #fff);border:1px solid var(--c-cccccc, #ccc);border-radius:6px;box-shadow:0 6px 20px #0003;font:13px var(--sans);padding:8px 10px}
+#laymenu .lr{display:flex;align-items:center;gap:6px;margin:4px 0}#laymenu .lr>b{flex:0 0 60px;font-weight:600}
+#laymenu .seg{display:flex;flex:1}#laymenu .seg button{flex:1;font:12px var(--sans);padding:3px 0;border:1px solid var(--c-cccccc, #ccc);background:transparent;color:inherit;cursor:pointer;margin-left:-1px}
+#laymenu .seg button:first-child{border-radius:4px 0 0 4px;margin-left:0}#laymenu .seg button:last-child{border-radius:0 4px 4px 0}
+#laymenu .seg button.sel{background:var(--blue);border-color:var(--blue);color:#fff}#laymenu .seg button:disabled{opacity:.4;cursor:default}
+#laymenu input[type=range]{flex:1 1 0;min-width:0;width:auto;padding:0;border:0}#laymenu .lr>span:not(.seg){flex:none}#laymenu .lv{flex:0 0 52px;width:52px;text-align:right}#laymenu input{width:48px;font:12px var(--sans);padding:2px 4px;background:transparent;color:inherit;border:1px solid var(--c-cccccc, #ccc);border-radius:4px}
+#laymenu small{color:#888;display:block;margin-top:6px}
 .cell.mdcell .out{font-size:var(--md-size,16px)}   /* View > Text size: the base size of Markdown output; headings are em-based, so they follow */
 #viewmenu .seg .val{min-width:3.6em;font-variant-numeric:tabular-nums}#viewmenu .seg button:disabled{opacity:.35;cursor:default}
 html.tb-icons header .lbl,html.tb-icons #footrow .lbl{display:none}html.tb-icons header button svg,html.tb-icons #footrow button svg{margin-right:0!important}html.tb-icons #status svg{margin-right:0}   /* toolbar: icons only (chosen, or automatic when the labels do not fit) */
@@ -506,7 +515,18 @@ function status(s) {   // a check mark for "Saved", a spinning ring for "Saving�
   const el = $("#status"), k = /^Saved/.test(s) ? "saved" : /^Saving/.test(s) ? "saving" : /failed|^Could not|blocked/i.test(s) ? "error" : "";
   el.className = k; if (k) el.innerHTML = STATUS_ICON[k] + '<span class="lbl">' + esc(s.replace(/ ✓$/, "")) + "</span>"; else el.textContent = s;
 }
-const snapshot = () => ({title: $("#title").value || "Untitled", cells: cells.map(({type, value, pinned, hidden, attrs}) => ({type, value, pinned, hidden, attrs}))});
+// Text layout of a Markdown cell (width of the text block, columns). It is saved as a plain <div class="lop-text" style="…"> around the
+// Markdown, so any other tool just shows a styled block; in the editor the wrapper is not shown: c.value is the inner text, c.layout the settings.
+const LAYOUT_RE = /^<div class="lop-text" style="([^"]*)">\n\n([\s\S]*?)\n*<\/div>\s*$/;
+function unwrapLayout(v) {
+  const m = LAYOUT_RE.exec(v ?? ""); if (!m) return {value: v, layout: null};
+  const st = m[1], measure = +(/max-width:\s*(\d+)ch/.exec(st)?.[1] ?? 0), columns = +(/column-count:\s*(\d)/.exec(st)?.[1] ?? 1), center = /margin-inline:\s*auto/.test(st);
+  return {value: m[2].replace(/\n+$/, ""), layout: measure || columns > 1 ? {measure, columns, center: center && !!measure} : null};
+}
+const layoutStyle = (l) => [l.measure && `max-width:${l.measure}ch`, l.measure && l.center && "margin-inline:auto", l.columns > 1 && `column-count:${l.columns};column-gap:2.5em`].filter(Boolean).join(";");
+const wrapLayout = (value, l) => l ? `<div class="lop-text" style="${layoutStyle(l)}">\n\n${value}\n\n</div>` : value;
+const fullValue = (c) => c.type === "text/markdown" ? wrapLayout(c.value, c.layout) : c.value;   // what is saved, run and exported
+const snapshot = () => ({title: $("#title").value || "Untitled", cells: cells.map((c) => ({type: c.type, value: fullValue(c), pinned: c.pinned, hidden: c.hidden, attrs: c.attrs}))});
 let saving = false;   // a change that has not been sent yet
 function save() {
   sstat("Saving…"); clearTimeout(timer); saving = true;
@@ -722,7 +742,7 @@ async function prepare(c) {
   if (!c.value.trim()) return {c, tok, clear: ""};
   c.out.classList.add("pending");
   let t;
-  try { t = await api("transpile", {method: "POST", body: {id: c.id, type: c.type, value: c.value}}); } catch (error) { return {c, tok, error}; }
+  try { t = await api("transpile", {method: "POST", body: {id: c.id, type: c.type, value: fullValue(c)}}); } catch (error) { return {c, tok, error}; }
   c.debug = t.error ? t.source : `// name: ${t.name ?? "-"}\n// inputs: ${t.inputs}\n// outputs: ${t.outputs}\n${t.body}`;
   if (t.error) return {c, tok, error: Object.assign(new SyntaxError(t.error), {syntax: true})};
   try {
@@ -1007,7 +1027,7 @@ function startResize(c, e) {   // dragging the left border of a cell moves the l
 const typeMenu = el("div"); typeMenu.id = "typemenu"; document.body.append(typeMenu);
 let menuFor = null; // the cell whose type menu is open
 const closeTypeMenu = () => { typeMenu.style.display = "none"; menuFor = null; };
-function setType(c, t) { c.type = t; syncUI(c); paint(c); run(c); save(); outlineSoon(); }
+function setType(c, t) { if (c.layout) { c.value = fullValue(c); c.layout = null; c.ta.value = c.value; } c.type = t; syncUI(c); paint(c); run(c); save(); outlineSoon(); }
 function openTypeMenu(c) {
   menuFor = c;
   const types = Object.fromEntries(Object.entries(c.type in TYPES ? TYPES : {...TYPES, [c.type]: c.type}).filter(([k]) => k !== DT));
@@ -1017,7 +1037,46 @@ function openTypeMenu(c) {
   typeMenu.onmousedown = (e) => { e.preventDefault(); const t = e.target.dataset.t; closeTypeMenu(); if (t && t !== c.type) setType(c, t); };
 }
 document.addEventListener("mousedown", (e) => { if (!typeMenu.contains(e.target) && !e.target.closest(".typebtn")) closeTypeMenu(); });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeTypeMenu(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeTypeMenu(); closeLayMenu(); } });
+
+// ---------- text layout menu (Markdown cells) ----------
+const layMenu = el("div"); layMenu.id = "laymenu"; document.body.append(layMenu);
+let layFor = null;
+const closeLayMenu = () => { layMenu.style.display = "none"; layFor = null; };
+const LAY_MIN = 20, LAY_MAX = 130;   // width slider in characters per line; the right end means the full width
+function setLayout(c, patch, redraw = true) {
+  const l = {measure: 0, columns: 1, center: false, ...c.layout, ...patch};
+  c.layout = l.measure || l.columns > 1 ? l : null;
+  syncUI(c); save();
+  const root = c.out.querySelector(":scope > .observablehq > *");   // the rendered text: the style is changed in place (no new run, so nothing flickers while the slider moves)
+  if (root) { root.classList.toggle("lop-text", !!c.layout); root.style.cssText = c.layout ? layoutStyle(c.layout) : ""; } else run(c);
+  if (redraw) drawLayMenu(c);
+}
+function drawLayMenu(c) {
+  const l = c.layout ?? {measure: 0, columns: 1, center: false}, seg = (k, items, cur, dis) => `<span class="seg">${items.map(([v, t]) => `<button data-k="${k}" data-v="${v}" class="${String(cur) === String(v) ? "sel" : ""}"${dis ? " disabled" : ""}>${t}</button>`).join("")}</span>`;
+  const val = l.measure || LAY_MAX;   // the slider is fully right for "Full"
+  layMenu.innerHTML = `<div class="lr"><b>Width</b><input type="range" min="${LAY_MIN}" max="${LAY_MAX}" step="5" value="${val}"><input type="number" class="lv" min="${LAY_MIN}" max="${LAY_MAX - 5}" placeholder="Full" value="${l.measure || ""}" title="Characters per line; empty: the full width"><span>ch</span></div>
+    <div class="lr"><b>Columns</b>${seg("columns", [[1, "1"], [2, "2"], [3, "3"], [4, "4"]], l.columns)}</div>
+    <small>Saved as a &lt;div&gt; around the Markdown.</small>`;
+}
+function openLayMenu(c) {
+  layFor = c; drawLayMenu(c);
+  const r = c.layBtn.getBoundingClientRect();
+  Object.assign(layMenu.style, {display: "block", left: r.right + 8 + "px", top: Math.min(r.top, innerHeight - 220) + "px"});
+}
+layMenu.addEventListener("mousedown", (e) => { const b = e.target.closest("button"); if (!b || !layFor) return; e.preventDefault(); e.stopPropagation(); const {k, v} = b.dataset; setLayout(layFor, {[k]: +v}); });
+layMenu.addEventListener("input", (e) => {   // the slider: applied while dragging; the menu is not redrawn, so the slider keeps the pointer
+  if (!e.target.matches("input[type=range]") || !layFor) return;
+  const v = +e.target.value, m = v >= LAY_MAX ? 0 : v;
+  layMenu.querySelector(".lv").value = m || "";
+  setLayout(layFor, {measure: m}, false);
+});
+layMenu.addEventListener("change", (e) => {
+  if (!layFor) return;
+  if (e.target.matches("input[type=range]")) drawLayMenu(layFor);
+  else if (e.target.matches(".lv")) { const n = Math.round(+e.target.value); setLayout(layFor, {measure: n > 0 ? Math.max(LAY_MIN, Math.min(LAY_MAX - 5, n)) : 0}); }   // typed value: from 20 to 125, empty is Full
+});
+document.addEventListener("mousedown", (e) => { if (!layMenu.contains(e.target) && !e.target.closest(".lay")) closeLayMenu(); });
 
 // ---------- cells ----------
 const grow = (ta) => { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; };
@@ -1027,6 +1086,7 @@ function syncUI(c) {
   c.el.classList.toggle("mdcell", c.type === "text/markdown");   // the text size setting of the View menu applies to these
   c.el.classList.toggle("hiddenout", c.hidden);
   c.typeBtn.textContent = BADGE[c.type] ?? "?"; c.typeBtn.title = `Cell type: ${TYPES[c.type] ?? c.type} (click to change)`;
+  c.layBtn.hidden = c.type !== "text/markdown"; c.layBtn.classList.toggle("on", !!c.layout);
   c.consBtn.hidden = !isJs(c.type);   // the console is for JavaScript and TypeScript cells
   if (!isJs(c.type) && c.consoleOn) consoleOff(c);
   c.hidBtn.classList.toggle("off", c.hidden); c.hidBtn.innerHTML = EYE(c.hidden); c.hidBtn.title = c.hidden ? "Show output" : "Hide output";
@@ -1226,14 +1286,15 @@ function makeBar(getIndex) {
 const topBar = makeBar(() => 0);
 
 function makeCell(spec, before) {
-  const c = {id: ++uid, type: spec.type, value: spec.value, pinned: spec.pinned ?? isJs(spec.type), open: spec.open ?? false, hidden: !!spec.hidden, attrs: spec.attrs ?? {}, vars: [], dgen: 0, compiled: []};
+  const un = spec.type === "text/markdown" ? unwrapLayout(spec.value) : {value: spec.value, layout: null};
+  const c = {id: ++uid, type: spec.type, value: un.value, layout: un.layout, pinned: spec.pinned ?? isJs(spec.type), open: spec.open ?? false, hidden: !!spec.hidden, attrs: spec.attrs ?? {}, vars: [], dgen: 0, compiled: []};
   if (c.type === DT) c.open = false;
   c.pinned = c.open;       // `pinned` in the file = the code is open (one state, saved)
   c.el = el("section", c.type === DT ? "cell cell-dt" : "cell");
-  c.el.innerHTML = `<div class="cellnum"></div><div class="linehit" title="Show / hide code"></div><div class="gutter"><div class="gslot"><div class="gcol gout gcellcol"><button class="qbtn tool" title="Quick look: show the output big (Space over the cell, Alt+Space while editing)"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 1.5h5v5M14.5 1.5L9 7M6.5 14.5h-5v-5M1.5 14.5L7 9"/></svg></button><button class="hid tool" title="Hide output"></button><button class="typebtn" title="Cell type"></button><button class="cons tool" title="Console: show what this cell logs under its output (turning it on runs the cell again)" aria-pressed="false"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M4.5 6.3l2.2 1.7-2.2 1.7M8.4 10h3"/></svg></button><button class="del tool" title="Delete cell">✕</button></div><div class="gcol gout glaycol"><button class="up tool" title="Move up">↑</button><button class="down tool" title="Move down">↓</button><button class="left tool" title="Move left">←</button><button class="right tool" title="Move right">→</button><button class="merge tool" title="Merge with the row above: side by side"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><rect x="1.5" y="1.5" width="5.5" height="6.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="6.5" rx="1"/><path d="M8 14.5v-4M5.8 12.6L8 10.4l2.2 2.2"/></svg></button><button class="mergedown tool" title="Merge with the row below: side by side"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><g transform="translate(0 16) scale(1 -1)"><rect x="1.5" y="1.5" width="5.5" height="6.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="6.5" rx="1"/><path d="M8 14.5v-4M5.8 12.6L8 10.4l2.2 2.2"/></g></svg></button></div></div>
+  c.el.innerHTML = `<div class="cellnum"></div><div class="linehit" title="Show / hide code"></div><div class="gutter"><div class="gslot"><div class="gcol gout gcellcol"><button class="qbtn tool" title="Quick look: show the output big (Space over the cell, Alt+Space while editing)"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 1.5h5v5M14.5 1.5L9 7M6.5 14.5h-5v-5M1.5 14.5L7 9"/></svg></button><button class="hid tool" title="Hide output"></button><button class="typebtn" title="Cell type"></button><button class="cons tool" title="Console: show what this cell logs under its output (turning it on runs the cell again)" aria-pressed="false"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M4.5 6.3l2.2 1.7-2.2 1.7M8.4 10h3"/></svg></button><button class="lay tool" title="Text layout: width of the text and columns" hidden><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M8 2.5v11M3.8 5.5h2.5M3.8 8h2.5M9.7 5.5h2.5M9.7 8h2.5"/></svg></button><button class="del tool" title="Delete cell">✕</button></div><div class="gcol gout glaycol"><button class="up tool" title="Move up">↑</button><button class="down tool" title="Move down">↓</button><button class="left tool" title="Move left">←</button><button class="right tool" title="Move right">→</button><button class="merge tool" title="Merge with the row above: side by side"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><rect x="1.5" y="1.5" width="5.5" height="6.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="6.5" rx="1"/><path d="M8 14.5v-4M5.8 12.6L8 10.4l2.2 2.2"/></svg></button><button class="mergedown tool" title="Merge with the row below: side by side"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><g transform="translate(0 16) scale(1 -1)"><rect x="1.5" y="1.5" width="5.5" height="6.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="6.5" rx="1"/><path d="M8 14.5v-4M5.8 12.6L8 10.4l2.2 2.2"/></g></svg></button></div></div>
     <div class="gcol gin"><button class="run" title="Run (Shift-Enter)">▶</button><button class="tog" title="Show / hide code">‹›</button><button class="gmore tool" title="Cell tools: output, type, console, delete"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><circle cx="3.2" cy="8" r="1.9"/><circle cx="8" cy="8" r="1.9"/><circle cx="12.8" cy="8" r="1.9"/></svg></button><button class="glay tool" title="Layout: move and merge cells"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5v13M1.5 8h13M8 1.5L6 3.5M8 1.5l2 2M8 14.5l-2-2M8 14.5l2-2M1.5 8l2-2M1.5 8l2 2M14.5 8l-2-2M14.5 8l-2 2"/></svg></button></div></div>
     <div class="out"></div><div class="editor"><pre class="hl"><code></code></pre><textarea spellcheck="false" rows="1" autocapitalize="off" autocomplete="off"></textarea></div><div class="peek"></div>`;
-  Object.assign(c, {ta: c.el.querySelector("textarea"), code: c.el.querySelector("code"), out: c.el.querySelector(".out"), num: c.el.querySelector(".cellnum"), peek: c.el.querySelector(".peek"), typeBtn: c.el.querySelector(".typebtn"), hidBtn: c.el.querySelector(".hid"), consBtn: c.el.querySelector(".cons")});
+  Object.assign(c, {ta: c.el.querySelector("textarea"), code: c.el.querySelector("code"), out: c.el.querySelector(".out"), num: c.el.querySelector(".cellnum"), peek: c.el.querySelector(".peek"), typeBtn: c.el.querySelector(".typebtn"), hidBtn: c.el.querySelector(".hid"), layBtn: c.el.querySelector(".lay"), consBtn: c.el.querySelector(".cons")});
   c.ta.value = c.value; c.ta.readOnly = readonlyNb;
   c.add = makeBar(() => cells.indexOf(c) + 1);
   paint(c); syncUI(c);
@@ -1292,6 +1353,7 @@ function makeCell(spec, before) {
     disarm(); deleteCell(c);
   };
   c.el.querySelector(".qbtn").onclick = () => quickLook(c);
+  c.layBtn.onclick = () => (layFor === c ? closeLayMenu() : openLayMenu(c));
   c.el.querySelector(".hid").onclick = () => { c.hidden = !c.hidden; syncUI(c); save(); };
   c.consBtn.onclick = () => (c.consoleOn ? consoleOff(c) : consoleOn(c));
   // the second level: the cell tools (⋯) or the layout tools, one at a time and in the same place; the button of the other one closes this one and opens that one
@@ -1319,7 +1381,7 @@ const hideToast = () => { clearTimeout(toastTimer); toast.classList.remove("show
 toast.querySelector("button").onclick = () => undoDelete();
 const trashUrl = (n, id) => "notebooks/" + encodeURIComponent(n) + "/trash" + (id ? "/" + id : "");
 function rememberDeleted(c) {
-  const row = rowsOf().find((r) => r.includes(c)), d = {spec: {type: c.type, value: c.value, pinned: c.pinned, open: c.open, hidden: c.hidden, attrs: {...c.attrs}}, index: cells.indexOf(c), nb: name,
+  const row = rowsOf().find((r) => r.includes(c)), d = {spec: {type: c.type, value: fullValue(c), pinned: c.pinned, open: c.open, hidden: c.hidden, attrs: {...c.attrs}}, index: cells.indexOf(c), nb: name,
     row: row.length > 1 ? row.filter((x) => x !== c).map((x) => [x, x.attrs.width]) : null};   // the others in its row and their widths, to put the row back on Undo
   deleted.push(d); if (deleted.length > 50) deleted.shift();
   showToast(`Cell ${d.index + 1} deleted`, true);

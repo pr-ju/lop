@@ -26,6 +26,8 @@ main{width:90%;margin:0 auto;padding:24px 0 80px}
 .out h1,.out h2,.out h3{font-family:var(--sans)}
 .out :is(h1,h2,h3,h4,h5,h6,p,ul,ol,blockquote,pre,table,figure):first-child{margin-top:0}
 .out :is(h1,h2,h3,h4,h5,h6,p,ul,ol,blockquote,pre,table,figure):last-child{margin-bottom:0}
+.out .lop-text :is(h1,h2,h3){column-span:all}
+.out .lop-text :is(pre,table,blockquote,figure,img,li){break-inside:avoid}
 /* a Data table here is for looking: filter / sort / columns / slice and search work, saving settings into code does not exist */
 .dt-save,.dt-name,.dt-src,.dt-db,.dt-addcol,.dt-run{display:none!important}
 @media print{main{width:100%;padding:0}}
