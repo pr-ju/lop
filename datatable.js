@@ -235,15 +235,22 @@ const CSS = `
 .dt .seg.oth{background:var(--c-a9b2cf, #a9b2cf)}
 .dt .seg.nl{background:var(--c-e3b25c, #e3b25c);flex:none;width:34px;justify-content:center;padding:0;margin-left:6px;border-radius:8px;position:relative}
 .dt .cats.dim .seg:not(.hl){background:var(--dim)}.dt .cats.dim .seg.oth:not(.hl){background:var(--c-dfe3ee, #dfe3ee)}.dt .cats.dim .seg.nl:not(.hl){background:var(--c-f0dcb4, #f0dcb4)}
-.dt .cats.hasel .seg.sel{background:var(--bar-hl);box-shadow:inset 0 0 0 2px var(--c-222222, #222)}
+.dt .cats.hasel .seg.sel{background:var(--bar-hl);box-shadow:inset 0 3px 0 var(--c-222222, #222)}
 .dt .cats.hasel .seg:not(.sel){background:var(--c-d5d9e6, #d5d9e6)}
-.dt .cats .seg.rowhl{box-shadow:inset 0 -4px 0 var(--blue)}.dt .cats.hasel .seg.sel.rowhl{box-shadow:inset 0 0 0 2px var(--c-222222, #222),inset 0 -6px 0 var(--c-ffffff, #fff)}
+.dt .cats .seg.rowhl{box-shadow:inset 0 -4px 0 var(--blue)}.dt .cats.hasel .seg.sel.rowhl{box-shadow:inset 0 3px 0 var(--c-222222, #222),inset 0 -6px 0 var(--c-ffffff, #fff)}
+/* linked charts: while something is selected, every bar shows how much of it is in the result (a fill rising from the bottom) */
+.dt .cats.fl .seg,.dt .cats.fl.hasel .seg:not(.sel),.dt .cats.fl.hasel .seg.sel{background:var(--dim);color:var(--c-333333, #333);position:relative}
+.dt .cats.fl .seg.oth{background:var(--c-dfe3ee, #dfe3ee)}.dt .cats.fl .seg.nl{background:var(--c-f0dcb4, #f0dcb4)}
+.dt .cats.fl .seg .sl{position:relative;z-index:1}
+.dt .bars.fl .bar,.dt .bars.fl.hasel .bar:not(.sel),.dt .bars.fl.hasel .bar.sel{background:var(--dim)}
+.dt .fill{position:absolute;left:0;right:0;bottom:0;background:var(--bar);pointer-events:none}
+.dt .seg.nl .fill{background:var(--c-e3b25c, #e3b25c)}
 .dt .hist{display:flex;height:100%;align-items:flex-end;gap:6px;cursor:crosshair}
 .dt .bars{flex:1;display:flex;align-items:flex-end;gap:1px;height:100%;position:relative}
 .dt .bar{flex:1;background:var(--bar);min-height:2px;position:relative}
 .dt .bar.e{background:var(--c-c9d0e6, #c9d0e6);min-height:1px;opacity:.55}
 .dt .bars.dim .bar:not(.hl){background:var(--dim)}
-.dt .bars.hasel .bar:not(.sel){background:var(--c-d5d9e6, #d5d9e6)}.dt .bars.hasel .bar.sel{background:var(--bar-hl)}
+.dt .bars.hasel .bar:not(.sel){background:var(--c-d5d9e6, #d5d9e6)}.dt .bars.hasel .bar.sel{background:var(--bar-hl);box-shadow:inset 0 3px 0 var(--c-222222, #222)}
 .dt .hits{position:absolute;inset:0;display:flex}
 .dt .hits i{flex:1}
 .dt .nullbar{flex:none;width:10px;height:3px;background:var(--c-d89a2a, #d89a2a);align-self:flex-end;cursor:pointer;position:relative}
@@ -254,6 +261,7 @@ const CSS = `
 .dt .box.one{background:var(--c-cdd5f1, #cdd5f1);border:2px solid var(--c-6f86d6, #6f86d6);color:var(--c-2f46a6, #2f46a6)}
 .dt .rz{position:absolute;right:-3px;top:0;bottom:0;width:7px;cursor:col-resize;z-index:4}.dt .rz:hover{background:#7d93d255}
 .dt .foot{font-size:14px;display:flex;align-items:center;gap:12px;padding:2px 14px;color:var(--c-6d7686, #6d7686);border-top:1px solid var(--line);background:var(--c-ffffff, #fff)}
+.dt .foot .dt-reset{font:inherit;font-size:13px;line-height:1.5;padding:0 9px;border:1px solid var(--c-d3d8e3, #d3d8e3);border-radius:6px;background:transparent;color:var(--blue);cursor:pointer}.dt .foot .dt-reset:hover{background:var(--c-eef2fb, #eef2fb)}
 .dt .foot .fname{font-family:var(--mono,monospace);font-size:14px}.dt .foot .grow{flex:1}
 .dt-searchw{display:flex;align-items:center;gap:6px;border:1px solid var(--c-d3d8e3, #d3d8e3);border-radius:7px;padding:0 10px;min-width:260px;color:var(--c-6d7686, #6d7686);background:var(--c-ffffff, #fff)}.dt-searchw:focus-within{border-color:var(--c-9fb1e3, #9fb1e3)}
 .dt-searchw input{border:0;outline:0;flex:1;min-width:0;background:transparent;color:var(--c-222222, #222)}
@@ -376,7 +384,8 @@ export function mountDataTable(host, input, opts) {
   const searchBox = h("input", {type: "text", placeholder: "Search", spellcheck: "false"}), count = h("span", {class: "fcount"});
   searchBox.addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { search = searchBox.value.trim().toLowerCase(); changed(true); }, 150); });
   searchBox.addEventListener("keydown", (e) => e.stopPropagation());
-  const foot = h("div", {class: "foot"}, cfg.name ? h("span", {class: "fname"}, cfg.name) : null, h("label", {class: "dt-searchw", html: '<svg viewBox="0 0 20 20" width="17" height="17"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="1.8"/></svg>'}, searchBox), h("span", {class: "grow"}), count);
+  const resetBtn = h("button", {class: "dt-reset", style: "display:none", title: "Clear the selections in the charts", onclick: () => { selections = {}; changed(false, true); }}, "Reset");
+  const foot = h("div", {class: "foot"}, cfg.name ? h("span", {class: "fname"}, cfg.name) : null, h("label", {class: "dt-searchw", html: '<svg viewBox="0 0 20 20" width="17" height="17"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="1.8"/></svg>'}, searchBox), h("span", {class: "grow"}), resetBtn, count);
   // ---- "+": insert a new column / edit an expression column (embedded mode). Saved as `derive: {name: "expression"}` in the cell's code.
   let editing = null;                       // {orig, entry, saved}
   const colNames = (except) => new Set([...columnsOf(baseRows), ...derived.filter((d) => d !== except).map((d) => d.name)]);
@@ -575,6 +584,7 @@ export function mountDataTable(host, input, opts) {
     scroll.replaceChildren(table);
     tbody.addEventListener("mouseover", (e) => { const tr = e.target.closest("tr"); if (tr && tr.dataset.r !== hoverRow) { hoverRow = tr.dataset.r; rowHover(+hoverRow); } });
     tbody.addEventListener("mouseleave", () => { hoverRow = null; rowHover(null); });
+    resetBtn.style.display = Object.keys(selections).length ? "" : "none";
     count.textContent = `${view.length === rows.length ? "" : `${view.length.toLocaleString("en-US")} of `}${rows.length.toLocaleString("en-US")} rows` + (shown.length !== view.length ? ` · showing ${shown.length.toLocaleString("en-US")}` : "");
   }
   function cell(ri, c) {
@@ -631,6 +641,20 @@ export function mountDataTable(host, input, opts) {
     return th;
   }
 
+  // Rows of the current result (every selection applied) per bar of the chart of column c: the fill of the linked charts.
+  function fillCounts(c, s) {
+    const v = colVals(c), t = typeOf(c); let nulls = 0;
+    if (s.kind === "cats") {
+      const top = new Map(s.cats.map((k) => [k.key, 0])); let others = 0;
+      for (const i of view) { const x = v[i]; if (!isValid(x, t)) nulls++; else if (top.has(x)) top.set(x, top.get(x) + 1); else others++; }
+      return {cats: top, others, nulls};
+    }
+    const bins = new Array(s.nb).fill(0);
+    for (const i of view) { const x = v[i]; if (!isValid(x, t)) nulls++; else bins[Math.min(s.nb - 1, Math.max(0, Math.floor((Number(x) - s.start) / s.step + 1e-9)))]++; }
+    return {bins, nulls};
+  }
+  const fillEl = (n, total) => h("i", {class: "fill", style: `height:${total ? Math.round((n / total) * 100) : 0}%`});
+
   function buildChart(c, th, line2, typeSel, box, cap, catlike) {
     const s = summaryOf(c), t = typeOf(c), sel = selections[c], total = s.n;
     const api = {marks: {}, rowMark: () => null};
@@ -648,11 +672,13 @@ export function mountDataTable(host, input, opts) {
     else if (s.kind === "unique") { box.append(h("div", {class: "box"}, h("span", {class: "bt"}, `${s.distinct.toLocaleString("en-US")} unique values`))); }
     else if (s.kind === "single") { box.append(h("div", {class: "box one"}, h("span", {class: "bt"}, `all values: ${t === "string" ? JSON.stringify(s.value) : t === "date" ? fmtDate(s.value) : t === "boolean" ? String(s.value).toUpperCase() : String(s.value)}`))); }
     else if (s.kind === "cats") {
-      const cats = h("div", {class: "cats" + (sel ? " hasel" : "")}), totalValid = s.valid;
-      const segs = s.cats.map((k, i) => { const e = h("div", {class: "seg" + (sel?.cats?.has(k.key) ? " sel" : ""), style: `flex:${k.n} 1 0;min-width:2px`, title: `${k.key === "" ? "(empty)" : k.key}: ${k.n}`}, h("span", {class: "sl"}, k.key === "" ? "(empty)" : String(k.key))); e.dataset.m = "c" + i; api.marks["c" + i] = e; return e; });
-      if (s.others) { const e = h("div", {class: "seg oth", style: `flex:${s.others.n} 1 0;min-width:2px`, title: `${s.others.count} other categories: ${s.others.n}`}, h("span", {class: "sl"}, `${s.others.count} others`)); e.dataset.m = "o"; api.marks.o = e; segs.push(e); }
+      const fc = Object.keys(selections).length ? fillCounts(c, s) : null;   // something is selected: the bars show their share in the result
+      const cats = h("div", {class: "cats" + (sel ? " hasel" : "") + (fc ? " fl" : "")}), totalValid = s.valid;
+      const of = (n, tot) => (fc ? ` (${n.toLocaleString("en-US")} in the selection)` : "");
+      const segs = s.cats.map((k, i) => { const e = h("div", {class: "seg" + (sel?.cats?.has(k.key) ? " sel" : ""), style: `flex:${k.n} 1 0;min-width:2px`, title: `${k.key === "" ? "(empty)" : k.key}: ${k.n}${of(fc?.cats.get(k.key))}`}, fc ? fillEl(fc.cats.get(k.key), k.n) : null, h("span", {class: "sl"}, k.key === "" ? "(empty)" : String(k.key))); e.dataset.m = "c" + i; api.marks["c" + i] = e; return e; });
+      if (s.others) { const e = h("div", {class: "seg oth", style: `flex:${s.others.n} 1 0;min-width:2px`, title: `${s.others.count} other categories: ${s.others.n}${of(fc?.others)}`}, fc ? fillEl(fc.others, s.others.n) : null, h("span", {class: "sl"}, `${s.others.count} others`)); e.dataset.m = "o"; api.marks.o = e; segs.push(e); }
       cats.append(...segs);
-      const nl = s.nulls ? h("div", {class: "seg nl" + (sel?.nulls ? " sel" : ""), title: `${s.nulls} missing`}, "∅") : null;
+      const nl = s.nulls ? h("div", {class: "seg nl" + (sel?.nulls ? " sel" : ""), title: `${s.nulls} missing${of(fc?.nulls)}`}, fc ? fillEl(fc.nulls, s.nulls) : null, "∅") : null;
       if (nl) { nl.dataset.m = "null"; api.marks.null = nl; }
       const wrap = h("div", {style: "display:flex;height:100%"}, h("div", {style: "flex:1;min-width:0;height:100%"}, cats), nl);
       box.append(wrap);
@@ -682,11 +708,12 @@ export function mountDataTable(host, input, opts) {
         cats.classList.add("dim"); Object.entries(api.marks).forEach(([k, e]) => e.classList.toggle("hl", k === r.m)); cap.replaceChildren(h("span", {class: "blue"}, r.label));
       };
     } else if (s.kind === "hist") {
-      const bars = h("div", {class: "bars" + (sel ? " hasel" : "")}), hits = h("div", {class: "hits"});
+      const fc = Object.keys(selections).length ? fillCounts(c, s) : null;   // something is selected: the bars show their share in the result
+      const bars = h("div", {class: "bars" + (sel ? " hasel" : "") + (fc ? " fl" : "")}), hits = h("div", {class: "hits"});
       const fmtV = (x) => (t === "date" ? fmtAxisDate(x, s.end - s.start) : fmtNum(clean(x)));
       const bi = (i) => [s.start + i * s.step, s.start + (i + 1) * s.step];
       s.counts.forEach((n, i) => {
-        const b = h("div", {class: "bar" + (n ? "" : " e"), style: `height:${n ? Math.max(4, (n / s.max) * 100) : 0}%`}); b.dataset.m = "b" + i; api.marks["b" + i] = b; bars.append(b);
+        const b = h("div", {class: "bar" + (n ? "" : " e"), style: `height:${n ? Math.max(4, (n / s.max) * 100) : 0}%`}); b.dataset.m = "b" + i; api.marks["b" + i] = b; if (fc && n) b.append(fillEl(fc.bins[i], n)); bars.append(b);
         if (sel?.range && i >= sel.range.b0 && i <= sel.range.b1) b.classList.add("sel");
         hits.append(h("i", {"data-m": "b" + i}));
       });

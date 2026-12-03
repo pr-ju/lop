@@ -169,6 +169,7 @@ Move the mouse into the left margin of a cell and a column of small buttons appe
 | Four arrows pointing outwards | cell tools | **Quick look** at the output (see below). |
 | Eye icon | cell tools | Hide or show the cell's *output* (it is saved as the `hidden` attribute). |
 | Type badge (`JS`, `MD`, `HTML`, …) | cell tools | Click to change the cell's type. |
+| Two columns icon | cell tools | **Text layout** of a Markdown cell: width of the text and number of columns (Markdown cells only, see below). The icon is blue while a layout is set. |
 | Console icon (a small terminal) | cell tools | Turn the cell's **console** on or off (JavaScript cells only, see below). |
 | ✕ | cell tools | Delete the cell. The first click arms the button: it turns red with "Click again to delete this cell" and the cell's left border turns red too; moving the mouse away (or 3 seconds) cancels. The second click deletes. |
 | ↑ ↓ | layout tools | Move the cell **up or down by rows**. A cell alone in its row jumps over the whole row above or below. A cell inside a row of several cells leaves it into a row of its own, above or below that row. Greyed out for a cell alone in the first (↑) or last (↓) row. |
@@ -195,6 +196,29 @@ Move the mouse into the left margin of a cell and a column of small buttons appe
 - **Space between cells:** every cell keeps a strip of 90 px at its left for its buttons, so in a row the buttons of the second cell appear in the gap between the two cells. Equal widths give equal content.
 - **Tidying:** when a cell is deleted, moved or merged, a lone cell goes back to full width and a row that no longer adds up to 100 is scaled to 100. Undo after a delete puts the row back as it was. A new cell is always added below a row, never into it, and the "add" bar sits below the last cell of each row.
 - **Not covered:** the page's `width` (for charts) is still the width of the whole notebook, not of the cell, so give a chart in a narrow cell an explicit width. A standalone HTML export keeps the layout (side by side above 700 px, stacked below).
+
+**Text layout of Markdown cells.** A Markdown cell can be as wide as the page, which makes long lines hard to read. The **Text layout** button in the cell tools (the columns icon, Markdown cells only) opens a small menu:
+
+- **Width:** a slider and an entry field for the width of the text block in characters per line (`ch`, so it grows and shrinks with the *Text size* setting). The slider runs from 20 to 125 and its right end is **Full**, the default: the text fills the cell. You can type an absolute value into the field instead (20 to 125; leave it empty for Full). The text block sits at the left of the cell; the cell itself keeps its width, so side-by-side rows are not affected.
+- **Columns:** 1 to 4. The text flows from column to column like in a newspaper. Headings of levels 1 to 3 run across all columns, and code blocks, tables, quotes, figures, images and list items are not split between two columns.
+
+The cell updates while you move the slider, without running again. Nothing about the layout is shown in the editor: you keep editing the plain Markdown.
+
+*How it is saved.* As soon as a width or columns are set, the file contains the Markdown inside a `<div>`; with Full width and one column the `<div>` is removed again:
+
+```html
+<script id="3" type="text/markdown">
+    <div class="lop-text" style="max-width:65ch;column-count:2;column-gap:2.5em">
+
+    # A heading
+
+    Text …
+
+    </div>
+</script>
+```
+
+Anyone who opens the file elsewhere just sees Markdown inside a styled block, and the settings are plain CSS you can also edit by hand (the blank lines around the Markdown are required). LOP recognises only a `<div>` with `class="lop-text"` as its own wrapper; any other `<div>` you write in a cell is left alone. The runtime's Markdown does not read Markdown inside an HTML block, so LOP renders the inner text alone and puts the style on the result; the exported HTML page does the same and has the column rules. A cell that is changed to another type keeps the `<div>` in its text and loses the layout settings.
 
 A cell's code is **open** or **closed**. A closed cell shows only its output. If it has no output yet, it shows the first line of its code in grey. An open cell has a blue left border. Whether a cell is open is saved in the file as the `pinned` attribute, so a notebook reopens exactly as you left it.
 
@@ -674,6 +698,8 @@ The charts are interactive:
 - **Click a bar** of a histogram, or **drag across several bars**, to select a range. Click a single selected bar again to clear it.
 - **Click the ∅ mark** to select the missing values.
 
+**Linked charts.** While something is selected, every chart shows how much of each bar or segment is still in the result: the bar keeps its light base (all rows) and a darker **fill rises from its bottom**, as high as the share of that bar's rows that are selected. A segment that is completely selected is filled completely; one with no selected rows has no fill. Hover a bar to see the numbers in its tooltip. Selections in different columns combine (a row must match all of them), and the fills show the combined result. The selected segments and bars are marked with a short dark line along their top edge. The fills disappear when the selection is cleared. While something is selected, a small **Reset** button appears in the footer, to the left of the row count; it clears all selections at once (the ✕ in a column header clears one).
+
 A selection narrows the table right away, but it is *pending*: it is not part of the filters yet. A small ✕ in the column header clears it. Press **Save** to turn all pending selections into real filters (`is in …` for categories, a pair of `>=` / `<` conditions for ranges, `is null` for missing values); the Filter tab opens so you can see them.
 
 <img src="docs/screenshots/data-table-selection.png" alt="Gentoo selected in the species chart: the table is narrowed, the hovered row is marked in every chart, and Save is ready" width="720">
@@ -887,6 +913,7 @@ A notebook is a plain HTML file. Cells are `<script>` elements inside `<notebook
 - `hidden` means the cell's output is hidden.
 - `width` is a percentage between 1 and 99: the cell's share of a row, so that cells can sit side by side (`width="50"` twice is two half-width cells). No `width`, or 100, means a row of its own. Cells with a width are placed left to right in file order until their widths add up to 100; the next one starts a new row. See *Cells side by side* in section 2.
 - Any other attribute on a cell is read and written back unchanged.
+- A Markdown cell with a Text layout is saved as the Markdown inside a `<div class="lop-text" style="…">` (see [Cells and their gutter](#cells-and-their-gutter)); it is part of the cell's text, not an attribute.
 - The `theme` of `<notebook>` is preserved.
 - A literal `</script>` inside a cell's source is escaped when saving and restored when loading. Cell sources are indented by four spaces in the file and unindented on load.
 - Notebook names are the file names without `.html`. They may not contain slashes or start with a dot.
