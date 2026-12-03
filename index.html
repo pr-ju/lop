@@ -57,7 +57,7 @@ html.readonly #status.saved,html.readonly #status.saving{display:none}   /* noth
 #viewbtn svg{margin-right:0!important}   /* the View button has no label: its icon stays centred in every toolbar mode */
 .out .lop-text :is(h1,h2,h3){column-span:all}.out .lop-text :is(pre,table,blockquote,figure,img,li){break-inside:avoid}   /* Text layout: headings run across the columns, blocks are not split */
 .gutter .lay.on{color:var(--blue)}
-#laymenu{position:fixed;z-index:60;display:none;width:280px;background:var(--c-ffffff, #fff);border:1px solid var(--c-cccccc, #ccc);border-radius:6px;box-shadow:0 6px 20px #0003;font:13px var(--sans);padding:8px 10px}
+#laymenu{position:fixed;z-index:90;display:none;width:280px;background:var(--c-ffffff, #fff);border:1px solid var(--c-cccccc, #ccc);border-radius:6px;box-shadow:0 6px 20px #0003;font:13px var(--sans);padding:8px 10px}
 #laymenu .lr{display:flex;align-items:center;gap:6px;margin:4px 0}#laymenu .lr>b{flex:0 0 60px;font-weight:600}
 #laymenu .seg{display:flex;flex:1}#laymenu .seg button{flex:1;font:12px var(--sans);padding:3px 0;border:1px solid var(--c-cccccc, #ccc);background:transparent;color:inherit;cursor:pointer;margin-left:-1px}
 #laymenu .seg button:first-child{border-radius:4px 0 0 4px;margin-left:0}#laymenu .seg button:last-child{border-radius:0 4px 4px 0}
@@ -167,6 +167,10 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 #qlook{position:fixed;inset:0;z-index:80;display:none;background:#0006}#qlook.open{display:block}
 #qlook .qframe{position:absolute;inset:2.5vh 2.5vw;background:var(--c-ffffff, #fff);color:var(--c-111111, #111);border-radius:10px;box-shadow:0 10px 40px #0005;display:flex;flex-direction:column;overflow:hidden}
 #qlook .qbar{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--c-e8e8e8, #e8e8e8);font:13px var(--sans);color:var(--c-555555, #555)}#qlook .qbar b{font-weight:600;flex:1}
+#qlook .qbar .qt{width:30px;height:24px;border-radius:7px;border:1px solid var(--c-cccccc, #ccc);background:var(--c-ffffff, #fff);color:var(--blue);padding:0;font-size:11px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}#qlook .qbar .qt:hover{background:var(--blue);color:var(--c-ffffff, #fff)}
+#qlook .qbar .qcode{font-size:26px;padding:0 0 4px}#qlook .qbar .qtype{font:700 9px/1 var(--sans);letter-spacing:-.3px}#qlook .qbar .qcons,#qlook .qbar .qlay{color:var(--c-555555, #555);padding:0 0 1px}#qlook .qbar .qcons:hover,#qlook .qbar .qlay:hover{background:var(--c-555555, #555);color:var(--c-ffffff, #fff)}
+#qlook .qbar .qt.on,#qlook .qbar .qt.on:hover{background:var(--blue);border-color:var(--blue);color:var(--c-ffffff, #fff)}#qlook .qbar .qt[hidden]{display:none}
+#qlook .qpanel{flex:none;max-height:45%;overflow:auto;border-top:1px solid var(--c-e8e8e8, #e8e8e8);padding:0 12px 8px}#qlook .qpanel:empty{display:none}#qlook .qpanel .editor{display:block;margin:8px 0 0;border-radius:6px;overflow:hidden}
 #qlook .qx{border:0;background:none;font-size:18px;line-height:1;cursor:pointer;color:inherit;padding:2px 6px;border-radius:5px}#qlook .qx:hover{background:var(--c-e8eefc, #e8eefc)}
 #qlook .qbody{flex:1;min-height:0;overflow:auto;padding:16px 24px;display:flex;flex-direction:column;align-items:stretch}#qlook .qbody>*{max-width:100%}
 #qlook .qbody svg.qfit{overflow:visible;width:100%!important;height:auto!important;flex:none}
@@ -185,7 +189,7 @@ body.pj-open #project{display:flex}body.pj-open{padding-left:var(--pjw,260px)}
 #project .pjr{position:absolute;top:0;right:-3px;bottom:0;width:6px;cursor:col-resize}#project .pjr:hover,#project .pjr.on{background:#3a55b433}
 #pjmenu{position:fixed;z-index:70;display:none;min-width:190px;background:var(--c-ffffff, #fff);border:1px solid var(--c-cccccc, #ccc);border-radius:6px;box-shadow:0 6px 20px #0003;font:13px var(--sans);padding:4px 0}#pjmenu.open{display:block}
 #pjmenu div{padding:5px 14px;cursor:pointer}#pjmenu div:hover{background:var(--c-eef2fc, #eef2fc)}#pjmenu div.danger{color:var(--c-c0392b, #c0392b)}#pjmenu div.armed{background:var(--c-c0392b, #c0392b);color:var(--c-ffffff, #fff)}#pjmenu hr{border:0;border-top:1px solid var(--c-e8e8e8, #e8e8e8);margin:4px 0}
-#typemenu{position:fixed;z-index:60;display:none;min-width:170px;background:var(--c-ffffff, #fff);border:1px solid var(--c-cccccc, #ccc);border-radius:6px;box-shadow:0 6px 20px #0003;font:13px var(--sans);padding:4px 0}
+#typemenu{position:fixed;z-index:90;display:none;min-width:170px;background:var(--c-ffffff, #fff);border:1px solid var(--c-cccccc, #ccc);border-radius:6px;box-shadow:0 6px 20px #0003;font:13px var(--sans);padding:4px 0}
 #typemenu div{padding:5px 12px;cursor:pointer}#typemenu div:hover{background:var(--c-eef2fc, #eef2fc)}#typemenu div.sel{font-weight:700;color:var(--blue)}
 .gutter .tog{font-size:26px;line-height:1;padding:0 0 4px;display:flex;align-items:center;justify-content:center} /* bigger symbol, same 26px button */
 .cell.code .tog{background:var(--c-e8eefc, #e8eefc)}
@@ -1028,15 +1032,15 @@ const typeMenu = el("div"); typeMenu.id = "typemenu"; document.body.append(typeM
 let menuFor = null; // the cell whose type menu is open
 const closeTypeMenu = () => { typeMenu.style.display = "none"; menuFor = null; };
 function setType(c, t) { if (c.layout) { c.value = fullValue(c); c.layout = null; c.ta.value = c.value; } c.type = t; syncUI(c); paint(c); run(c); save(); outlineSoon(); }
-function openTypeMenu(c) {
+function openTypeMenu(c, btn = c.typeBtn) {
   menuFor = c;
   const types = Object.fromEntries(Object.entries(c.type in TYPES ? TYPES : {...TYPES, [c.type]: c.type}).filter(([k]) => k !== DT));
   typeMenu.innerHTML = Object.entries(types).map(([k, v]) => `<div data-t="${esc(k)}" class="${k === c.type ? "sel" : ""}">${esc(v)}</div>`).join("");
-  const r = c.typeBtn.getBoundingClientRect();
+  const r = btn.getBoundingClientRect();
   Object.assign(typeMenu.style, {display: "block", left: r.right + 8 + "px", top: Math.min(r.top, innerHeight - 220) + "px"});
   typeMenu.onmousedown = (e) => { e.preventDefault(); const t = e.target.dataset.t; closeTypeMenu(); if (t && t !== c.type) setType(c, t); };
 }
-document.addEventListener("mousedown", (e) => { if (!typeMenu.contains(e.target) && !e.target.closest(".typebtn")) closeTypeMenu(); });
+document.addEventListener("mousedown", (e) => { if (!typeMenu.contains(e.target) && !e.target.closest(".typebtn, .qtype")) closeTypeMenu(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeTypeMenu(); closeLayMenu(); } });
 
 // ---------- text layout menu (Markdown cells) ----------
@@ -1059,9 +1063,9 @@ function drawLayMenu(c) {
     <div class="lr"><b>Columns</b>${seg("columns", [[1, "1"], [2, "2"], [3, "3"], [4, "4"]], l.columns)}</div>
     <small>Saved as a &lt;div&gt; around the Markdown.</small>`;
 }
-function openLayMenu(c) {
+function openLayMenu(c, btn = c.layBtn) {
   layFor = c; drawLayMenu(c);
-  const r = c.layBtn.getBoundingClientRect();
+  const r = btn.getBoundingClientRect();
   Object.assign(layMenu.style, {display: "block", left: r.right + 8 + "px", top: Math.min(r.top, innerHeight - 220) + "px"});
 }
 layMenu.addEventListener("mousedown", (e) => { const b = e.target.closest("button"); if (!b || !layFor) return; e.preventDefault(); e.stopPropagation(); const {k, v} = b.dataset; setLayout(layFor, {[k]: +v}); });
@@ -1076,7 +1080,7 @@ layMenu.addEventListener("change", (e) => {
   if (e.target.matches("input[type=range]")) drawLayMenu(layFor);
   else if (e.target.matches(".lv")) { const n = Math.round(+e.target.value); setLayout(layFor, {measure: n > 0 ? Math.max(LAY_MIN, Math.min(LAY_MAX - 5, n)) : 0}); }   // typed value: from 20 to 125, empty is Full
 });
-document.addEventListener("mousedown", (e) => { if (!layMenu.contains(e.target) && !e.target.closest(".lay")) closeLayMenu(); });
+document.addEventListener("mousedown", (e) => { if (!layMenu.contains(e.target) && !e.target.closest(".lay, .qlay")) closeLayMenu(); });
 
 // ---------- cells ----------
 const grow = (ta) => { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; };
@@ -1316,6 +1320,7 @@ function makeCell(spec, before) {
     else if (e.key === "Enter" && e.altKey) { e.preventDefault(); splitCell(c, !e.shiftKey); }
     else if (e.key === "Enter" && e.shiftKey) {
       e.preventDefault(); run(c);
+      if (qCell === c) return;   // in the quick look: stay here
       const i = cells.indexOf(c); focusCell(cells[i + 1] ?? insert(i + 1, {type: "module", value: "", pinned: true}));
     } else if (e.key === "Backspace" && e.altKey && !ta.selectionStart && !ta.selectionEnd && cells.indexOf(c) > 0) { e.preventDefault(); mergeCells(cells[cells.indexOf(c) - 1], c); }
     else if (e.code === "KeyD" && e.ctrlKey && e.altKey && ta.selectionStart === ta.value.length && cells[cells.indexOf(c) + 1]) { e.preventDefault(); mergeCells(c, cells[cells.indexOf(c) + 1]); }
@@ -1495,11 +1500,14 @@ addEventListener("keydown", (e) => {
 
 // Quick look: the output of a cell in a big frame over the page (a copy of it; Esc, Space or a click outside closes it)
 const qlook = document.createElement("div"); qlook.id = "qlook";
-qlook.innerHTML = '<div class="qframe"><div class="qbar"><b></b><button class="qx" title="Close (Esc)">✕</button></div><div class="qbody"></div></div>';
+qlook.innerHTML = '<div class="qframe"><div class="qbar"><button class="qt qrun" title="Run the cell (Shift-Enter)">▶</button><button class="qt qcode" title="Code: edit the cell here, the quick look then stays open until you close it with ✕" aria-pressed="false">‹›</button><button class="qt qcons" title="Console: show what the cell logs (turning it on runs the cell again)" aria-pressed="false"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M4.5 6.3l2.2 1.7-2.2 1.7M8.4 10h3"/></svg></button><button class="qt qtype" title="Cell type (click to change)"></button><button class="qt qlay" title="Text layout: width of the text and columns"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M8 2.5v11M3.8 5.5h2.5M3.8 8h2.5M9.7 5.5h2.5M9.7 8h2.5"/></svg></button><b></b><button class="qx" title="Close (Esc)">✕</button></div><div class="qbody"></div><div class="qpanel"></div></div>';
 document.body.appendChild(qlook);
 const qBody = qlook.querySelector(".qbody");
-function quickLook(c) {
-  if (!c?.out || !c.out.childNodes.length) return;
+const qType = qlook.querySelector(".qtype"), qLay = qlook.querySelector(".qlay");
+const qPanel = qlook.querySelector(".qpanel"), qRun = qlook.querySelector(".qrun"), qCodeBtn = qlook.querySelector(".qcode"), qConsBtn = qlook.querySelector(".qcons");
+let qCell = null, qCode = false, qObs = null, qTimer = 0;   // the cell shown, programming mode (code area open: only ✕ closes), watcher that copies a new output
+function qFill(c) {   // a copy of the cell's output
+  const top = qBody.scrollTop;
   qBody.replaceChildren(...[...c.out.childNodes].map((n) => n.cloneNode(true)));
   const src = c.out.querySelectorAll("canvas"), dst = qBody.querySelectorAll("canvas");   // a cloned canvas is blank: paint it again
   src.forEach((cv, i) => { try { dst[i].getContext("2d").drawImage(cv, 0, 0); } catch {} });
@@ -1510,14 +1518,55 @@ function quickLook(c) {
     if (!v.getAttribute("viewBox")) v.setAttribute("viewBox", `0 0 ${w} ${h}`);
     v.classList.add("qfit");
   });
-  qlook.querySelector("b").textContent = `Cell ${c.num?.textContent || ""}`.trim();
-  qlook.classList.add("open"); qBody.scrollTop = 0;
+  qBody.scrollTop = top; qSync(c);
 }
-const quickClose = () => qlook.classList.remove("open");
-qlook.addEventListener("mousedown", (e) => { if (!e.target.closest(".qframe")) quickClose(); });
+function qSync(c) {   // the toolbar follows the cell (its type can change in here)
+  qCodeBtn.hidden = c.type === DT; qConsBtn.hidden = !isJs(c.type); qType.hidden = c.type === DT; qLay.hidden = c.type !== "text/markdown";
+  qType.textContent = c.typeBtn.textContent; qLay.classList.toggle("on", !!c.layout);
+  qConsBtn.classList.toggle("on", !!c.consoleOn); qConsBtn.setAttribute("aria-pressed", String(!!c.consoleOn));
+}
+function quickLook(c) {
+  if (!c?.out || !c.out.childNodes.length) return;
+  if (qCell) quickClose();
+  qCell = c; qCode = false; qFill(c); qBody.scrollTop = 0;
+  qObs = new MutationObserver(() => { clearTimeout(qTimer); qTimer = setTimeout(() => qCell && qFill(qCell), 80); });   // the cell ran again (Run button, Shift-Enter): show the new output
+  qObs.observe(c.out, {childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["style"]});
+  qRun.hidden = false;
+  qCodeBtn.classList.remove("on"); qCodeBtn.setAttribute("aria-pressed", "false");
+  qSync(c);
+  if (c.cons) qPanel.append(c.cons.box);
+  qlook.querySelector("b").textContent = `Cell ${c.num?.textContent || ""}`.trim();
+  qlook.classList.add("open");
+}
+function quickClose() {
+  if (!qCell) return;
+  closeTypeMenu(); closeLayMenu();
+  const c = qCell; qCell = null; qObs?.disconnect(); clearTimeout(qTimer);
+  if (qCode) c.peek.before(c.ta.closest(".editor"));   // the code goes back into the cell (it was edited in place, so the cell already has it)
+  if (c.cons) c.out.after(c.cons.box);
+  qCode = false; qlook.classList.remove("open"); qBody.replaceChildren(); grow(c.ta);
+}
+qlook.addEventListener("mousedown", (e) => { if (!qCode && !e.target.closest(".qframe")) quickClose(); });
 qlook.querySelector(".qx").onclick = quickClose;
+qType.onclick = () => { if (!qCell) return; if (typeMenu.style.display === "block") closeTypeMenu(); else openTypeMenu(qCell, qType); };
+qLay.onclick = () => { if (!qCell) return; if (layFor === qCell) closeLayMenu(); else openLayMenu(qCell, qLay); };
+qRun.onclick = () => qCell && run(qCell);
+qCodeBtn.onclick = () => {
+  const c = qCell; if (!c) return;
+  qCode = !qCode;
+  qCodeBtn.classList.toggle("on", qCode); qCodeBtn.setAttribute("aria-pressed", String(qCode));
+  const ed = c.ta.closest(".editor");
+  if (qCode) { qPanel.prepend(ed); grow(c.ta); c.ta.focus(); } else c.peek.before(ed);
+};
+qConsBtn.onclick = () => {
+  const c = qCell; if (!c) return;
+  if (c.consoleOn) consoleOff(c); else consoleOn(c);
+  if (c.cons) qPanel.append(c.cons.box);
+  qConsBtn.classList.toggle("on", !!c.consoleOn); qConsBtn.setAttribute("aria-pressed", String(!!c.consoleOn));
+};
 addEventListener("keydown", (e) => {
   const open = qlook.classList.contains("open");
+  if (open && qCode) return;   // programming mode: Space and Esc belong to the editor, only the ✕ closes
   if (open && (e.key === "Escape" || e.code === "Space")) { e.preventDefault(); e.stopPropagation(); quickClose(); return; }
   if (open || e.code !== "Space" || e.metaKey || e.ctrlKey || e.shiftKey) return;
   const t = e.target, field = t.closest?.("input, textarea, select, [contenteditable]");
