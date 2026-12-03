@@ -730,7 +730,7 @@ Choosing one *rewrites the first argument* of `DataTable(…)` in your cell, to 
 
 **Sort.** One row per sort key: a column and *Ascending* or *Descending*. Several keys are applied in order, each one breaking the ties of the previous one. The same sort can be set from the headers (next section).
 
-**Slice.** Two numbers, *Start* and *End*: show rows from *Start* (included) up to *End* (excluded) of the filtered and sorted rows. **By default only the first 1,000 rows are shown** (`slice: [0, 1000]`); empty the *End* field, or click **End**, to show all rows. The row-number column starts at the slice start. The slice is applied after filtering and sorting, so `sort` plus `slice: [0, 10]` gives a top-10 list.
+**Slice.** Two numbers, *Start* and *End*: show rows from *Start* (included) up to *End* (excluded) of the filtered and sorted rows. **By default all rows are shown** (`slice: [0, Infinity]`); the table only draws the rows that are on screen, so a table with many thousand rows scrolls smoothly, and the scroll bar has the length of all rows. Type an *End* number to limit the table to the first rows. The row-number column starts at the slice start. The slice is applied after filtering and sorting, so `sort` plus `slice: [0, 10]` gives a top-10 list.
 
 The count on each tab (for example "Filter 2") tells you how many filters, visible columns or sort keys are active.
 
@@ -746,7 +746,7 @@ The count on each tab (for example "Filter 2") tells you how many filters, visib
 
 ### The footer and search
 
-The footer shows how many rows there are. When filters or a selection narrow the data it reads "123 of 4,567 rows", and when a slice limits it further, "· showing 1,000". Next to it is a **search field** that keeps only rows in which any *visible* column contains the text (case-insensitive). The search is a viewing aid, like a selection: it is not saved.
+The footer shows how many rows there are. When filters or a selection narrow the data it reads "123 of 4,567 rows", and when a slice limits it further, "· showing 500". Next to it is a **search field** that keeps only rows in which any *visible* column contains the text (case-insensitive). The search is a viewing aid, like a selection: it is not saved.
 
 ### Derived columns
 
@@ -800,7 +800,7 @@ All options are optional. Sizes are in pixels (a number is taken as px; a CSS st
 | `filters` | `[]` | Starting filters: `[{col, op, value}]`, for example `{col: "group", op: "is", value: "A"}`. Operators are listed [above](#the-toolbar). Filters on unknown columns are ignored. |
 | `sort` | `[]` | `[{col, dir}]`, with `dir` being `"asc"` or `"desc"`. Several entries act as tie-breakers, in order. |
 | `columns` | all | Array of column names to show, in the order of the data. Derived columns you add in the toolbar are appended. |
-| `slice` | `[0, 1000]` | `[from, to]`: rows from `from` (included) up to `to` (excluded). `null` or `Infinity` for `to` means "to the end". |
+| `slice` | `[0, Infinity]` | `[from, to]`: rows from `from` (included) up to `to` (excluded). `null` or `Infinity` for `to` means "to the end". |
 | `types` | detected | Overrides the detected type per column, for example `{id: "string"}`. Values: `"string"`, `"number"`, `"integer"`, `"date"`, `"boolean"`, `"object"`. |
 | `widths` | `{}` | Column widths in px, for example `{group: 200}`. They are limited by `minColumnWidth` and `maxColumnWidth`. |
 | `toolbar` | `true` | `false` hides the toolbar (Filter, Columns, Sort, Slice, Save, **+**) and shows only the table and its footer. |

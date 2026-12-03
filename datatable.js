@@ -293,8 +293,8 @@ export function mountDataTable(host, input, opts) {
   let derived = (opts.derive ?? []).map((d) => ({...d}));            // [{name, fn, expr?, draft?}]
   const withDerived = () => { const act = derived.filter((d) => d.fn); return !act.length ? baseRows : baseRows.map((r, i) => { const x = {...r}; for (const d of act) { try { x[d.name] = d.fn(x, i); } catch { x[d.name] = null; } } return x; }); };
   let rows = withDerived();
-  const cfg = {filters: [], sort: [], columns: null, slice: [0, 1000], types: {}, widths: {}, ...opts.cfg};
-  cfg.filters = (cfg.filters ?? []).map((f) => ({...f})); cfg.sort = (cfg.sort ?? []).map((s) => ({...s})); cfg.slice = [...(cfg.slice ?? [0, 1000])];
+  const cfg = {filters: [], sort: [], columns: null, slice: [0, Infinity], types: {}, widths: {}, ...opts.cfg};
+  cfg.filters = (cfg.filters ?? []).map((f) => ({...f})); cfg.sort = (cfg.sort ?? []).map((s) => ({...s})); cfg.slice = [...(cfg.slice ?? [0, Infinity])];
   const L = opts.layout ?? {}, idxW = L.indexColumnWidth ?? 44, minW = L.minColumnWidth ?? 70, maxW = L.maxColumnWidth ?? Infinity, defW = Math.min(maxW, Math.max(minW, L.defaultColumnWidth ?? 150));
   const root = h("div", {class: "dt" + (cfg.hideBar ? " nobar" : "") + (opts.embedded ? " emb" : "")}), cleanups = [];
   { const px = (v) => (typeof v === "number" ? v + "px" : v), st = root.style;
@@ -315,7 +315,7 @@ export function mountDataTable(host, input, opts) {
   const settingsOf = () => {
     const f = cfg.filters.filter((x) => x.col).map(({col, op, value}) => ({col, op, value})), sl = cfg.slice, from = Math.max(0, +sl[0] || 0), to = sl[1] == null || !Number.isFinite(+sl[1]) ? null : +sl[1];
     return {filters: f.length ? f : undefined, sort: cfg.sort.length ? cfg.sort.map(({col, dir}) => ({col, dir})) : undefined, columns: cfg.columns ? [...cfg.columns] : undefined,
-      slice: from === 0 && to === 1000 ? undefined : [from, to], types: Object.keys(cfg.types).length ? {...cfg.types} : undefined, widths: Object.keys(cfg.widths).length ? {...cfg.widths} : undefined};
+      slice: from === 0 && to === null ? undefined : [from, to], types: Object.keys(cfg.types).length ? {...cfg.types} : undefined, widths: Object.keys(cfg.widths).length ? {...cfg.widths} : undefined};
   };
   let baseline = JSON.stringify(settingsOf());
   const dirty = () => JSON.stringify(settingsOf()) !== baseline;
@@ -361,7 +361,7 @@ export function mountDataTable(host, input, opts) {
   const saveBtn = h("button", {class: "dt-save", title: "Keep the selected values as a filter", onclick: () => { if (Object.keys(selections).length) saveSelections(); if (opts.embedded && opts.onSave) { const st = settingsOf(); baseline = JSON.stringify(st); opts.onSave(st); paintTabs(); } else if (!opts.embedded) { /* selections only */ } }}, "Save");
   // Export: download what the table currently shows as a CSV file (external, unlike Save, which writes into the cell's code):
   // the visible columns in table order (derived columns included) and every row that passes the filters, the search and the chart
-  // selections, in the current sort order. The slice (by default the first 1,000 rows) is a display limit and is not applied.
+  // selections, in the current sort order. The slice (a display limit, off by default) is not applied.
   function exportCsv() {
     const cols = visible(); if (!cols.length || !rows.length) return;
     const quote = (x) => (/[",\r\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x);
@@ -528,7 +528,7 @@ export function mountDataTable(host, input, opts) {
       const mkN = (i, ph) => { const n = h("input", {type: "number", min: 0, value: cfg.slice[i] ?? "", placeholder: ph}); n.addEventListener("input", () => { cfg.slice[i] = n.value === "" ? (i ? Infinity : 0) : Math.max(0, Math.floor(+n.value)); changed(false, true); }); n.addEventListener("keydown", (e) => e.stopPropagation()); return n; };
       const a = mkN(0, "0"), b = mkN(1, "end");
       if (!Number.isFinite(cfg.slice[1])) b.value = "";
-      panel.append(h("div", {class: "dt-frow"}, h("button", {class: "dt-link", onclick: () => { cfg.slice[0] = 0; a.value = 0; changed(false, true); }}, "Start"), a, h("span", {}, "to"), b, h("button", {class: "dt-link", onclick: () => { cfg.slice[1] = Infinity; b.value = ""; changed(false, true); }}, "End"), h("small", {style: "color:#8b94a5"}, `rows ${cfg.slice[0] ?? 0} – ${Number.isFinite(cfg.slice[1]) ? cfg.slice[1] : "end"} (default 0 – 1000)`)));
+      panel.append(h("div", {class: "dt-frow"}, h("button", {class: "dt-link", onclick: () => { cfg.slice[0] = 0; a.value = 0; changed(false, true); }}, "Start"), a, h("span", {}, "to"), b, h("button", {class: "dt-link", onclick: () => { cfg.slice[1] = Infinity; b.value = ""; changed(false, true); }}, "End"), h("small", {style: "color:#8b94a5"}, `rows ${cfg.slice[0] ?? 0} – ${Number.isFinite(cfg.slice[1]) ? cfg.slice[1] : "end"} (default: all rows)`)));
     }
   }
 
@@ -551,7 +551,10 @@ export function mountDataTable(host, input, opts) {
   document.addEventListener("mousedown", outside); cleanups.push(() => document.removeEventListener("mousedown", outside));
 
   // ---- table
-  let ths = {}, tds = [], charts = {};
+  let ths = {}, charts = {}, rowH = Math.max(1, parseFloat(getComputedStyle(root).getPropertyValue("--row-h")) || 20) + 1, winRender = () => {};
+  const WIN_BUF = 25;   // rows drawn above and below the visible ones
+  scroll.addEventListener("scroll", () => winRender(false), {passive: true});
+  { const ro = new ResizeObserver(() => winRender(false)); ro.observe(scroll); cleanups.push(() => ro.disconnect()); }
   function changed(filtersOrTypes, skipSummaryReset) {
     compute(!!filtersOrTypes && !skipSummaryReset);
     if (filtersOrTypes && !skipSummaryReset) { /* summaries rebuilt lazily */ }
@@ -572,17 +575,36 @@ export function mountDataTable(host, input, opts) {
     const corner = h("th", {class: "idx"}, h("button", {title: "Show / hide the toolbar", html: SVG.chevron, onclick: () => { root.classList.toggle("nobar"); cfg.hideBar = root.classList.contains("nobar") || undefined; emitCfg(); }}));
     const thead = h("thead", {}, h("tr", {}, corner, cols.map(headerCell)));
     const tbody = h("tbody");
-    const [s0] = cfg.slice, from = Math.max(0, +s0 || 0), frag = document.createDocumentFragment();
-    tds = [];
-    shown.forEach((ri, k) => {
-      const tr = h("tr", {"data-r": ri}, h("td", {class: "idx"}, String(from + k)));
-      for (const c of cols) tr.append(cell(ri, c));
-      frag.append(tr);
-    });
-    tbody.append(frag);
+    const [s0] = cfg.slice, from = Math.max(0, +s0 || 0), n = shown.length;
+    // Only the rows on screen (and a buffer above and below) exist as HTML; a spacer row above and one below stand for the rest, so the
+    // scrollbar has the length of all rows. The rows have one height, measured from the first one drawn.
+    const spacer = () => h("tr", {class: "sp"}, h("td", {colspan: cols.length + 1, style: "height:0;padding:0;border:0;line-height:0"}));
+    const spTop = spacer(), spBot = spacer(), keep = scroll.scrollTop;
+    tbody.append(spTop, spBot);
+    const setSp = (a, b) => { spTop.firstChild.style.height = a * rowH + "px"; spBot.firstChild.style.height = (n - b) * rowH + "px"; };
+    let wa = -1, wb = -1;
+    const drawRows = (a, b) => {
+      for (let el = spTop.nextSibling; el && el !== spBot; el = spTop.nextSibling) el.remove();
+      const frag = document.createDocumentFragment();
+      for (let k = a; k < b; k++) { const ri = shown[k], tr = h("tr", {"data-r": ri}, h("td", {class: "idx"}, String(from + k))); for (const c of cols) tr.append(cell(ri, c)); frag.append(tr); }
+      spBot.before(frag); wa = a; wb = b;
+    };
+    winRender = (force) => {
+      if (!tbody.isConnected) return;
+      const top = Math.max(0, scroll.scrollTop - thead.offsetHeight), vh = Math.max(scroll.clientHeight, 200);
+      if (!force && wa >= 0 && Math.floor(top / rowH) >= wa && Math.min(n, Math.ceil((top + vh) / rowH)) <= wb) return;   // the rows on screen are drawn already
+      let a = Math.max(0, Math.floor(top / rowH) - WIN_BUF), b = Math.min(n, Math.ceil((top + vh) / rowH) + WIN_BUF);
+      drawRows(a, b);
+      const real = tbody.querySelector("tr[data-r]")?.getBoundingClientRect().height;   // the real row height: if it differs from the estimate, draw again with it
+      if (real && Math.abs(real - rowH) > 0.01) { rowH = real; a = Math.max(0, Math.floor(top / rowH) - WIN_BUF); b = Math.min(n, Math.ceil((top + vh) / rowH) + WIN_BUF); drawRows(a, b); }
+      setSp(a, b);
+    };
+    setSp(0, 0);
     const table = h("table", {style: `width:${idxW + cols.reduce((s, c) => s + widthOf(c), 0)}px`}, colgroup, thead, tbody);
     scroll.replaceChildren(table);
-    tbody.addEventListener("mouseover", (e) => { const tr = e.target.closest("tr"); if (tr && tr.dataset.r !== hoverRow) { hoverRow = tr.dataset.r; rowHover(+hoverRow); } });
+    scroll.scrollTop = keep;
+    winRender(true);
+    tbody.addEventListener("mouseover", (e) => { const tr = e.target.closest("tr"); if (tr && tr.dataset.r !== undefined && tr.dataset.r !== hoverRow) { hoverRow = tr.dataset.r; rowHover(+hoverRow); } });
     tbody.addEventListener("mouseleave", () => { hoverRow = null; rowHover(null); });
     resetBtn.style.display = Object.keys(selections).length ? "" : "none";
     count.textContent = `${view.length === rows.length ? "" : `${view.length.toLocaleString("en-US")} of `}${rows.length.toLocaleString("en-US")} rows` + (shown.length !== view.length ? ` · showing ${shown.length.toLocaleString("en-US")}` : "");
