@@ -169,7 +169,7 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 #qlook .qbar{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--c-e8e8e8, #e8e8e8);font:13px var(--sans);color:var(--c-555555, #555)}#qlook .qbar b{font-weight:600;flex:1}
 #qlook .qx{border:0;background:none;font-size:18px;line-height:1;cursor:pointer;color:inherit;padding:2px 6px;border-radius:5px}#qlook .qx:hover{background:var(--c-e8eefc, #e8eefc)}
 #qlook .qbody{flex:1;min-height:0;overflow:auto;padding:16px 24px;display:flex;flex-direction:column;align-items:stretch}#qlook .qbody>*{max-width:100%}
-#qlook .qbody svg.qfit{overflow:visible;width:100%!important;height:auto!important;max-height:calc(95vh - 230px)}
+#qlook .qbody svg.qfit{overflow:visible;width:100%!important;height:auto!important;flex:none}
 /* project panel (the app): the folder of notebooks and data files as a tree, docked at the left; the page makes room for it */
 #project{position:fixed;left:0;top:0;bottom:0;width:var(--pjw,260px);z-index:30;background:var(--c-ffffff, #fff);border-right:1px solid var(--c-e4e4e4, #e4e4e4);display:none;flex-direction:column;font:13px var(--sans);color:var(--c-333333, #333);user-select:none}
 body.pj-open #project{display:flex}body.pj-open{padding-left:var(--pjw,260px)}
