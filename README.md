@@ -54,6 +54,12 @@ LOP includes a large catalogue of ready-to-run notebook components. Instead of s
 
 Templates are designed to be self-contained, editable and educational. They serve as starting points for real work rather than static examples.
 
+### Chart Collection
+
+The **Chart Collection** is a wide panel across the window that sorts all the examples **by topic**, in several columns: *Basic Plots*, *Statistics*, *Multi-Attribute*, *Set-Based*, *Trees and Hierarchies*, *Node-Link and Graphs*, *Map-Based*, *Time Series*, *Glyph-Based* and more, next to the tables, inputs and data tools. Where the Add cell menu is a long list, the collection is for browsing: you see at a glance which charts exist for which kind of data. Click an example to insert it, filter by words, open and close topics, and change the topics in `templates/menu.json`. See [The Chart Collection](#the-chart-collection).
+
+<img src="docs/screenshots/chart-collection.png" alt="The Chart Collection: topics in several columns, each with its examples and their icons" width="720">
+
 ### Data Table
 
 A large part of analytical work happens before the final visualization exists. LOP includes a new DataTable component inspired by the classic Observable Data Table experience. It combines:
