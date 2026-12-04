@@ -36,6 +36,7 @@ Several parts of the UI deliberately differ from Observable where those changes 
 - Streamlined cell operations
 - A global code toggle
 - Integrated data exploration tools
+- The Stage: one cell big over the page, and the Edit Stage to change its code right there
 - A large built-in template catalogue
 
 ### Add Cell Menu
@@ -66,6 +67,12 @@ A large part of analytical work happens before the final visualization exists. L
 - reactive outputs.
 
 Unlike many visual table tools, DataTable has no hidden state. Changes can be written back into notebook code, allowing the notebook itself to remain the complete and readable representation of the analysis.
+
+### Stage and Edit Stage
+
+Press **Space** over a cell and its output opens on the **Stage**, a big frame over the page: charts use the full width, tall ones scroll. Open the code with **‹›** and the Stage becomes the **Edit Stage**: the cell's code and, if you like, its console appear below the output, and every run (▶ or Shift+Enter) updates the output above. The code you type is the cell's own code, so it is in the cell when you close the Edit Stage with **✕** (the only way to close it while you edit). The toolbar of the frame also has the cell type and, for Markdown cells, the text layout. See [Cells and their gutter](#cells-and-their-gutter).
+
+<img src="docs/screenshots/quick-look-code.png" alt="The Edit Stage: a chart with the code area and the console open below it" width="720">
 
 ### Basic statistics
 
@@ -170,7 +177,7 @@ Move the mouse into the left margin of a cell and a column of small buttons appe
 | ‹› | next to the cell | Show or hide this cell's code. (Clicking the thin line to the left of the cell does the same.) |
 | ⋯ | next to the cell | Open or close the **cell tools**. Only one cell has a second level open at a time; that cell keeps its buttons showing while the mouse is elsewhere, and they are drawn above the neighbouring cells' buttons so the buttons can always be reached. |
 | Four-way arrow | next to the cell | Open or close the **layout tools** of this cell. |
-| Four arrows pointing outwards | cell tools | **Quick look** at the output (see below). |
+| Four arrows pointing outwards | cell tools | The **Stage**: the output big, and with ‹› the **Edit Stage** (see below). |
 | Eye icon | cell tools | Hide or show the cell's *output* (it is saved as the `hidden` attribute). |
 | Type badge (`JS`, `MD`, `HTML`, …) | cell tools | Click to change the cell's type. |
 | Two columns icon | cell tools | **Text layout** of a Markdown cell: width of the text and number of columns (Markdown cells only, see below). The icon is blue while a layout is set. |
@@ -181,21 +188,21 @@ Move the mouse into the left margin of a cell and a column of small buttons appe
 | Merge icon, arrow up | layout tools | Put this cell **side by side** with the row above (see below). Greyed out in the first row. |
 | Merge icon, arrow down | layout tools | The same with the row below: the cell joins it at its start. Greyed out in the last row. |
 
-**Quick look.** Press **Space** while the mouse is over a cell (and you are not typing in a field), or **Alt+Space** while you edit its code, or click the quick look button, and the output of that cell opens in a big frame over the page, about 95% of the width and height. Charts always use the full width of the frame, however tall they are; a tall chart scrolls vertically instead of shrinking. Tables and other HTML scroll inside it too. **Esc**, **Space**, a click outside the frame or the ✕ closes it. The frame shows a *copy* of the output, so inputs, sliders and other controls in it do not work, and a tooltip that was showing is left out; cells without output do nothing.
+**Stage and Edit Stage.** Press **Space** while the mouse is over a cell (and you are not typing in a field), or **Alt+Space** while you edit its code, or click the Stage button, and the output of that cell opens on the **Stage**, a big frame over the page, about 95% of the width and height. Charts always use the full width of the frame, however tall they are; a tall chart scrolls vertically instead of shrinking. Tables and other HTML scroll inside it too. **Esc**, **Space**, a click outside the frame or the ✕ closes it. The frame shows a *copy* of the output, so inputs, sliders and other controls in it do not work, and a tooltip that was showing is left out; cells without output do nothing.
 
-The bar at the top of the frame is a small toolbar, left of the cell's name, with the same kind of buttons as the cell gutter:
+The title bar of the frame says **Stage**, or **Edit Stage** while the code area is open, followed by the cell number. Left of it is a small toolbar, left of the cell's name, with the same kind of buttons as the cell gutter:
 
 | Button | What it does |
 |---|---|
 | **▶** Run | Runs the cell. The output in the frame follows every run. |
-| **‹›** Code | Opens the cell's code in an editor **below** the output, so you can change the cell and see the result without leaving the frame. This is the *programming mode*: while the code is open, a click outside the frame, **Esc** and **Space** no longer close the quick look (Space and Esc belong to the editor), and only the **✕** on the right does. **Shift+Enter** runs the cell and stays in the frame. It is the cell's own editor (highlighting, completion, saving), moved into the frame: when you close the quick look it goes back into the cell with everything you typed. |
+| **‹›** Code | Opens the cell's code in an editor **below** the output, so you can change the cell and see the result without leaving the frame. This is the **Edit Stage** (the programming mode): while the code is open, a click outside the frame, **Esc** and **Space** no longer close the Stage (Space and Esc belong to the editor), and only the **✕** on the right does. **Shift+Enter** runs the cell and stays in the frame. It is the cell's own editor (highlighting, completion, saving), moved into the frame: when you close the Edit Stage it goes back into the cell with everything you typed. |
 | **Console** | Shows the cell's console (see *Console of a cell* below) below the output (and under the code). It is only there for JavaScript and TypeScript cells. Turning it on runs the cell again. |
 | **Type** (`JS`, `MD`, …) | The cell type menu, as in the gutter. The toolbar follows the new type. Not shown for Data tables. |
 | **Text layout** | For Markdown cells only: the width and columns menu (see *Text layout* below); the text in the frame changes while you drag the slider. |
 
-<img src="docs/screenshots/quick-look-code.png" alt="Quick look with the code area and the console open below the chart" width="720">
+<img src="docs/screenshots/quick-look-code.png" alt="The Edit Stage with the code area and the console open below the chart" width="720">
 
-<img src="docs/screenshots/quick-look.png" alt="Quick look: the output of a cell in a big frame over the page" width="720">
+<img src="docs/screenshots/quick-look.png" alt="The Stage: the output of a cell in a big frame over the page" width="720">
 
 **Console of a cell.** `console.log` and its relatives normally only write to the browser's developer tools, which a notebook user rarely has open (and in VS Code they are hidden). Turn the console button on for a cell and a **Console** strip appears under its output; the cell is run again, with a `console` of its own. The strip shows what *this* cell logs, one row per call: `log`, `info`, `debug` (grey), `warn` (yellow) and `error` (red), objects and arrays as expandable trees, `%s %d %f` placeholders, `count`, `time` / `timeEnd`, `group` / `groupEnd` (indented), `assert`, `table` (as a tree) and `clear`. An error of the cell is added as a line as well. The messages are still sent to the browser's console too. Each run starts with an empty strip, and **Clear** empties it by hand. Turning the button off removes the strip from the page; the cell keeps running as before and is not run again. The state is not saved in the file. Cells that use `import.meta` cannot get their own console; their messages reach the browser's console only (the strip says so).
 
@@ -276,7 +283,7 @@ The shortcuts follow [Observable's](https://observablehq.github.io/documentation
 | **Tab** | Without a suggestion list: insert two spaces. |
 | **Enter** | Insert a newline and keep the indentation (one level deeper after `{`, `[` or `(`). |
 | **Esc** | Close the autocomplete list or a menu; in an editor, leave the cell and **select** it. |
-| **Alt+Space** | *LOP:* quick look at the cell you are editing. |
+| **Alt+Space** | *LOP:* the Stage for the cell you are editing. |
 
 **Cell selection** (press **Esc** in a cell; click anywhere to leave it)
 
@@ -297,7 +304,7 @@ The shortcuts follow [Observable's](https://observablehq.github.io/documentation
 |---|---|
 | **/** | Put the caret into the search field (when no cell is focused or selected). |
 | **Mod-Z** | Undo a deleted cell (not while typing in a field, where it undoes the typing). |
-| **Space** | *LOP:* quick look at the output of the cell under the mouse in a big frame. Space or Esc closes it (not while the quick look's code area is open: then only the ✕ does). |
+| **Space** | *LOP:* the Stage: the output of the cell under the mouse in a big frame. Space or Esc closes it (not while the Edit Stage's code area is open: then only the ✕ does). |
 
 ### Editing aids
 
@@ -334,7 +341,7 @@ The page loads the Observable runtime, the standard library and any `npm:` impor
 A notebook whose `<notebook>` tag has the `readonly` attribute (`<notebook theme="air" readonly>`, as defined by the Notebook Kit format) opens in a mode for reading and running, which is useful for lecture material you hand out. Add or remove the word in the file; the page checks it when it opens the notebook.
 
 - **Marked:** a violet **READ ONLY** label sits in the header, in the place of the *Saved* label (nothing is saved).
-- **Still works:** *Run all*, the ‹› button, *Quick look*, the cell console, search, the outline, the View menu, export, *Fork* (it makes an editable copy), and sorting and filtering in a Data table.
+- **Still works:** *Run all*, the ‹› button, *Stage*, the cell console, search, the outline, the View menu, export, *Fork* (it makes an editable copy), and sorting and filtering in a Data table.
 - **Hidden:** the `+` rows between cells, *Example Chart*, *Chart Collection*, *Add Data File*, *Deleted cells*, the ✕ buttons in the notebook list, and in the cell gutter the layout tools, the cell type, *hide output* and *delete*. In a Data table the *Save*, column **+** and source buttons are hidden.
 - **Locked:** the title and the text of every cell. The code can be selected and copied, but not typed into.
 
