@@ -67,6 +67,10 @@ A large part of analytical work happens before the final visualization exists. L
 
 Unlike many visual table tools, DataTable has no hidden state. Changes can be written back into notebook code, allowing the notebook itself to remain the complete and readable representation of the analysis.
 
+### Basic statistics
+
+The **Basic statistics** cell (`Stats(data, options)`, from the Add cell menu under Tables) describes the numeric columns of a table: count, missing values, mean, standard deviation, median, quartiles and more, for the whole data or per group (for example per species). Below the result is a toolbar like the Data table's, where you choose the data, the columns, the group and the measures; **Save** writes the choices into the options in the code. The result rows can be named and used by other cells. See [Statistics](#statistics-statsdata-options).
+
 ### VS Code extension
 
 The project also provides code for a VS Code extension that lets you edit Notebook Kit files in VS Code (see [Using it in VS Code](#10-using-it-in-vs-code)). The extension is not yet published on the VS Code Marketplace, but it can be installed from source. Deliberately, it does not use the official VS Code notebook API, so that it can provide the new features described above.
@@ -132,7 +136,7 @@ Open <http://127.0.0.1:3000> in your browser.
 | **Run all** (fast-forward icon) | Runs every cell. |
 | **Code** (`<>` icon) | Opens the code of every cell. If any cell is open, it closes them all instead. |
 | **View** (sliders icon) | A small panel with the settings of the page, remembered in this browser: **Theme** (Light, the default; Dark; Auto, which follows the system; in VS Code the page always follows the VS Code theme), **Cell Marker** (**Always**: the grey line at the left of every closed cell; **On hover**: no line until the pointer is over the cell; a blue line for open code stays in both), **Toolbar** (**Auto**: labels while they fit, icons when the window is narrow; **Icons + text**; **Icons**), and **Text size** (**A−** and **A+** change the base size of the text in Markdown cells in steps of 1 px, between 10 and 32 px; the headings, lists and code in them follow in proportion; the middle button shows the size and resets it to 16 px). Esc or a click outside closes it. |
-| **Outline** | Slides a panel in from the right edge that lists **every cell** of the notebook in order. The panel lies *over* the notebook, so the cells underneath keep their width. Headings (Markdown `#` headings and HTML `<h1>`–`<h6>`) are shown as text, indented by level. Every other cell is shown under the heading it belongs to, with a badge naming its kind, and a one-line preview (a leading `//` comment if there is one, otherwise the first line). Every entry starts with the number of its cell. Badges: `MD`, `HTML`, `TeX`, `DOT`, `OJS` (classic Observable JavaScript cells), `JS` (plain code), `Chart` (uses Plot, D3, SVG, canvas, Mermaid), `Table` (`DataTable`), `Input` (`view(...)` and `Inputs.…`), `Data` (`FileAttachment`, `fetch`, `d3.csv`, …) and `Import`. Click an entry to scroll to it; the entry you are reading is marked, and the list updates while you type. Close it with **✕** or by clicking **Outline** again. |
+| **Outline** | Slides a panel in from the right edge that lists **every cell** of the notebook in order. The panel lies *over* the notebook, so the cells underneath keep their width. Headings (Markdown `#` headings and HTML `<h1>`–`<h6>`) are shown as text, indented by level. Every other cell is shown under the heading it belongs to, with a badge naming its kind, and a one-line preview (a leading `//` comment if there is one, otherwise the first line). Every entry starts with the number of its cell. Badges: `MD`, `HTML`, `TeX`, `DOT`, `OJS` (classic Observable JavaScript cells), `JS` (plain code), `Chart` (uses Plot, D3, SVG, canvas, Mermaid), `Table` (`DataTable`, `Stats`), `Input` (`view(...)` and `Inputs.…`), `Data` (`FileAttachment`, `fetch`, `d3.csv`, …) and `Import`. Click an entry to scroll to it; the entry you are reading is marked, and the list updates while you type. Close it with **✕** or by clicking **Outline** again. |
 
 At the very end of a notebook, below a thin line, are the **Deleted cells** button and, at the right end of that line, a small rabbit with "LOP - Local Observable Plot" (decoration only, not part of the notebook file):
 
@@ -177,7 +181,19 @@ Move the mouse into the left margin of a cell and a column of small buttons appe
 | Merge icon, arrow up | layout tools | Put this cell **side by side** with the row above (see below). Greyed out in the first row. |
 | Merge icon, arrow down | layout tools | The same with the row below: the cell joins it at its start. Greyed out in the last row. |
 
-**Quick look.** Press **Space** while the mouse is over a cell (and you are not typing in a field), or **Alt+Space** while you edit its code, or click the quick look button, and the output of that cell opens in a big frame over the page, about 95% of the width and height. Charts grow to the width of the frame and are shown whole; tables and other HTML scroll inside it. **Esc**, **Space**, a click outside the frame or the ✕ closes it. The frame shows a *copy* of the output, so inputs, sliders and other controls in it do not work, and a tooltip that was showing is left out; cells without output do nothing.
+**Quick look.** Press **Space** while the mouse is over a cell (and you are not typing in a field), or **Alt+Space** while you edit its code, or click the quick look button, and the output of that cell opens in a big frame over the page, about 95% of the width and height. Charts always use the full width of the frame, however tall they are; a tall chart scrolls vertically instead of shrinking. Tables and other HTML scroll inside it too. **Esc**, **Space**, a click outside the frame or the ✕ closes it. The frame shows a *copy* of the output, so inputs, sliders and other controls in it do not work, and a tooltip that was showing is left out; cells without output do nothing.
+
+The bar at the top of the frame is a small toolbar, left of the cell's name, with the same kind of buttons as the cell gutter:
+
+| Button | What it does |
+|---|---|
+| **▶** Run | Runs the cell. The output in the frame follows every run. |
+| **‹›** Code | Opens the cell's code in an editor **below** the output, so you can change the cell and see the result without leaving the frame. This is the *programming mode*: while the code is open, a click outside the frame, **Esc** and **Space** no longer close the quick look (Space and Esc belong to the editor), and only the **✕** on the right does. **Shift+Enter** runs the cell and stays in the frame. It is the cell's own editor (highlighting, completion, saving), moved into the frame: when you close the quick look it goes back into the cell with everything you typed. |
+| **Console** | Shows the cell's console (see *Console of a cell* below) below the output (and under the code). It is only there for JavaScript and TypeScript cells. Turning it on runs the cell again. |
+| **Type** (`JS`, `MD`, …) | The cell type menu, as in the gutter. The toolbar follows the new type. Not shown for Data tables. |
+| **Text layout** | For Markdown cells only: the width and columns menu (see *Text layout* below); the text in the frame changes while you drag the slider. |
+
+<img src="docs/screenshots/quick-look-code.png" alt="Quick look with the code area and the console open below the chart" width="720">
 
 <img src="docs/screenshots/quick-look.png" alt="Quick look: the output of a cell in a big frame over the page" width="720">
 
@@ -281,7 +297,7 @@ The shortcuts follow [Observable's](https://observablehq.github.io/documentation
 |---|---|
 | **/** | Put the caret into the search field (when no cell is focused or selected). |
 | **Mod-Z** | Undo a deleted cell (not while typing in a field, where it undoes the typing). |
-| **Space** | *LOP:* quick look at the output of the cell under the mouse in a big frame. Space or Esc closes it. |
+| **Space** | *LOP:* quick look at the output of the cell under the mouse in a big frame. Space or Esc closes it (not while the quick look's code area is open: then only the ✕ does). |
 
 ### Editing aids
 
@@ -441,6 +457,7 @@ The main menu has 87 entries in 12 sections; the entry *More examples* opens a s
 | Entry | Inserts |
 |---|---|
 | Data table | A `DataTable(data, options)` cell with a fully commented options object. See [The Data table](#5-the-data-table). |
+| Basic statistics | A `Stats(data, options)` cell: mean, median, standard deviation… per column and group. See [Statistics](#statistics-statsdata-options). |
 | JavaScript table | `Inputs.table(cars)` with a few columns: a plain sortable table without profile charts. |
 | Table with sparklines | `Inputs.table(rows)` over the Pizza Paradise sales with a `trend` column whose `format` function draws a small Plot line per row (a sparkline with a dot on the last value). |
 | Markdown table | A small pipe table in a Markdown cell. |
@@ -823,6 +840,24 @@ All options are optional. Sizes are in pixels (a number is taken as px; a CSS st
 | `fontFamily` | A system sans-serif stack that includes Inter | CSS font family of the whole table. |
 
 
+### Statistics: `Stats(data, options)`
+
+`Stats` describes the numeric columns of a table: one row per column (and per group), one field per measure. Add it from the Add cell menu (Tables → **Basic statistics**) or write it in a JavaScript cell:
+
+```js
+display(Stats(penguins, {
+  columns: ["culmen_length_mm", "body_mass_g"],   // default: every numeric column
+  by: "species",                                  // one group per value (optional)
+  measures: ["n", "missing", "mean", "sd", "median"],
+  digits: 2,                                      // decimals shown (default 3)
+  name: "summary"                                 // the result rows become the variable `summary`
+}))
+```
+
+Measures: `n` (values that count), `missing`, `unique`, `sum`, `mean`, `se` (standard error), `sd` and `variance` (n − 1), `cv` (sd / mean), `min`, `q1`, `median`, `q3`, `max`, `range`, `iqr`. The default is `n, missing, mean, sd, min, median, max`. Missing values (`null`, `NaN`, empty text) are left out of every measure and counted under `missing`. For a text column only `n`, `missing` and `unique` have a value. The element's value (and the variable given by `name`) is the plain array of result rows, so other cells can use it, for example in a Plot.
+
+Below the table is a toolbar like the Data table's: the **name** field (`name`), the **data** button (choose a cell with rows or a file from `files/`; this writes the data argument into the code), and the buttons **Columns**, **Group by** and **Measures**, which open lists to tick. The table recalculates at once; **Save** writes `columns`, `by` and `measures` into the options in your code (comments and everything else you wrote stay). Choosing other data clears `columns` and `by`, since those columns may not exist there.
+
 ## 6. Customising the template catalogue
 
 The Add cell menu is data, not code. Everything lives in the `templates/` folder, and the server reads it again every time the menu opens, so you can edit, add and remove entries while the server is running. Just close and reopen the menu.
@@ -1009,7 +1044,7 @@ Then *Extensions → … → Install from VSIX…*. For development, open the `v
 | `tools/libs.mjs` | Downloads the page's libraries (runtime, d3, Plot, …) for offline use; the extension's build uses it. |
 | `vscode/` | The VS Code extension ([Using it in VS Code](#10-using-it-in-vs-code)): `src/extension.js`, `build.mjs`, tests. Its `dist/` and `media/` folders are build output. |
 | `index.html` | The entire user interface: cells, gutter, Add cell menu, runtime, search, saving. |
-| `datatable.js` | The Data table: type detection, profile charts, selections, toolbar, derived columns and `DataTable()`. |
+| `datatable.js` | The Data table: type detection, profile charts, selections, toolbar, derived columns and `DataTable()` and `Stats()`. |
 | `dtcode.js` | Rewrites the options and first argument of a `DataTable(…)` call in a cell's source while preserving the rest of the code and its comments. |
 | `editor.js` | Syntax highlighting and completion sources. Pure logic with no DOM, so it can be tested in Node. |
 | `export.js`, `exportclient.js` | Build the stand-alone page for **Export**: `export.js` compiles the cells and writes the HTML, `exportclient.js` is the small runtime that is inlined into it. |
