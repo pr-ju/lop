@@ -72,6 +72,12 @@
           "type": "module"
         },
         {
+          "id": "stats",
+          "name": "Basic statistics",
+          "description": "Mean, median, standard deviation… per column and group",
+          "type": "module"
+        },
+        {
           "id": "javascript-table",
           "name": "JavaScript table",
           "description": "Shows rows from a tabular dataset",
@@ -882,6 +888,7 @@
       "title": "Tables",
       "items": [
         "data-table",
+        "stats",
         "javascript-table",
         "table-sparklines",
         "markdown-table",

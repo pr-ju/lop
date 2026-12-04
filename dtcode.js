@@ -46,7 +46,7 @@ export function js(v, ind = "") {
 }
 
 function locate(src, callIndex) {
-  const m = mask(src), re = /\bDataTable\s*\(/g;
+  const m = mask(src), re = /\b(?:DataTable|Stats)\s*\(/g;
   let hit, k = 0, call = null;
   while ((hit = re.exec(src))) { if (m[hit.index] !== 1) continue; if (k++ === callIndex) { call = hit; break; } }
   if (!call) return {error: "Could not find the DataTable( call in this cell's code."};
@@ -67,7 +67,9 @@ function locate(src, callIndex) {
 // the text of the first argument (the data) of the n-th DataTable( call
 export function dataArgOf(src, callIndex) {
   const L = locate(src, callIndex);
-  return L.error ? null : src.slice(L.args[0][0], L.args[0][1]).trim();
+  if (L.error) return null;
+  let t = ""; for (let i = L.args[0][0]; i < L.args[0][1]; i++) if (L.m[i] !== 2) t += src[i];   // without the comments the template puts there
+  return t.trim();
 }
 
 const matching = (src, m, os, limit) => { let depth = 0; for (let i = os; i < limit; i++) { if (m[i] !== 1) continue; const ch = src[i]; if (ch === "{" || ch === "[" || ch === "(") depth++; else if (ch === "}" || ch === "]" || ch === ")") { depth--; if (depth === 0) return i; } } return -1; };

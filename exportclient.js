@@ -8,7 +8,7 @@ const NOOP = {pending() {}, fulfilled() {}, rejected() {}};
 const lib = new Library();
 const G = typeof lib.Generators === "function" ? lib.Generators() : lib.Generators;
 const builtin = async (n) => (typeof lib[n] === "function" ? lib[n]() : lib[n]);
-const {DataTable} = await import(URL.createObjectURL(new Blob([D.datatable], {type: "text/javascript"})));
+const {DataTable, Stats} = await import(URL.createObjectURL(new Blob([D.datatable], {type: "text/javascript"})));
 const values = new Map(); // last value of every top-level name (the Data table's expressions can use other cells' names)
 globalThis.__dtScope = new Proxy({}, {has: (_, k) => typeof k === "string" && k !== "row" && k !== "d" && k !== "index" && values.has(k), get: (_, k) => (typeof k === "string" ? values.get(k) : undefined)});
 
@@ -43,7 +43,7 @@ const width = () => G.observe((notify) => {
   return () => ro.disconnect();
 });
 
-const runtime = new Runtime({...lib, Mutable: () => Mutable, DataTable: () => DataTable, FileAttachment: () => FileAttachment, width});
+const runtime = new Runtime({...lib, Mutable: () => Mutable, DataTable: () => DataTable, Stats: () => Stats, FileAttachment: () => FileAttachment, width});
 const main = runtime.module();
 const el = (tag, cls) => Object.assign(document.createElement(tag), {className: cls ?? ""});
 const render = (v) => { const d = el("div"); new Inspector(d).fulfilled(v); return d; };

@@ -857,3 +857,166 @@ export function DataTable(data, options = {}) {
   host.value = t.rows(); host.destroy = t.destroy; host.dtName = typeof o.name === "string" && o.name ? o.name : null;
   return host;
 }
+
+// ---------------------------------------------------------------- Stats(data, options): descriptive statistics, optionally per group
+//   display(Stats(penguins, {columns: ["bill_length_mm", "body_mass_g"], by: "species", measures: ["n", "mean", "sd"]}))
+// columns: the columns to describe (default: every numeric column), by: a column that splits the rows into groups,
+// measures: what to calculate (default: n, missing, mean, sd, min, median, max), digits: decimals shown (default 3),
+// name: the result rows become the notebook variable of that name. Missing values (null, NaN, "") are skipped and counted.
+// Returns an element whose .value is the result: one row per column (and group), one field per measure.
+export const STAT_MEASURES = {
+  n: "values that count (not missing)", missing: "missing values", unique: "different values", sum: "total of the values", mean: "average", se: "standard error of the mean",
+  sd: "standard deviation (n − 1)", variance: "variance (n − 1)", cv: "coefficient of variation (sd / mean)", min: "smallest value", q1: "first quartile (25 %)",
+  median: "middle value (50 %)", q3: "third quartile (75 %)", max: "largest value", range: "max − min", iqr: "interquartile range (q3 − q1)"
+};
+const STAT_DEFAULT = ["n", "missing", "mean", "sd", "min", "median", "max"];
+const quantileOf = (s, p) => { // s is sorted; linear interpolation between the closest ranks (the usual "type 7")
+  const i = (s.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i);
+  return s[lo] + (s[hi] - s[lo]) * (i - lo);
+};
+export function statsOf(values, measures) { // values: the cast column values of one group (null / NaN count as missing)
+  const num = [], seen = new Set(); let missing = 0;
+  for (const v of values) { if (v == null || v === "" || (typeof v === "number" && Number.isNaN(v))) { missing++; continue; } seen.add(v); if (typeof v === "number" && Number.isFinite(v)) num.push(v); }
+  const n = values.length - missing, k = num.length, out = {};
+  const sorted = k ? Float64Array.from(num).sort() : null, sum = num.reduce((a, b) => a + b, 0), mean = k ? sum / k : NaN;
+  const variance = k > 1 ? num.reduce((a, x) => a + (x - mean) ** 2, 0) / (k - 1) : NaN;
+  const calc = {
+    n: () => n, missing: () => missing, unique: () => seen.size,
+    sum: () => (k ? sum : null), mean: () => (k ? mean : null), variance: () => (k > 1 ? variance : null), sd: () => (k > 1 ? Math.sqrt(variance) : null),
+    se: () => (k > 1 ? Math.sqrt(variance / k) : null), cv: () => (k > 1 && mean !== 0 ? Math.sqrt(variance) / mean : null),
+    min: () => (k ? sorted[0] : null), max: () => (k ? sorted[k - 1] : null), range: () => (k ? sorted[k - 1] - sorted[0] : null),
+    q1: () => (k ? quantileOf(sorted, .25) : null), median: () => (k ? quantileOf(sorted, .5) : null), q3: () => (k ? quantileOf(sorted, .75) : null),
+    iqr: () => (k ? quantileOf(sorted, .75) - quantileOf(sorted, .25) : null)
+  };
+  for (const m of measures) out[m] = calc[m]();
+  return out;
+}
+export function statsRows(rows, o = {}) {
+  const all = columnsOf(rows), by = o.by == null || o.by === "" ? null : o.by;
+  if (by != null && !all.includes(by)) throw new Error(`Stats: there is no column "${by}" to group by`);
+  const measures = o.measures == null ? STAT_DEFAULT : [].concat(o.measures);
+  for (const m of measures) if (!(m in STAT_MEASURES)) throw new Error(`Stats: unknown measure "${m}". Available: ${Object.keys(STAT_MEASURES).join(", ")}`);
+  const cols = o.columns == null ? all.filter((c) => c !== by && isNum(inferType(rows, c))) : [].concat(o.columns);
+  for (const c of cols) if (!all.includes(c)) throw new Error(`Stats: there is no column "${c}"`);
+  const groups = new Map();
+  if (by == null) groups.set(null, rows);
+  else for (const r of rows) { const g = r?.[by]; const key = g == null || g === "" ? "(missing)" : g instanceof Date ? fmtDate(g) : g; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(r); }
+  const out = [];
+  for (const c of cols) {
+    const t = inferType(rows, c);
+    for (const [g, rs] of groups) out.push({variable: c, ...(by != null ? {[by]: g} : {}), ...statsOf(rs.map((r) => cast(r?.[c], t)), measures)});
+  }
+  return out;
+}
+const STATS_CSS = `
+.dt.stats{max-width:100%}
+.dt.stats .st-wrap{overflow:auto;max-height:var(--tbl-h,620px);border-radius:8px 8px 0 0}
+.dt.stats table.st{border-collapse:collapse;width:100%;table-layout:auto;font:400 13px/1.4 var(--sans,inherit);font-variant-numeric:tabular-nums}
+.dt.stats table.st th,.dt.stats table.st td{padding:4px 12px;white-space:nowrap;text-align:right;border:0;height:auto;line-height:1.4;font-size:13px;overflow:visible}
+.dt.stats table.st th{position:sticky;top:0;background:var(--c-ffffff, #fff);font-weight:600;border-bottom:1px solid var(--c-dfe3ea, #dfe3ea)}
+.dt.stats table.st th.l,.dt.stats table.st td.l{text-align:left}
+.dt.stats table.st tr.first td{border-top:1px solid var(--line)}.dt.stats table.st tbody tr:first-child td{border-top:0}
+.dt.stats table.st td.v{font-weight:600}.dt.stats table.st td.na{color:var(--c-b3b9c5, #b3b9c5)}
+.dt.stats .st-note{padding:4px 12px 6px;font-size:12px;color:var(--c-6d7686, #6d7686)}
+.dt.stats .dt-cols{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}.dt.stats .dt-cols small{color:var(--c-8b94a5, #8b94a5)}
+.dt.stats .dt-bar{border-radius:0 0 8px 8px}
+`;
+export function Stats(data, options = {}) {
+  injectCSS();
+  if (!document.getElementById("lop-stats-css")) { const st = document.createElement("style"); st.id = "lop-stats-css"; st.textContent = STATS_CSS; document.head.append(st); }
+  const o = options ?? {};
+  const rows = Array.isArray(data) ? data : data == null ? [] : typeof data.toArray === "function" ? data.toArray() : typeof data[Symbol.iterator] === "function" ? Array.from(data) : [];
+  const all = columnsOf(rows), types = Object.fromEntries(all.map((c) => [c, inferType(rows, c)]));
+  const digits = Number.isInteger(o.digits) ? o.digits : 3;
+  // the state of the toolbar (what Save writes into the options): columns null = every numeric column
+  const st = {cols: o.columns == null ? null : [].concat(o.columns), by: o.by == null || o.by === "" ? null : o.by, measures: o.measures == null ? null : [].concat(o.measures)};
+  const measuresNow = () => st.measures ?? STAT_DEFAULT;
+  const numericCols = () => all.filter((c) => c !== st.by && isNum(types[c]));
+  let saved = JSON.stringify(st), result = [];
+  const esc = (x) => String(x).replace(/[&<>"]/g, (ch) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[ch]));
+  const fmt = (x) => (typeof x === "number" ? (Number.isFinite(x) ? x.toLocaleString("en-US", {maximumFractionDigits: digits}) : String(x)) : String(x));
+
+  const host = h("div", {class: "dt stats"}), wrap = h("div", {class: "st-wrap"}), note = h("div", {class: "st-note"});
+  host.dtName = typeof o.name === "string" && o.name ? o.name : null;
+  function compute() { result = statsRows(rows, {columns: st.cols ?? undefined, by: st.by, measures: measuresNow()}); host.value = result; }
+  function paint() {
+    const by = st.by, ms = measuresNow();
+    if (!result.length) { wrap.innerHTML = `<div class="st-note">Nothing to describe: ${rows.length ? "no numeric columns" : "no rows"}. Choose columns with the Columns button.</div>`; note.textContent = ""; return; }
+    let html = `<table class="st"><thead><tr>${["variable", ...(by != null ? [by] : []), ...ms].map((c, i) => `<th class="${i < (by != null ? 2 : 1) ? "l" : ""}" title="${esc(STAT_MEASURES[c] ?? "")}">${esc(c)}</th>`).join("")}</tr></thead><tbody>`;
+    let prev;
+    for (const r of result) {
+      html += `<tr class="${prev !== undefined && r.variable !== prev ? "first" : ""}"><td class="l v">${r.variable !== prev ? esc(r.variable) : ""}</td>${by != null ? `<td class="l">${esc(r[by])}</td>` : ""}`;
+      for (const m of ms) html += r[m] == null ? `<td class="na">–</td>` : `<td>${esc(fmt(r[m]))}</td>`;
+      html += "</tr>"; prev = r.variable;
+    }
+    wrap.innerHTML = html + "</tbody></table>";
+    note.textContent = ms.includes("missing") ? "Missing values are left out of every measure." : "";
+  }
+  // ---- toolbar
+  const nameInput = h("input", {class: "dt-name", placeholder: "name (variable)", value: host.dtName ?? "", spellcheck: "false", title: "Variable name: other cells can use the result rows"});
+  nameInput.addEventListener("change", () => host.dispatchEvent(new CustomEvent("datatable-save", {bubbles: true, detail: {name: nameInput.value.trim() || undefined}})));
+  nameInput.addEventListener("keydown", (e) => { if (e.key === "Enter") nameInput.blur(); e.stopPropagation(); });
+  let srcText = null;
+  const srcBtn = h("button", {class: "dt-src", title: "Choose the data to describe"});
+  const paintSrc = () => { srcBtn.innerHTML = `<span>${esc(srcText ?? "Select a data source…")}</span><span style="font-size:10px">▼</span>`; };
+  const tabs = {}, panel = h("div", {class: "dt-panel"});
+  const saveBtn = h("button", {class: "dt-save", title: "Write columns, group and measures into the cell's options", onclick: () => {
+    host.dispatchEvent(new CustomEvent("datatable-save", {bubbles: true, detail: {columns: st.cols ?? undefined, by: st.by ?? undefined, measures: st.measures ?? undefined}}));
+  }}, "Save");
+  let open = null;
+  const paintTabs = () => {
+    tabs.columns.innerHTML = `Columns <span class="n">${st.cols ? st.cols.length : `all numeric (${numericCols().length})`}</span>`;
+    tabs.by.innerHTML = `Group by <span class="n">${st.by ? esc(st.by) : "none"}</span>`;
+    tabs.measures.innerHTML = `Measures <span class="n">${measuresNow().length}</span>`;
+    for (const k in tabs) tabs[k].classList.toggle("on", open === k);
+    saveBtn.disabled = JSON.stringify(st) === saved;
+  };
+  const changed = () => { try { compute(); } catch (e) { wrap.textContent = e.message; return; } paint(); paintTabs(); host.dispatchEvent(new Event("input", {bubbles: true})); };
+  const check = (label, small, on, set) => { const cb = h("input", {type: "checkbox"}); cb.checked = on; cb.addEventListener("change", () => set(cb.checked)); return h("label", {}, cb, h("span", {}, label), small ? h("small", {}, small) : null); };
+  function fillPanel() {
+    panel.replaceChildren();
+    if (open === "columns") {
+      const sel = () => st.cols ?? numericCols(), set = (c, on) => { const cur = new Set(sel()); on ? cur.add(c) : cur.delete(c); st.cols = all.filter((x) => cur.has(x)); changed(); };
+      panel.append(h("div", {class: "dt-frow"}, h("button", {class: "dt-link", onclick: () => { st.cols = null; changed(); fillPanel(); }}, "All numeric columns"), h("button", {class: "dt-link", onclick: () => { st.cols = []; changed(); fillPanel(); }}, "None")),
+        h("div", {class: "dt-cols"}, all.filter((c) => c !== st.by).map((c) => check(c, types[c], sel().includes(c), (on) => set(c, on)))));
+    } else if (open === "by") {
+      const radio = (value, label, small) => { const r = h("input", {type: "radio", name: "st-by"}); r.checked = st.by === value; r.addEventListener("change", () => { st.by = value; if (value && st.cols) st.cols = st.cols.filter((c) => c !== value); changed(); }); return h("label", {}, r, h("span", {}, label), small ? h("small", {}, small) : null); };
+      panel.append(h("div", {class: "dt-cols"}, [radio(null, "(no groups)"), ...all.map((c) => radio(c, c, types[c]))]));
+    } else if (open === "measures") {
+      const cur = () => new Set(measuresNow()), set = (m, on) => { const c = cur(); on ? c.add(m) : c.delete(m); st.measures = Object.keys(STAT_MEASURES).filter((x) => c.has(x)); changed(); };
+      panel.append(h("div", {class: "dt-frow"}, h("button", {class: "dt-link", onclick: () => { st.measures = null; changed(); fillPanel(); }}, "Default")),
+        h("div", {class: "dt-cols"}, Object.entries(STAT_MEASURES).map(([m, d]) => check(m, d, cur().has(m), (on) => set(m, on)))));
+    }
+    panel.classList.toggle("open", !!open);
+  }
+  for (const [id, label] of [["columns", "Columns"], ["by", "Group by"], ["measures", "Measures"]]) tabs[id] = h("button", {class: "dt-tab", title: label, onclick: () => { open = open === id ? null : id; fillPanel(); paintTabs(); }});
+  // data source menu (the same as the Data table's)
+  let menu = null;
+  const closeMenu = () => { menu?.remove(); menu = null; };
+  const listSources = () => new Promise((res) => { host.dispatchEvent(new CustomEvent("datatable-sources", {bubbles: true, detail: {respond: res}})); setTimeout(() => res({cells: [], files: []}), 1500); });
+  const pick = (src) => {
+    const f = src?.file, q = f && JSON.stringify(f), expr = typeof src === "string" ? src : /\.tsv$/i.test(f) ? `await FileAttachment(${q}).tsv({typed: true})` : /\.json$/i.test(f) ? `await FileAttachment(${q}).json()` : `await FileAttachment(${q}).csv({typed: true})`;
+    host.dispatchEvent(new CustomEvent("datatable-save", {bubbles: true, detail: {$data: expr, columns: undefined, by: undefined}}));   // other data: the old column choices may not exist there
+  };
+  srcBtn.addEventListener("click", async (e) => {
+    e.stopPropagation(); if (menu) return closeMenu();
+    const main = bar.querySelector(".dt-bar-main"); main.style.position = "relative";
+    menu = h("div", {class: "dt-menu"}, h("h6", {}, "Loading…")); main.append(menu);
+    menu.style.left = srcBtn.offsetLeft + "px"; menu.style.bottom = main.clientHeight - srcBtn.offsetTop + 4 + "px";
+    const s = await listSources().catch(() => ({cells: [], files: []}));
+    if (!menu) return;
+    const item = (label, kind, src) => h("div", {class: "it", onclick: () => { closeMenu(); pick(src); }}, h("span", {}, label), h("small", {}, kind));
+    const none = (t) => h("div", {class: "it", style: "color:#8b94a5;cursor:default"}, t);
+    menu.replaceChildren(h("h6", {}, "Cells"), ...(s.cells.length ? s.cells.map((c) => item(c.name, c.type ?? "array", c.name)) : [none("No cell with rows yet. Run a cell that defines an array of objects.")]),
+      h("h6", {}, "File attachments"), ...(s.files.length ? s.files.map((f) => item(f, f.split(".").pop(), {file: f})) : [none("No .csv, .tsv or .json files in the files/ folder.")]));
+  });
+  const outside = (e) => { if (menu && !menu.contains(e.target) && e.target !== srcBtn) closeMenu(); };
+  document.addEventListener("mousedown", outside);
+  const bar = h("div", {class: "dt-bar"}, h("div", {class: "dt-bar-icon", html: SVG.table}),
+    h("div", {class: "dt-bar-main"}, h("div", {class: "dt-row1"}, nameInput, srcBtn, h("span", {class: "dt-db", html: SVG.db})), h("div", {class: "dt-row2"}, tabs.columns, tabs.by, tabs.measures, saveBtn), panel));
+  host.append(wrap, note, bar);
+  compute(); paint(); paintTabs(); paintSrc();
+  requestAnimationFrame(() => host.dispatchEvent(new CustomEvent("datatable-info", {bubbles: true, detail: {respond: (l) => { srcText = l; paintSrc(); }}})));
+  host.destroy = () => { document.removeEventListener("mousedown", outside); closeMenu(); };
+  return host;
+}
