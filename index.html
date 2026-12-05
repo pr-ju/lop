@@ -164,14 +164,15 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 .cell.tools[data-lv=cell] .gutter .gmore,.cell.tools[data-lv=layout] .gutter .glay{background:var(--c-e8eefc, #e8eefc);color:var(--blue)}
 /* selected cell (Esc, then J / K / Enter / D …, as in Observable) */
 .cell.selcell{outline:2px solid var(--blue);outline-offset:3px;border-radius:2px}
-#qlook{position:fixed;inset:0;z-index:80;display:none;background:#0006}#qlook.open{display:block}
+#qlook{position:fixed;inset:0;z-index:80;display:none;background:#0006;overscroll-behavior:contain}#qlook .qbody,#qlook .qpanel{overscroll-behavior:contain}#qlook.open{display:block}
 #qlook .qframe{position:absolute;inset:2.5vh 2.5vw;background:var(--c-ffffff, #fff);color:var(--c-111111, #111);border-radius:10px;box-shadow:0 10px 40px #0005;display:flex;flex-direction:column;overflow:hidden}
 #qlook .qbar{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--c-e8e8e8, #e8e8e8);font:13px var(--sans);color:var(--c-555555, #555)}#qlook .qbar b{font-weight:600;flex:1}
-#qlook .qbar .qgrp{display:flex;flex:none}#qlook .qbar .qgrp .qt+.qt{margin-left:-1px}#qlook .qbar .qgrp .qfw{border-radius:7px 0 0 7px}#qlook .qbar .qgrp .qfh{border-radius:0 7px 7px 0}#qlook .qbar .qt{width:30px;height:24px;border-radius:7px;border:1px solid var(--c-cccccc, #ccc);background:var(--c-ffffff, #fff);color:var(--blue);padding:0;font-size:11px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}#qlook .qbar .qt:hover{background:var(--blue);color:var(--c-ffffff, #fff)}
+#qlook .qbar .qgrp{display:flex;flex:none}#qlook .qbar .qgrp[hidden]{display:none}#qlook .qbar .qgrp .qt+.qt{margin-left:-1px}#qlook .qbar .qgrp .qst{border-radius:7px 0 0 7px}#qlook .qbar .qgrp .qsd{border-radius:0 7px 7px 0}#qlook .qbar .qgrp .qfw{border-radius:7px 0 0 7px}#qlook .qbar .qgrp .qfh{border-radius:0 7px 7px 0}#qlook .qbar .qt{width:30px;height:24px;border-radius:7px;border:1px solid var(--c-cccccc, #ccc);background:var(--c-ffffff, #fff);color:var(--blue);padding:0;font-size:11px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}#qlook .qbar .qt:hover{background:var(--blue);color:var(--c-ffffff, #fff)}
 #qlook .qbar .qcode{font-size:26px;padding:0 0 4px}#qlook .qbar .qtype{font:700 9px/1 var(--sans);letter-spacing:-.3px}#qlook .qbar .qcons,#qlook .qbar .qlay{color:var(--c-555555, #555);padding:0 0 1px}#qlook .qbar .qcons:hover,#qlook .qbar .qlay:hover{background:var(--c-555555, #555);color:var(--c-ffffff, #fff)}
 #qlook .qbar .qt.on,#qlook .qbar .qt.on:hover{background:var(--c-e8eefc, #e8eefc);color:var(--blue)}   /* selected: the light blue of the gutter (open ⋯ and layout buttons) */#qlook .qbar .qt[hidden]{display:none}#qlook .qbar .qt:hover,#qlook .qbar .qt.on{position:relative}
-#qlook .qpanel{flex:none;max-height:45%;overflow:auto;border-top:1px solid var(--c-e8e8e8, #e8e8e8);padding:0 12px 8px}#qlook .qpanel:empty,#qlook .qframe:has(.qpanel:empty) .qsplit{display:none}#qlook .qsplit{flex:none;height:7px;margin:-3px 0;cursor:row-resize;position:relative;z-index:2;touch-action:none}#qlook .qsplit:hover,#qlook .qsplit.drag{background:var(--blue);opacity:.35}#qlook .qpanel .editor{display:block;margin:8px 0 0;border-radius:6px;overflow:hidden}
+#qlook .qpanel{flex:none;max-height:45%;overflow:auto;border-top:1px solid var(--c-e8e8e8, #e8e8e8);padding:0 12px 8px}#qlook .qpanel:empty,#qlook .qmain:has(.qpanel:empty) .qsplit{display:none}#qlook .qsplit{flex:none;height:7px;margin:-3px 0;cursor:row-resize;position:relative;z-index:2;touch-action:none}#qlook .qsplit:hover,#qlook .qsplit.drag{background:var(--blue);opacity:.35}#qlook .qpanel .editor{display:block;margin:8px 0 0;border-radius:6px;overflow:hidden}
 #qlook .qx{border:0;background:none;font-size:18px;line-height:1;cursor:pointer;color:inherit;padding:2px 6px;border-radius:5px}#qlook .qx:hover{background:var(--c-e8eefc, #e8eefc)}
+#qlook .qmain{flex:1;min-height:0;display:flex;flex-direction:column}#qlook .qmain.side{flex-direction:row}#qlook .qmain.side .qpanel{max-height:none;width:42%;border-top:0;border-left:1px solid var(--c-e8e8e8, #e8e8e8)}#qlook .qmain.side .qsplit{width:7px;height:auto;margin:0 -3px;cursor:col-resize}#qlook .qmain.side .qbody{min-width:0}
 #qlook .qbody{flex:1;min-height:0;overflow:auto;padding:16px 24px;display:flex;flex-direction:column;align-items:stretch}#qlook .qbody>*{max-width:100%}
 #qlook .qbody.fith{align-items:center}#qlook .qbody.fith svg.qfit{width:auto!important;max-width:100%;flex:none}
 #qlook .qbody svg.qfit{overflow:visible;width:100%!important;height:auto!important;flex:none}
@@ -1501,7 +1502,7 @@ addEventListener("keydown", (e) => {
 
 // Stage: the output of a cell in a big frame over the page (a copy of it; Esc, Space or a click outside closes it). With the code area open it is the Edit Stage: only the ✕ closes it
 const qlook = document.createElement("div"); qlook.id = "qlook";
-qlook.innerHTML = '<div class="qframe"><div class="qbar"><button class="qt qrun" title="Run the cell (Shift-Enter)">▶</button><button class="qt qcode" title="Code: edit the cell here (Edit Stage). The Stage then stays open until you close it with ✕" aria-pressed="false">‹›</button><button class="qt qcons" title="Console: show what the cell logs (turning it on runs the cell again)" aria-pressed="false"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M4.5 6.3l2.2 1.7-2.2 1.7M8.4 10h3"/></svg></button><button class="qt qtype" title="Cell type (click to change)"></button><button class="qt qlay" title="Text layout: width of the text and columns"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M8 2.5v11M3.8 5.5h2.5M3.8 8h2.5M9.7 5.5h2.5M9.7 8h2.5"/></svg></button><span class="qgrp"><button class="qt qfw on" title="Fit width: the output fills the width, scroll down if it is taller" aria-pressed="true"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 3v10M14.5 3v10M4 8h8M6 5.8L3.8 8 6 10.2M10 5.8L12.2 8 10 10.2"/></svg></button><button class="qt qfh" title="Fit height: the whole output stays visible above the code" aria-pressed="false"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 1.5h10M3 14.5h10M8 4v8M5.8 6L8 3.8 10.2 6M5.8 10L8 12.2 10.2 10"/></svg></button></span><b></b><button class="qx" title="Close (Esc)">✕</button></div><div class="qbody"></div><div class="qsplit" title="Drag to resize (double-click to reset)"></div><div class="qpanel"></div></div>';
+qlook.innerHTML = '<div class="qframe"><div class="qbar"><button class="qt qrun" title="Run the cell (Shift-Enter)">▶</button><button class="qt qcode" title="Code: edit the cell here (Edit Stage). The Stage then stays open until you close it with ✕" aria-pressed="false">‹›</button><button class="qt qcons" title="Console: show what the cell logs (turning it on runs the cell again)" aria-pressed="false"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M4.5 6.3l2.2 1.7-2.2 1.7M8.4 10h3"/></svg></button><button class="qt qtype" title="Cell type (click to change)"></button><button class="qt qlay" title="Text layout: width of the text and columns"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M8 2.5v11M3.8 5.5h2.5M3.8 8h2.5M9.7 5.5h2.5M9.7 8h2.5"/></svg></button><span class="qgrp"><button class="qt qfw on" title="Fit width: the output fills the width, scroll down if it is taller" aria-pressed="true"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 3v10M14.5 3v10M4 8h8M6 5.8L3.8 8 6 10.2M10 5.8L12.2 8 10 10.2"/></svg></button><button class="qt qfh" title="Fit height: the whole output stays visible above the code" aria-pressed="false"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 1.5h10M3 14.5h10M8 4v8M5.8 6L8 3.8 10.2 6M5.8 10L8 12.2 10.2 10"/></svg></button></span><span class="qgrp qgside" hidden><button class="qt qst on" title="Top and bottom: the code below the output" aria-pressed="true"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2" width="13" height="12" rx="1.5"/><path d="M1.5 8h13"/></svg></button><button class="qt qsd" title="Side by side: the code to the right of the output" aria-pressed="false"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2" width="13" height="12" rx="1.5"/><path d="M8 2v12"/></svg></button></span><b></b><button class="qx" title="Close (Esc)">✕</button></div><div class="qmain"><div class="qbody"></div><div class="qsplit" title="Drag to resize (double-click to reset)"></div><div class="qpanel"></div></div></div>';
 document.body.appendChild(qlook);
 const qBody = qlook.querySelector(".qbody");
 const qType = qlook.querySelector(".qtype"), qLay = qlook.querySelector(".qlay");
@@ -1513,14 +1514,34 @@ function qSize() {   // fit height: the charts get the height of the frame (a pe
 new ResizeObserver(() => qSize()).observe(qBody);
 function qFit(h) { qBody.classList.toggle("fith", h); qFW.classList.toggle("on", !h); qFH.classList.toggle("on", h); qFW.setAttribute("aria-pressed", String(!h)); qFH.setAttribute("aria-pressed", String(h)); qSize(); }
 qFW.onclick = () => qFit(false); qFH.onclick = () => qFit(true);
-const qSplit = qlook.querySelector(".qsplit");
+qlook.addEventListener("wheel", (e) => {   // the page underneath must not scroll (two-finger scrolling on a trackpad passes on when the inner area is at its end)
+  if (e.ctrlKey) return;   // pinch zoom
+  for (let n = e.target; n && n !== qlook; n = n.parentElement) {
+    const cs = getComputedStyle(n);
+    if (/(auto|scroll)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight && (e.deltaY < 0 ? n.scrollTop > 0 : n.scrollTop + n.clientHeight < n.scrollHeight - 1)) return;
+    if (/(auto|scroll)/.test(cs.overflowX) && n.scrollWidth > n.clientWidth && e.deltaX) return;
+  }
+  e.preventDefault();
+}, {passive: false});
+const qMain = qlook.querySelector(".qmain"), qSplit = qlook.querySelector(".qsplit");
 qSplit.onpointerdown = e => {
   e.preventDefault(); qSplit.setPointerCapture(e.pointerId); qSplit.classList.add("drag");
-  const y0 = e.clientY, h0 = qPanel.getBoundingClientRect().height, tot = qlook.querySelector(".qframe").getBoundingClientRect().height;
-  qSplit.onpointermove = m => { qPanel.style.maxHeight = "none"; qPanel.style.height = Math.max(60, Math.min(tot - 160, h0 + y0 - m.clientY)) + "px"; };
+  const side = qMain.classList.contains("side"), r = qPanel.getBoundingClientRect(), tot = qMain.getBoundingClientRect(), p0 = side ? e.clientX : e.clientY, s0 = side ? r.width : r.height;
+  qSplit.onpointermove = m => {
+    qPanel.style.maxHeight = "none";
+    if (side) { qPanel.style.width = Math.max(160, Math.min(tot.width - 200, s0 + p0 - m.clientX)) + "px"; if (qCell && qCode) grow(qCell.ta); }
+    else qPanel.style.height = Math.max(60, Math.min(tot.height - 160, s0 + p0 - m.clientY)) + "px";
+  };
   qSplit.onpointerup = () => { qSplit.classList.remove("drag"); qSplit.onpointermove = qSplit.onpointerup = null; };
 };
-qSplit.ondblclick = () => { qPanel.style.height = qPanel.style.maxHeight = ""; };
+qSplit.ondblclick = () => { qPanel.style.height = qPanel.style.width = qPanel.style.maxHeight = ""; if (qCell && qCode) grow(qCell.ta); };
+const qST = qlook.querySelector(".qst"), qSD = qlook.querySelector(".qsd");
+function qSide(on) {   // code and output: top and bottom, or side by side
+  qMain.classList.toggle("side", on); qST.classList.toggle("on", !on); qSD.classList.toggle("on", on);
+  qST.setAttribute("aria-pressed", String(!on)); qSD.setAttribute("aria-pressed", String(on)); qSplit.ondblclick();
+  if (qCell && qCode) grow(qCell.ta);
+}
+qST.onclick = () => qSide(false); qSD.onclick = () => qSide(true);
 const qPanel = qlook.querySelector(".qpanel"), qRun = qlook.querySelector(".qrun"), qCodeBtn = qlook.querySelector(".qcode"), qConsBtn = qlook.querySelector(".qcons");
 let qCell = null, qCode = false, qObs = null, qTimer = 0;   // the cell shown, programming mode (code area open: only ✕ closes), watcher that copies a new output
 function qFill(c) {   // a copy of the cell's output
@@ -1562,7 +1583,7 @@ function quickClose() {
   const c = qCell; qCell = null; qObs?.disconnect(); clearTimeout(qTimer);
   if (qCode) c.peek.before(c.ta.closest(".editor"));   // the code goes back into the cell (it was edited in place, so the cell already has it)
   if (c.cons) c.out.after(c.cons.box);
-  qCode = false; qFit(false); qlook.classList.remove("open"); qBody.replaceChildren(); grow(c.ta);
+  qCode = false; qFit(false); qSide(false); qlook.classList.remove("open"); qBody.replaceChildren(); grow(c.ta);
 }
 qlook.addEventListener("mousedown", (e) => { if (!qCode && !e.target.closest(".qframe")) quickClose(); });
 qlook.querySelector(".qx").onclick = quickClose;
@@ -1575,6 +1596,7 @@ qCodeBtn.onclick = () => {
   qCodeBtn.classList.toggle("on", qCode); qCodeBtn.setAttribute("aria-pressed", String(qCode));
   const ed = c.ta.closest(".editor");
   if (qCode) { qPanel.prepend(ed); grow(c.ta); c.ta.focus(); } else c.peek.before(ed);
+  qlook.querySelector(".qgside").hidden = !qCode; if (!qCode) qSide(false);   // top/bottom or side by side only matters while the code is open
   qTitle();
 };
 qConsBtn.onclick = () => {
