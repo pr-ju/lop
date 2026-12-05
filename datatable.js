@@ -1020,3 +1020,434 @@ export function Stats(data, options = {}) {
   host.destroy = () => { document.removeEventListener("mousedown", outside); closeMenu(); };
   return host;
 }
+
+// ---------------------------------------------------------------- StatTest(data, options): choose a test by what you want to find out
+//   display(StatTest(penguins, {goal: "two-groups", value: "body_mass_g", by: "species", groups: ["Adelie", "Gentoo"]}))
+// The distributions (t, F, chi-square) are computed here, so there is no library and it works offline.
+const lgamma = (x) => {
+  if (x < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * x)) - lgamma(1 - x);
+  const c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+  x -= 1; let a = c[0]; const t = x + 7.5;
+  for (let i = 1; i < 9; i++) a += c[i] / (x + i);
+  return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
+};
+function betacf(a, b, x) {
+  const T = 1e-300; let c = 1, d = 1 - ((a + b) * x) / (a + 1); if (Math.abs(d) < T) d = T; d = 1 / d; let hh = d;
+  for (let m = 1; m <= 300; m++) {
+    const m2 = 2 * m; let aa = (m * (b - m) * x) / ((a - 1 + m2) * (a + m2));
+    d = 1 + aa * d; if (Math.abs(d) < T) d = T; c = 1 + aa / c; if (Math.abs(c) < T) c = T; d = 1 / d; hh *= d * c;
+    aa = (-(a + m) * (a + b + m) * x) / ((a + m2) * (a + 1 + m2));
+    d = 1 + aa * d; if (Math.abs(d) < T) d = T; c = 1 + aa / c; if (Math.abs(c) < T) c = T; d = 1 / d;
+    const del = d * c; hh *= del; if (Math.abs(del - 1) < 3e-16) break;
+  }
+  return hh;
+}
+const ibeta = (x, a, b) => {   // regularized incomplete beta function
+  if (x <= 0) return 0; if (x >= 1) return 1;
+  const bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+  return x < (a + 1) / (a + b + 2) ? (bt * betacf(a, b, x)) / a : 1 - (bt * betacf(b, a, 1 - x)) / b;
+};
+const gammaQ = (a, x) => {   // regularized upper incomplete gamma function
+  if (x <= 0) return 1;
+  const pre = Math.exp(-x + a * Math.log(x) - lgamma(a));
+  if (x < a + 1) { let sum = 1 / a, del = sum, ap = a; for (let n = 0; n < 1000; n++) { ap++; del *= x / ap; sum += del; if (Math.abs(del) < Math.abs(sum) * 1e-16) break; } return 1 - sum * pre; }
+  const T = 1e-300; let b = x + 1 - a, c = 1 / T, d = 1 / b, hh = d;
+  for (let i = 1; i < 1000; i++) { const an = -i * (i - a); b += 2; d = an * d + b; if (Math.abs(d) < T) d = T; c = b + an / c; if (Math.abs(c) < T) c = T; d = 1 / d; const del = d * c; hh *= del; if (Math.abs(del - 1) < 1e-16) break; }
+  return pre * hh;
+};
+export const pT = (t, df) => ibeta(df / (df + t * t), df / 2, 0.5);                    // two-sided p of a t statistic
+export const pF = (f, d1, d2) => (f <= 0 ? 1 : ibeta(d2 / (d2 + d1 * f), d2 / 2, d1 / 2));   // upper tail
+export const pChi2 = (x, df) => gammaQ(df / 2, x / 2);                                  // upper tail
+export function tCrit(df, alpha = 0.05) { let lo = 0, hi = 1e4; for (let i = 0; i < 200; i++) { const mid = (lo + hi) / 2; if (pT(mid, df) > alpha) lo = mid; else hi = mid; } return (lo + hi) / 2; }
+
+const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
+const vari = (a) => { const m = mean(a); return a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1); };
+const finite = (a) => a.filter((x) => typeof x === "number" && Number.isFinite(x));
+const label = (v, cuts, names) => names[cuts.findIndex((c) => v < c) < 0 ? cuts.length : cuts.findIndex((c) => v < c)];
+const dLabel = (d) => label(Math.abs(d), [0.2, 0.5, 0.8], ["negligible", "small", "medium", "large"]);
+const rLabel = (r) => label(Math.abs(r), [0.1, 0.3, 0.5], ["negligible", "weak", "moderate", "strong"]);
+const etaLabel = (e) => label(e, [0.01, 0.06, 0.14], ["negligible", "small", "medium", "large"]);
+export const fmtP = (p) => (p < 0.001 ? "< 0.001" : p.toFixed(3));
+
+// What each goal asks, in the words of someone who wants to find something out. `slots` are the choices inside the sentence.
+export const TEST_GOALS = {
+  "two-groups": {
+    title: "Do two groups differ?", example: "Do Adelie and Gentoo penguins differ in body mass?",
+    sentence: ["Looking at the groups in ", {by: 1}, ": is the average of ", {value: 1}, " different between ", {a: 1}, " and ", {b: 1}, "?"],
+    method: "Welch's t-test",
+    what: "It compares the two group averages and asks: if both groups really had the same average, how often would chance alone make them differ by this much or more? That chance is the p-value. It does not assume that both groups are equally spread out.",
+    care: "Each group should have at least about 15 values, or look roughly bell-shaped. A few extreme values can move an average a lot. A small p-value says the difference is probably real, not that it is large: look at the size of the difference too.",
+  },
+  "many-groups": {
+    title: "Do three or more groups differ?", example: "Do the three penguin species differ in flipper length?",
+    sentence: ["Looking at the groups in ", {by: 1}, ": does the average of ", {value: 1}, " differ between them?"],
+    method: "One-way analysis of variance (ANOVA)",
+    what: "It compares how far the group averages lie apart with how much the values vary inside each group. If the groups lie further apart than chance would explain, at least one of them differs.",
+    care: "It only says that some group differs, not which one: look at the table of group averages. The groups should be spread out about equally and be roughly bell-shaped, and every group needs a few values.",
+  },
+  "pairs": {
+    title: "Which groups differ from which?", example: "Which of the three penguin species differ from each other in flipper length?",
+    sentence: ["Looking at the groups in ", {by: 1}, ": which of them differ from each other in the average of ", {value: 1}, "?"],
+    method: "Pairwise Welch t-tests with Bonferroni correction",
+    what: "It compares every group with every other group, one pair at a time, with the same test as for two groups. Because many pairs give chance many opportunities to look like a difference, every p-value is multiplied by the number of pairs. That is the Bonferroni correction.",
+    care: "Use it after the question “do three or more groups differ?” was answered with yes, or when you want to know which pairs differ. Each group needs at least about 15 values, or a roughly bell-shaped spread. With many groups the correction becomes strict, and real differences can be missed.",
+  },
+  "before-after": {
+    title: "Did something change between two measurements?", example: "Is the second measurement of each row higher than the first?",
+    sentence: ["Every row was measured twice: did the average change from ", {x: 1}, " to ", {y: 1}, "?"],
+    method: "Paired t-test",
+    what: "It takes the change in every row (second minus first) and asks whether the average change differs from zero by more than chance explains. Because each row is compared with itself, differences between rows do not disturb it.",
+    care: "Both columns must belong to the same rows (the same person, plant, place…). The changes should be roughly bell-shaped, and every row needs both values.",
+  },
+  "relation": {
+    title: "Do two numbers go up and down together?", example: "Do penguins with longer flippers weigh more?",
+    sentence: ["Do ", {x: 1}, " and ", {y: 1}, " go up and down together?"],
+    method: "Pearson correlation",
+    what: "The correlation r runs from −1 (one goes up exactly when the other goes down) over 0 (no straight-line link) to +1 (they rise together). The p-value says how often chance alone would give a link at least this strong.",
+    care: "It only finds straight-line links, and a few extreme points can create or hide one: look at a scatter plot as well. A link is not a cause. With many rows even a tiny link gets a small p-value.",
+  },
+  "categories": {
+    title: "Are two categories connected?", example: "Does the island depend on the species?",
+    sentence: ["Does the mix of ", {x: 1}, " depend on ", {y: 1}, "?"],
+    method: "Chi-square test of independence",
+    what: "It counts how many rows fall into each combination and compares the counts with what you would see if the two categories had nothing to do with each other. The further the counts are from that, the smaller the p-value.",
+    care: "It works on counts of rows, not on measurements. If many combinations are expected to have fewer than 5 rows, the p-value is unreliable. It says that a connection exists, not how it looks: read the table.",
+  },
+  "repeated": {
+    title: "Do repeated measurements differ between conditions?", example: "Was every participant measured with each of the four shapes: does the error differ between the shapes?",
+    sentence: ["Each ", {subject: 1}, " was measured under every ", {by: 1}, ": does the average of ", {value: 1}, " differ between them?"],
+    method: "One-way repeated-measures ANOVA",
+    what: "Because every subject appears under every condition, it removes the differences between subjects first (a strong participant stays strong in every condition) and then asks whether the conditions differ more than the leftover noise explains. Several values of one subject under one condition are averaged.",
+    care: "Only subjects with values under all conditions are used. With three or more conditions the p-value can come out too small when the changes between conditions vary a lot. To compare changes (for example after minus before), first make a column with the change per row.",
+  },
+  "vs-value": {
+    title: "Is the average different from a value I expect?", example: "Is the average body mass different from 4000 g?",
+    sentence: ["Is the average of ", {value: 1}, " different from ", {mu: 1}, "?"],
+    method: "One-sample t-test",
+    what: "It asks whether the average of your values lies further from the expected value than chance alone would explain, given how much the values vary.",
+    care: "You need at least about 15 values, or a roughly bell-shaped column. Choose the expected value before you look at the data.",
+  },
+  "each": {
+    title: "Does it hold in every subgroup?", example: "Is the change from before to after clear within each shape separately?",
+    sentence: [],
+    method: "Your chosen test, once per subgroup, with Bonferroni correction",
+    what: "It takes the question you choose, splits the rows by the values of a column (for example every shape), and answers the question separately for each part. Because several tests give chance several opportunities, every p-value is multiplied by the number of tests (Bonferroni correction).",
+    care: "Each part has fewer rows than the whole data, so a result can fail to be clear in a part simply because there is less to go on. A part with too few rows is reported, not hidden.",
+  },
+};
+
+// How the goals belong together: a chain goes from the simple question to the advanced one that builds on it.
+export const TEST_FLOW = [
+  {label: "Compare with a known value", chain: ["vs-value"], links: []},
+  {label: "Did the same rows change?", chain: ["before-after", "repeated"], links: ["more than two conditions"]},
+  {label: "Do groups differ?", chain: ["two-groups", "many-groups", "pairs"], links: ["more than two groups", "which of them?"]},
+  {label: "Are two things connected?", chain: ["relation", "categories"], links: []},
+  {label: "Any question above, once per subgroup", chain: ["each"], links: []},
+];
+
+// Runs the test of a goal. rows: the data, s: the choices (value, by, a, b, x, y, mu), types: column types.
+export function runStatTest(rows, types, goal, s, alpha = 0.05) {
+  const num = (c) => rows.map((r) => cast(r?.[c], types[c]));
+  const lvl = (r, c) => { const v = r?.[c]; return v == null || v === "" ? null : String(v); };
+  const sig = (p) => p < alpha;
+  const R = {goal, method: TEST_GOALS[goal].method, alpha};
+  const fmt = (x, d) => (Number.isFinite(x) ? x.toLocaleString("en-US", {maximumFractionDigits: d ?? (Math.abs(x) >= 1000 ? 0 : Math.abs(x) >= 100 ? 1 : Math.abs(x) >= 10 ? 2 : 3)}) : String(x));
+  const groupRows = (names) => names.map((g) => { const v = finite(rows.filter((r) => lvl(r, s.by) === g).map((r) => cast(r?.[s.value], types[s.value]))); return {group: g, n: v.length, mean: v.length ? mean(v) : NaN, sd: v.length > 1 ? Math.sqrt(vari(v)) : NaN, v}; });
+  const welchOf = (A, B) => { const va = vari(A) / A.length, vb = vari(B) / B.length, se = Math.sqrt(va + vb), diff = mean(A) - mean(B), t = diff / se, df = (va + vb) ** 2 / (va ** 2 / (A.length - 1) + vb ** 2 / (B.length - 1)); return {diff, se, t, df, p: pT(t, df)}; };
+  const pairOf = (d) => { const n = d.length, m = mean(d), se = Math.sqrt(vari(d) / n), t = m / se; return {m, t, df: n - 1, p: se ? pT(t, n - 1) : 1}; };
+  const tOne = (d, mu0) => { const n = d.length, m = mean(d), sd = Math.sqrt(vari(d)), se = sd / Math.sqrt(n), t = (m - mu0) / se, df = n - 1, p = pT(t, df), ci = tCrit(df, 1 - (1 - alpha)) * se; return {n, m, sd, se, t, df, p, ci}; };
+  if (goal === "two-groups") {
+    const [A, B] = groupRows([s.a, s.b]);
+    if (A.n < 2 || B.n < 2) return {...R, error: `Each group needs at least 2 values. ${s.a}: ${A.n}, ${s.b}: ${B.n}.`};
+    const {diff, se, t, df, p} = welchOf(A.v, B.v), q = tCrit(df, alpha);
+    const sp = Math.sqrt(((A.n - 1) * vari(A.v) + (B.n - 1) * vari(B.v)) / (A.n + B.n - 2)), d = sp ? diff / sp : 0;
+    const hi = diff > 0 ? A : B, lo = diff > 0 ? B : A;
+    Object.assign(R, {p, significant: sig(p), statistic: {t, df}, effect: {name: "Cohen's d", value: d, label: dLabel(d)}, difference: diff, ci: [diff - q * se, diff + q * se], n: [A.n, B.n]});
+    R.verdict = sig(p) ? `Yes. ${s.a} and ${s.b} differ in ${s.value}: ${hi.group} is higher by ${fmt(Math.abs(diff))} on average. That is unlikely to be chance.` : `No clear difference. ${s.a} and ${s.b} differ by ${fmt(Math.abs(diff))} on average, which chance alone can easily explain with these data. That does not prove they are equal.`;
+    R.short = `t(${fmt(df, 1)}) = ${fmt(t)}`; R.table = {head: [s.by, "n", "mean", "sd"], rows: [A, B].map((g) => [g.group, g.n, fmt(g.mean), fmt(g.sd)])};
+    R.stats = [["t", fmt(t), "how many standard errors the averages lie apart"], ["df", fmt(df, 1), "degrees of freedom (Welch)"], ["p", fmtP(p), "chance of a difference at least this large if the groups were alike"], ["difference", fmt(diff), `${s.a} minus ${s.b}`], [`${100 * (1 - alpha)} % interval`, `${fmt(R.ci[0])} to ${fmt(R.ci[1])}`, "where the true difference probably lies"], ["Cohen's d", `${fmt(d)} (${dLabel(d)})`, "difference in units of the spread inside the groups"]];
+    if (Math.min(A.n, B.n) < 15) R.warn = "A group has fewer than 15 values: the result is shaky unless the values are roughly bell-shaped.";
+  } else if (goal === "many-groups") {
+    const names = [...new Set(rows.map((r) => lvl(r, s.by)).filter((g) => g != null))].sort();
+    const G = groupRows(names).filter((g) => g.n > 0), N = G.reduce((t, g) => t + g.n, 0), k = G.length;
+    if (k < 2 || N - k < 1) return {...R, error: "At least 2 groups and more values than groups are needed."};
+    const gm = mean(G.flatMap((g) => g.v)), ssb = G.reduce((t, g) => t + g.n * (g.mean - gm) ** 2, 0), ssw = G.reduce((t, g) => t + g.v.reduce((u, x) => u + (x - g.mean) ** 2, 0), 0);
+    const df1 = k - 1, df2 = N - k, F = ssb / df1 / (ssw / df2), p = pF(F, df1, df2), eta = ssb / (ssb + ssw);
+    Object.assign(R, {p, significant: sig(p), statistic: {F, df1, df2}, effect: {name: "eta squared", value: eta, label: etaLabel(eta)}, n: G.map((g) => g.n)});
+    R.verdict = sig(p) ? `Yes. The groups of ${s.by} differ in ${s.value}: at least one group has a different average. That is unlikely to be chance. The test does not say which one; compare the averages below.` : `No clear difference. The group averages of ${s.value} lie no further apart than chance can explain. That does not prove they are equal.`;
+    R.short = `F(${df1}, ${df2}) = ${fmt(F)}`;
+    R.table = {head: [s.by, "n", "mean", "sd"], rows: G.map((g) => [g.group, g.n, fmt(g.mean), fmt(g.sd)])};
+    R.stats = [["F", fmt(F), "spread between the group averages compared with the spread inside the groups"], ["df", `${df1}, ${df2}`, "degrees of freedom (between, within)"], ["p", fmtP(p), "chance of such a spread between the groups if they were alike"], ["eta squared", `${fmt(eta)} (${etaLabel(eta)})`, "share of the variation in the values that the groups explain"]];
+    if (G.some((g) => g.n < 5)) R.warn = "A group has fewer than 5 values: the result is shaky.";
+  } else if (goal === "pairs") {
+    const names = [...new Set(rows.map((r) => lvl(r, s.by)).filter((g) => g != null))].sort(), G = groupRows(names).filter((g) => g.n >= 2), k = G.length;
+    if (k < 2) return {...R, error: "At least 2 groups with at least 2 values each are needed."};
+    const m = (k * (k - 1)) / 2, P = [];
+    for (let i = 0; i < k; i++) for (let j = i + 1; j < k; j++) { const w = welchOf(G[i].v, G[j].v), pc = Math.min(1, w.p * m), sp = Math.sqrt(((G[i].n - 1) * vari(G[i].v) + (G[j].n - 1) * vari(G[j].v)) / (G[i].n + G[j].n - 2)); P.push({a: G[i].group, b: G[j].group, diff: w.diff, p: w.p, pc, d: sp ? w.diff / sp : 0}); }
+    const clear = P.filter((x) => x.pc < alpha), big = P.reduce((t, x) => (Math.abs(x.d) > Math.abs(t.d) ? x : t));
+    Object.assign(R, {p: Math.min(...P.map((x) => x.pc)), significant: clear.length > 0, statistic: {pairs: m}, effect: {name: "largest Cohen's d", value: big.d, label: dLabel(big.d)}, n: G.map((g) => g.n)});
+    R.short = `${clear.length} of ${m} pairs`;
+    R.verdict = clear.length ? `Yes. ${clear.length} of ${m} pairs differ clearly in ${s.value}: ${clear.slice(0, 6).map((x) => `${x.a} and ${x.b}`).join("; ")}${clear.length > 6 ? "; …" : ""}. That is unlikely to be chance, even after correcting for the number of pairs.` : `No pair differs clearly in ${s.value} once the p-values are corrected for the ${m} pairs. That does not prove the groups are equal.`;
+    R.table = {head: ["pair", "difference", "p", "p corrected", "clear"], rows: P.map((x) => [`${x.a} – ${x.b}`, fmt(x.diff), fmtP(x.p), fmtP(x.pc), x.pc < alpha ? "yes" : ""])};
+    R.extras = [{title: "The groups", head: [s.by, "n", "mean", "sd"], rows: G.map((g) => [g.group, g.n, fmt(g.mean), fmt(g.sd)])}];
+    R.stats = [["pairs", String(m), "every group compared with every other group"], ["clear pairs", String(clear.length), "pairs whose corrected p-value is below " + alpha], ["correction", `p × ${m}`, "Bonferroni: each p-value is multiplied by the number of pairs"]];
+    if (G.some((g) => g.n < 15)) R.warn = "A group has fewer than 15 values: the result is shaky unless the values are roughly bell-shaped.";
+  } else if (goal === "before-after" || goal === "vs-value") {
+    let d, mu0 = 0, desc;
+    if (goal === "before-after") { const a = num(s.x), b = num(s.y); d = []; rows.forEach((_, i) => { if (Number.isFinite(a[i]) && Number.isFinite(b[i])) d.push(b[i] - a[i]); }); desc = `the change from ${s.x} to ${s.y}`; }
+    else { d = finite(num(s.value)); mu0 = Number(s.mu); if (!Number.isFinite(mu0)) return {...R, error: "Enter the value you expect as a number."}; desc = `the average of ${s.value}`; }
+    if (d.length < 2) return {...R, error: `At least 2 values are needed (found ${d.length}).`};
+    const T = tOne(d, mu0), dz = T.sd ? (T.m - mu0) / T.sd : 0, q = tCrit(T.df, alpha) * T.se;
+    Object.assign(R, {p: T.p, significant: sig(T.p), statistic: {t: T.t, df: T.df}, effect: {name: goal === "before-after" ? "Cohen's d (paired)" : "Cohen's d", value: dz, label: dLabel(dz)}, difference: T.m - mu0, ci: [T.m - mu0 - q, T.m - mu0 + q], n: T.n});
+    if (goal === "before-after") {
+      R.verdict = sig(T.p) ? `Yes. ${s.y} is ${T.m > 0 ? "higher" : "lower"} than ${s.x} by ${fmt(Math.abs(T.m))} on average. That is unlikely to be chance.` : `No clear change. On average ${s.y} is ${fmt(Math.abs(T.m))} ${T.m > 0 ? "higher" : "lower"} than ${s.x}, which chance alone can explain. That does not prove nothing changed.`;
+      R.stats = [["rows", fmt(T.n), "rows with both values"], ["average change", fmt(T.m), `${s.y} minus ${s.x}`]];
+    } else {
+      R.verdict = sig(T.p) ? `Yes. The average of ${s.value} (${fmt(T.m)}) is different from ${fmt(mu0)}. That is unlikely to be chance.` : `No clear difference. The average of ${s.value} is ${fmt(T.m)}; chance alone can explain its distance from ${fmt(mu0)}. That does not prove it equals ${fmt(mu0)}.`;
+      R.stats = [["n", fmt(T.n), "values used"], ["average", fmt(T.m), ""], ["sd", fmt(T.sd), "spread of the values"]];
+    }
+    R.short = `t(${fmt(T.df)}) = ${fmt(T.t)}`;
+    R.stats.push(["t", fmt(T.t), "how many standard errors the average lies from " + (goal === "before-after" ? "zero" : fmt(mu0))], ["df", fmt(T.df), "degrees of freedom"], ["p", fmtP(T.p), `chance of ${desc} being this far from ${fmt(mu0)} if it really were ${fmt(mu0)}`], [`${100 * (1 - alpha)} % interval`, `${fmt(R.ci[0])} to ${fmt(R.ci[1])}`, "where the true " + (goal === "before-after" ? "change" : "distance") + " probably lies"], [R.effect.name, `${fmt(dz)} (${dLabel(dz)})`, "size of the effect in units of the spread"]);
+    if (T.n < 15) R.warn = "Fewer than 15 values: the result is shaky unless the values are roughly bell-shaped.";
+  } else if (goal === "relation") {
+    const a = num(s.x), b = num(s.y), P = [];
+    rows.forEach((_, i) => { if (Number.isFinite(a[i]) && Number.isFinite(b[i])) P.push([a[i], b[i]]); });
+    if (P.length < 3) return {...R, error: `At least 3 rows with both values are needed (found ${P.length}).`};
+    const mx = mean(P.map((q) => q[0])), my = mean(P.map((q) => q[1]));
+    const sxx = P.reduce((t, q) => t + (q[0] - mx) ** 2, 0), syy = P.reduce((t, q) => t + (q[1] - my) ** 2, 0), sxy = P.reduce((t, q) => t + (q[0] - mx) * (q[1] - my), 0);
+    if (!sxx || !syy) return {...R, error: "One of the columns has the same value in every row, so there is nothing to compare."};
+    const r = sxy / Math.sqrt(sxx * syy), n = P.length, df = n - 2, t = r * Math.sqrt(df / Math.max(1e-300, 1 - r * r)), p = Math.abs(r) >= 1 ? 0 : pT(t, df), slope = sxy / sxx;
+    Object.assign(R, {p, significant: sig(p), statistic: {r, df}, effect: {name: "r squared", value: r * r, label: rLabel(r)}, n, slope});
+    R.verdict = sig(p) ? `Yes. ${s.x} and ${s.y} are linked: ${r > 0 ? "when one is higher, the other tends to be higher" : "when one is higher, the other tends to be lower"} (a ${rLabel(r)} link). That is unlikely to be chance.` : `No clear link. ${s.x} and ${s.y} show a ${rLabel(r)} link (r = ${fmt(r)}) that chance alone can explain. That does not prove there is none.`;
+    R.short = `r(${df}) = ${fmt(r)}`;
+    R.stats = [["n", fmt(n), "rows with both values"], ["r", `${fmt(r)} (${rLabel(r)})`, "−1 = opposite, 0 = no straight-line link, +1 = together"], ["r squared", fmt(r * r), "share of the variation of one that a straight line through the other explains"], ["slope", fmt(slope), `${s.y} changes by this much for 1 more of ${s.x}`], ["p", fmtP(p), "chance of a link at least this strong if there were none"]];
+    if (n < 10) R.warn = "Fewer than 10 rows: the result is shaky.";
+  } else if (goal === "categories") {
+    const T = new Map(), xs = new Set(), ys = new Set(); let n = 0;
+    for (const r of rows) { const a = lvl(r, s.x), b = lvl(r, s.y); if (a == null || b == null) continue; xs.add(a); ys.add(b); T.set(a + "\u0001" + b, (T.get(a + "\u0001" + b) ?? 0) + 1); n++; }
+    const X = [...xs].sort(), Y = [...ys].sort();
+    if (X.length < 2 || Y.length < 2) return {...R, error: "Each of the two columns needs at least 2 different values."};
+    if (X.length > 30 || Y.length > 30) return {...R, error: "A column with more than 30 different values is not a category. Choose another column."};
+    const rt = X.map((a) => Y.reduce((t, b) => t + (T.get(a + "\u0001" + b) ?? 0), 0)), ct = Y.map((b) => X.reduce((t, a) => t + (T.get(a + "\u0001" + b) ?? 0), 0));
+    let chi = 0, small = 0;
+    X.forEach((a, i) => Y.forEach((b, j) => { const e = (rt[i] * ct[j]) / n, o = T.get(a + "\u0001" + b) ?? 0; chi += (o - e) ** 2 / e; if (e < 5) small++; }));
+    const df = (X.length - 1) * (Y.length - 1), p = pChi2(chi, df), V = Math.sqrt(chi / (n * Math.min(X.length - 1, Y.length - 1)));
+    Object.assign(R, {p, significant: sig(p), statistic: {chi2: chi, df}, effect: {name: "Cramér's V", value: V, label: rLabel(V)}, n});
+    R.verdict = sig(p) ? `Yes. ${s.x} and ${s.y} are connected: the mix of ${s.x} is not the same in every ${s.y} group. That is unlikely to be chance.` : `No clear connection. The counts differ from "no connection" by no more than chance can explain. That does not prove there is none.`;
+    R.short = `χ²(${df}) = ${fmt(chi)}`;
+    R.table = {head: [`${s.x} \\ ${s.y}`, ...Y], rows: X.map((a) => [a, ...Y.map((b) => T.get(a + "\u0001" + b) ?? 0)])};
+    R.stats = [["n", fmt(n), "rows with both values"], ["chi-square", fmt(chi), "how far the counts are from “no connection”"], ["df", String(df), "degrees of freedom"], ["p", fmtP(p), "chance of counts this far off if there were no connection"], ["Cramér's V", `${fmt(V)} (${rLabel(V)})`, "strength of the connection, 0 to 1"]];
+    if (small > 0) R.warn = `${small} of ${X.length * Y.length} combinations are expected to have fewer than 5 rows: the p-value is unreliable.`;
+  } else if (goal === "repeated") {
+    if (s.subject === s.by) return {...R, error: "The subject and the condition must be different columns."};
+    const bySub = new Map(), conds = new Set();
+    for (const r of rows) { const a = lvl(r, s.subject), c = lvl(r, s.by), v = cast(r?.[s.value], types[s.value]); if (a == null || c == null || !Number.isFinite(v)) continue; conds.add(c); const m = bySub.get(a) ?? new Map(); (m.get(c) ?? m.set(c, []).get(c)).push(v); bySub.set(a, m); }
+    const C = [...conds].sort(), all = [...bySub.entries()], full = all.filter(([, m]) => C.every((c) => m.has(c)));
+    if (C.length < 2) return {...R, error: "The condition column needs at least 2 different values."};
+    if (full.length < 2) return {...R, error: `At least 2 ${s.subject} values need a measurement under every ${s.by} (found ${full.length}).`};
+    const X = full.map(([, m]) => C.map((c) => mean(m.get(c)))), n = X.length, k = C.length;
+    const cm = C.map((_, j) => mean(X.map((r) => r[j]))), sm = X.map((r) => mean(r)), gm = mean(sm);
+    const ssC = n * cm.reduce((t, x) => t + (x - gm) ** 2, 0), ssS = k * sm.reduce((t, x) => t + (x - gm) ** 2, 0), ssT = X.reduce((t, r) => t + r.reduce((u, x) => u + (x - gm) ** 2, 0), 0), ssE = ssT - ssC - ssS;
+    if (!(ssE > 1e-12)) return {...R, error: "There is no variation left after removing the differences between the subjects, so the test cannot be computed."};
+    const df1 = k - 1, df2 = (n - 1) * (k - 1), F = ssC / df1 / (ssE / df2), p = pF(F, df1, df2), eta = ssC / (ssC + ssE);
+    Object.assign(R, {p, significant: sig(p), statistic: {F, df1, df2}, effect: {name: "partial eta squared", value: eta, label: etaLabel(eta)}, n});
+    R.short = `F(${df1}, ${df2}) = ${fmt(F)}`;
+    R.verdict = sig(p) ? `Yes. ${s.value} differs between the ${s.by} conditions: at least one condition has a different average. That is unlikely to be chance.${k > 2 ? " The test does not say which one; see the pairs below." : ""}` : `No clear difference. The averages of ${s.value} under the ${s.by} conditions lie no further apart than chance can explain. That does not prove they are equal.`;
+    R.table = {head: [s.by, "n", "mean", "sd"], rows: C.map((c, j) => { const col = X.map((r) => r[j]); return [c, n, fmt(cm[j]), fmt(Math.sqrt(vari(col)))]; })};
+    R.stats = [["F", fmt(F), "differences between conditions compared with the leftover noise"], ["df", `${df1}, ${df2}`, "degrees of freedom (conditions, error)"], ["p", fmtP(p), "chance of conditions this far apart if they were alike"], ["partial eta squared", `${fmt(eta)} (${etaLabel(eta)})`, "share of the variation (after the subjects) that the conditions explain"], [s.subject, fmt(n), "subjects with every condition"]];
+    if (sig(p) && k > 2) {
+      const rowsP = [], m = (k * (k - 1)) / 2;
+      for (let i = 0; i < k; i++) for (let j = i + 1; j < k; j++) { const d = X.map((r) => r[i] - r[j]), w = pairOf(d), pc = Math.min(1, w.p * m); rowsP.push([`${C[i]} – ${C[j]}`, fmt(w.m), fmtP(w.p), fmtP(pc), pc < alpha ? "yes" : ""]); }
+      R.extras = [{title: "Which conditions differ?", head: ["pair", "difference", "p", "p corrected", "clear"], rows: rowsP, note: `Paired t-tests for every pair, with the p-value multiplied by the number of pairs (${m}, Bonferroni correction).`}];
+    }
+    const dropped = all.length - full.length; const w = [];
+    if (dropped) w.push(`${dropped} ${s.subject} value${dropped > 1 ? "s were" : " was"} left out because not every ${s.by} was measured.`);
+    if (k > 2) w.push("With three or more conditions the p-value can be too small if the changes between conditions vary a lot.");
+    if (n < 10) w.push("Fewer than 10 subjects: the result is shaky.");
+    if (w.length) R.warn = w.join(" ");
+  }
+  return R;
+}
+
+// The same test once for every value of a column ("for each shape…"). The p-values are corrected for the number of tests.
+export function runEach(rows, types, goal, s, alpha, col) {
+  const vals = [...new Set(rows.map((r) => r?.[col]).filter((v) => v != null && v !== "").map(String))].sort();
+  if (vals.length < 2) return {error: `"${col}" has fewer than 2 different values.`};
+  if (vals.length > 30) return {error: `"${col}" has more than 30 different values: choose a column with fewer.`};
+  const res = vals.map((v) => ({v, r: runStatTest(rows.filter((r) => String(r?.[col]) === v), types, goal, s, alpha)}));
+  const m = res.filter((x) => !x.r.error).length, f = (x) => x.toLocaleString("en-US", {maximumFractionDigits: 2});
+  return {
+    title: `For each ${col}`, head: [col, "n", "result", "p", "p corrected", "effect", "clear"],
+    rows: res.map(({v, r}) => r.error ? [v, "", r.error, "", "", "", ""] : [v, [].concat(r.n).reduce((a, b) => a + b, 0), r.short, fmtP(r.p), fmtP(Math.min(1, r.p * m)), `${f(r.effect.value)} (${r.effect.label})`, Math.min(1, r.p * m) < alpha ? "yes" : ""]),
+    note: `The same test, run separately for every ${col}. “p corrected” is p multiplied by the number of tests (${m}, Bonferroni correction): the more tests you run, the more likely chance alone gives a small p.`,
+    each: res.map(({v, r}) => ({value: v, ...r})),
+  };
+}
+const TT_CSS = `
+.dt.tt{max-width:100%;font:400 13.5px/1.5 var(--sans,inherit)}
+.dt.tt .tt-goals{padding:6px 12px 0}.dt.tt .tt-flow{margin-top:8px}.dt.tt .tt-fl{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--c-8b94a5, #8b94a5);margin:0 0 4px}
+.dt.tt .tt-chain{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px 0}.dt.tt .tt-chain .tt-goal{flex:0 1 270px;min-width:200px;position:relative}
+.dt.tt .tt-link{display:flex;flex-direction:column;align-items:center;justify-content:center;width:84px;color:var(--blue);font-size:18px;line-height:1;text-align:center}.dt.tt .tt-link small{font-size:10.5px;line-height:1.2;color:var(--c-6d7686, #6d7686);margin-top:2px;padding:0 4px}
+.dt.tt .tt-adv{display:inline-block;margin-bottom:3px;font-size:10px;letter-spacing:.03em;text-transform:uppercase;color:var(--blue);border:1px solid var(--blue);border-radius:9px;padding:0 6px}.dt.tt .tt-goal.on .tt-adv{background:var(--c-ffffff, #fff)}
+.dt.tt .tt-goal{text-align:left;border:1px solid var(--c-dfe3ea, #dfe3ea);background:var(--c-ffffff, #fff);color:inherit;border-radius:8px;padding:8px 10px;cursor:pointer;font:inherit;display:block;height:auto;width:auto}
+.dt.tt .tt-goal:hover{border-color:var(--blue)}.dt.tt .tt-goal b{display:block;font-weight:600;padding-right:0}.dt.tt .tt-goal small{display:block;color:var(--c-6d7686, #6d7686);font-size:12px;margin-top:2px}
+.dt.tt .tt-goal small.tt-m{color:var(--c-8b94a5, #8b94a5);font-size:11px;margin-top:5px}.dt.tt .tt-goal.on{border-color:var(--blue);background:var(--c-e8eefc, #e8eefc)}
+.dt.tt .tt-q{margin:12px 12px 0;padding:12px 14px;border-radius:8px;background:var(--c-f6f8fc, #f6f8fc);font-size:15px;line-height:2.1}
+.dt.tt .tt-q select,.dt.tt .tt-q input{font:600 14px var(--sans,inherit);color:var(--blue);background:var(--c-ffffff, #fff);border:1px solid var(--c-cccccc, #ccc);border-radius:6px;padding:2px 6px;height:auto;width:auto;max-width:220px}
+.dt.tt .tt-q input{width:90px}
+.dt.tt .tt-q hr{border:0;border-top:1px solid var(--c-dfe3ea, #dfe3ea);margin:6px 0 2px}
+.dt.tt .tt-extra{margin-top:14px}.dt.tt .tt-extra h4{margin:0;font-size:13.5px;font-weight:600}
+.dt.tt .tt-hint{padding:12px 14px;color:var(--c-6d7686, #6d7686)}
+.dt.tt .tt-res{padding:10px 14px 12px}
+.dt.tt .tt-verdict{font-size:15px;font-weight:600;padding:8px 12px;border-radius:8px;border-left:4px solid var(--c-b3b9c5, #b3b9c5);background:var(--c-f6f8fc, #f6f8fc)}
+.dt.tt .tt-verdict.yes{border-left-color:var(--blue)}.dt.tt .tt-verdict.err{border-left-color:#c0392b}
+.dt.tt .tt-warn{margin-top:6px;color:#a15c00;font-size:12.5px}
+.dt.tt table.st{border-collapse:collapse;margin:10px 0 0;width:auto!important;min-width:360px;font:400 13px/1.4 var(--sans,inherit);font-variant-numeric:tabular-nums}
+.dt.tt table.st th,.dt.tt table.st td{padding:3px 12px;text-align:right;border:0;height:auto;line-height:1.4;font-size:13px;white-space:nowrap;overflow:visible}
+.dt.tt table.st th{font-weight:600;border-bottom:1px solid var(--c-dfe3ea, #dfe3ea)}.dt.tt table.st th:first-child,.dt.tt table.st td:first-child{text-align:left}
+.dt.tt dl.tt-stats{display:grid;grid-template-columns:auto auto 1fr;gap:2px 14px;margin:10px 0 0;align-items:baseline}
+.dt.tt dl.tt-stats dt{font-weight:600}.dt.tt dl.tt-stats dd{margin:0;font-variant-numeric:tabular-nums}.dt.tt dl.tt-stats dd.h{color:var(--c-6d7686, #6d7686);font-size:12px}
+.dt.tt .tt-foot{margin-top:10px;font-size:12.5px;color:var(--c-6d7686, #6d7686)}.dt.tt .tt-foot select{font:inherit;color:inherit;border:1px solid var(--c-cccccc, #ccc);border-radius:5px;height:auto;width:auto;padding:0 3px;background:transparent}
+.dt.tt .tt-how{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:13px}.dt.tt .tt-how p{margin:6px 0}.dt.tt .tt-how .tt-name{color:var(--c-6d7686, #6d7686)}.dt.tt .tt-how .tt-name b{color:inherit}
+.dt.tt .dt-bar{border-radius:0 0 8px 8px}
+`;
+export function StatTest(data, options = {}) {
+  injectCSS();
+  for (const [id, css] of [["lop-stats-css", STATS_CSS], ["lop-tt-css", TT_CSS]]) if (!document.getElementById(id)) { const st = document.createElement("style"); st.id = id; st.textContent = css; document.head.append(st); }
+  const o = options ?? {};
+  const rows = Array.isArray(data) ? data : data == null ? [] : typeof data.toArray === "function" ? data.toArray() : typeof data[Symbol.iterator] === "function" ? Array.from(data) : [];
+  const all = columnsOf(rows), types = Object.fromEntries(all.map((c) => [c, inferType(rows, c)]));
+  if (o.goal != null && !(o.goal in TEST_GOALS)) throw new Error(`StatTest: unknown goal "${o.goal}". Available: ${Object.keys(TEST_GOALS).join(", ")}`);
+  for (const k of ["value", "by", "x", "y", "subject", "each"]) if (o[k] != null && !all.includes(o[k])) throw new Error(`StatTest: there is no column "${o[k]}" (${k})`);
+  const uniq = (c) => new Set(rows.map((r) => r?.[c]).filter((v) => v != null && v !== "").map(String));
+  const numCols = all.filter((c) => isNum(types[c])), catCols = all.filter((c) => { const n = uniq(c).size; return n >= 2 && n <= 30; }).sort((p, q) => isNum(types[p]) - isNum(types[q]));
+  const st = {goal: o.goal ?? null, value: o.value ?? null, by: o.by ?? null, a: o.groups?.[0] ?? null, b: o.groups?.[1] ?? null, x: o.x ?? null, y: o.y ?? null, mu: o.mu ?? null, alpha: o.alpha ?? 0.05, subject: o.subject ?? null, each: o.each ?? null, question: o.question ?? "two-groups"};
+  const INNER = Object.keys(TEST_GOALS).filter((k) => k !== "each" && k !== "pairs");
+  if (o.question != null && !INNER.includes(o.question)) throw new Error(`StatTest: unknown question "${o.question}". Available: ${INNER.join(", ")}`);
+  const core = () => (st.goal === "each" ? st.question : st.goal);   // the question that is asked (for "each": the chosen one, once per subgroup)
+  const groupsOf = (by) => (by ? [...uniq(by)].sort() : []);
+  function eff() {   // the choices with the defaults filled in
+    const e = {...st}; e.value ??= numCols[0]; e.by ??= catCols.find((c) => c !== e.value) ?? catCols[0];
+    const gl = groupsOf(e.by); if (!gl.includes(e.a)) e.a = gl[0]; if (!gl.includes(e.b) || e.b === e.a) e.b = gl.find((g) => g !== e.a);
+    if (core() === "categories") { e.x ??= catCols[0]; e.y ??= catCols.find((c) => c !== e.x); } else { e.x ??= numCols[0]; e.y ??= numCols.find((c) => c !== e.x) ?? numCols[0]; }
+    e.mu ??= 0;
+    if (core() === "repeated") {   // condition: the column with the fewer values; subject: the one with the most
+      const u = (c) => uniq(c).size, cands = all.filter((c) => c !== e.value && !isNum(types[c]) && u(c) >= 2);
+      e.by = st.by ?? [...cands].sort((p, q) => u(p) - u(q))[0]; e.subject ??= [...cands].filter((c) => c !== e.by).sort((p, q) => u(q) - u(p))[0];
+    }
+    if (st.goal === "each") e.each ??= catCols.find((c) => ![e.value, e.by, e.x, e.y, e.subject].includes(c)) ?? catCols[0];
+    return e;
+  }
+  const payload = () => {
+    const e = eff(), g = core(), d = {goal: st.goal ?? undefined, question: undefined, each: undefined, value: undefined, by: undefined, groups: undefined, x: undefined, y: undefined, mu: undefined, subject: undefined, alpha: st.alpha === 0.05 ? undefined : st.alpha};
+    if (g === "two-groups") Object.assign(d, {value: e.value, by: e.by, groups: [e.a, e.b]});
+    else if (g === "many-groups" || g === "pairs") Object.assign(d, {value: e.value, by: e.by});
+    else if (g === "repeated") Object.assign(d, {value: e.value, by: e.by, subject: e.subject});
+    else if (g === "vs-value") Object.assign(d, {value: e.value, mu: e.mu});
+    else if (g) Object.assign(d, {x: e.x, y: e.y});
+    if (st.goal === "each") Object.assign(d, {question: st.question, each: e.each});
+    return d;
+  };
+  let saved = JSON.stringify(payload()), result = null;
+  const esc = (x) => String(x).replace(/[&<>"]/g, (ch) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[ch]));
+  const host = h("div", {class: "dt stats tt"}), goalsBox = h("div", {class: "tt-goals"}), qBox = h("div", {}), resBox = h("div", {});
+  host.dtName = typeof o.name === "string" && o.name ? o.name : null;
+  const saveBtn = h("button", {class: "dt-save", title: "Write the goal and the choices into the cell's options", onclick: () => host.dispatchEvent(new CustomEvent("datatable-save", {bubbles: true, detail: payload()}))}, "Save");
+  function select(opts, value, set, title) { const s = h("select", {title}); for (const v of opts) { const op = h("option", {value: v}, v); if (v === value) op.selected = true; s.append(op); } s.addEventListener("change", () => set(s.value)); return s; }
+  function paintGoals() {
+    const card = (id, advanced) => { const g = TEST_GOALS[id]; return h("button", {class: "tt-goal" + (st.goal === id ? " on" : ""), onclick: () => { st.goal = id; update(); }}, advanced ? h("span", {class: "tt-adv"}, "advanced") : null, h("b", {}, g.title), h("small", {}, g.example), h("small", {class: "tt-m"}, g.method)); };
+    goalsBox.replaceChildren(...TEST_FLOW.map((f) => h("div", {class: "tt-flow"}, h("div", {class: "tt-fl"}, f.label),
+      h("div", {class: "tt-chain"}, f.chain.flatMap((id, i) => [i > 0 && f.links.length ? h("div", {class: "tt-link"}, h("span", {}, "→"), h("small", {}, f.links[i - 1])) : null, card(id, (i > 0 && f.links.length > 0) || id === "each")])))));
+  }
+  function paintQ() {
+    qBox.replaceChildren();
+    if (!st.goal) { qBox.append(h("div", {class: "tt-hint"}, "Choose what you want to find out. Then fill in the sentence with your columns.")); return; }
+    const e = eff(), q = h("div", {class: "tt-q"}), cg = core();
+    const anyCols = all.filter((c) => uniq(c).size >= 2), choose = (k, list, title) => select(list, e[k], (v) => { st[k] = v; if (k === "by") st.a = st.b = null; update(); }, title);
+    if (st.goal === "each") {
+      const sel = h("select", {title: "The question to answer in every subgroup"});
+      for (const id of INNER) { const op = h("option", {value: id}, TEST_GOALS[id].title); if (id === st.question) op.selected = true; sel.append(op); }
+      sel.addEventListener("change", () => { st.question = sel.value; update(); });
+      q.append("Answer the question ", sel, " separately for each ", select(catCols, e.each, (v) => { st.each = v; update(); }, "The column that splits the rows into subgroups"), ".", h("hr", {}));
+    }
+    for (const part of TEST_GOALS[cg].sentence) {
+      if (typeof part === "string") { q.append(part); continue; }
+      const k = Object.keys(part)[0];
+      if (k === "mu") { const i = h("input", {type: "number", step: "any", value: e.mu, title: "The value you expect"}); i.addEventListener("change", () => { st.mu = i.value === "" ? null : Number(i.value); update(); }); i.addEventListener("keydown", (ev) => ev.stopPropagation()); q.append(i); }
+      else if (k === "value") q.append(choose("value", numCols, "A numeric column"));
+      else if (k === "by") q.append(choose("by", cg === "repeated" ? anyCols : catCols, cg === "repeated" ? "The column with the conditions" : "The column that divides the rows into groups"));
+      else if (k === "subject") q.append(choose("subject", anyCols, "The column that says who or what was measured repeatedly"));
+      else if (k === "a" || k === "b") q.append(choose(k, groupsOf(e.by).filter((g) => k === "a" || g !== e.a), "A group"));
+      else q.append(choose(k, cg === "categories" ? catCols : numCols, cg === "categories" ? "A column with categories" : "A numeric column"));
+    }
+    qBox.append(q);
+  }
+  function paintResult() {
+    resBox.replaceChildren(); if (!st.goal) return;
+    const G = TEST_GOALS[st.goal], cg = core(), I = TEST_GOALS[cg], e = eff();
+    const need = ["two-groups", "many-groups", "pairs", "vs-value", "repeated"].includes(cg) ? numCols.length < 1 : cg === "categories" ? catCols.length < 2 : numCols.length < 2;
+    if (need || !rows.length) { resBox.append(h("div", {class: "tt-res"}, h("div", {class: "tt-verdict err"}, rows.length ? "This data has no suitable columns for this question." : "There are no rows yet. Choose a data source below."))); return; }
+    try {
+      if (st.goal === "each") {
+        const ea = runEach(rows, types, cg, e, st.alpha, e.each);
+        if (ea.error) result = {error: ea.error};
+        else {
+          const m = ea.rows.filter((r) => r[6] !== "" || r[3] !== "").length, clear = ea.rows.filter((r) => r[6] === "yes").length;
+          result = {goal: "each", significant: clear > 0, each: ea.each, table: {head: ea.head, rows: ea.rows}, stats: [], note: ea.note,
+            verdict: clear ? `The result is clear in ${clear} of ${m} ${e.each} values (after correcting for the number of tests).` : `The result is not clear in any ${e.each} value (after correcting for the number of tests). Each part has fewer rows than the whole data, so this does not prove there is nothing.`};
+        }
+      } else result = runStatTest(rows, types, st.goal, e, st.alpha);
+    } catch (err) { result = {error: err.message}; }
+    host.value = result;
+    const box = h("div", {class: "tt-res"});
+    if (result.error) box.append(h("div", {class: "tt-verdict err"}, result.error));
+    else {
+      box.append(h("div", {class: "tt-verdict " + (result.significant ? "yes" : "no")}, result.verdict));
+      if (result.warn) box.append(h("div", {class: "tt-warn"}, "⚠ " + result.warn));
+      if (result.table) box.append(h("table", {class: "st", html: `<thead><tr>${result.table.head.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${result.table.rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody>`}));
+      if (result.stats.length) box.append(h("dl", {class: "tt-stats"}, result.stats.flatMap(([k, v, hint]) => [h("dt", {}, k), h("dd", {}, v), h("dd", {class: "h"}, hint)])));
+    }
+    const extras = [...(result.extras ?? [])]; if (result.note) extras.push({title: "", head: [], rows: [], note: result.note, bare: true});
+    for (const x of extras) box.append(h("div", {class: "tt-extra"}, x.title ? h("h4", {}, x.title) : null, x.bare ? null : x.error ? h("div", {class: "tt-warn"}, x.error) : h("table", {class: "st", html: `<thead><tr>${x.head.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${x.rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody>`}), x.note ? h("div", {class: "tt-foot"}, x.note) : null));
+    const al = select(["0.10", "0.05", "0.01"], String(st.alpha.toFixed(2)), (v) => { st.alpha = Number(v); update(); }, "A p-value below this counts as a clear result");
+    box.append(h("div", {class: "tt-foot"}, "A p-value below ", al, " counts as a clear result."),
+      h("div", {class: "tt-how"}, h("p", {}, h("b", {}, "How does it work? "), G.what), st.goal === "each" ? h("p", {}, h("b", {}, "In every part: "), I.what) : null, h("p", {}, h("b", {}, "Be careful: "), G.care, st.goal === "each" ? " " + I.care : ""),
+        h("p", {class: "tt-name"}, "The test behind this is called the ", h("b", {}, st.goal === "each" ? `${I.method}` : G.method), st.goal === "each" ? ", run once per subgroup, with the Bonferroni correction. Now you know what to look up." : ". Now you know what to look up.")));
+    resBox.append(box);
+  }
+  // data source, name (the same bar as the other table cells)
+  const nameInput = h("input", {class: "dt-name", placeholder: "name (variable)", value: host.dtName ?? "", spellcheck: "false", title: "Variable name: other cells can use the result"});
+  nameInput.addEventListener("change", () => host.dispatchEvent(new CustomEvent("datatable-save", {bubbles: true, detail: {name: nameInput.value.trim() || undefined}})));
+  nameInput.addEventListener("keydown", (ev) => { if (ev.key === "Enter") nameInput.blur(); ev.stopPropagation(); });
+  let srcText = null, menu = null;
+  const srcBtn = h("button", {class: "dt-src", title: "Choose the data to test"});
+  const paintSrc = () => { srcBtn.innerHTML = `<span>${esc(srcText ?? "Select a data source…")}</span><span style="font-size:10px">▼</span>`; };
+  const closeMenu = () => { menu?.remove(); menu = null; };
+  const listSources = () => new Promise((res) => { host.dispatchEvent(new CustomEvent("datatable-sources", {bubbles: true, detail: {respond: res}})); setTimeout(() => res({cells: [], files: []}), 1500); });
+  const pick = (src) => {
+    const f = src?.file, qq = f && JSON.stringify(f), expr = typeof src === "string" ? src : /\.tsv$/i.test(f) ? `await FileAttachment(${qq}).tsv({typed: true})` : /\.json$/i.test(f) ? `await FileAttachment(${qq}).json()` : `await FileAttachment(${qq}).csv({typed: true})`;
+    host.dispatchEvent(new CustomEvent("datatable-save", {bubbles: true, detail: {$data: expr, value: undefined, by: undefined, groups: undefined, x: undefined, y: undefined, subject: undefined, each: undefined}}));
+  };
+  srcBtn.addEventListener("click", async (ev) => {
+    ev.stopPropagation(); if (menu) return closeMenu();
+    const main = bar.querySelector(".dt-bar-main"); main.style.position = "relative";
+    menu = h("div", {class: "dt-menu"}, h("h6", {}, "Loading…")); main.append(menu);
+    menu.style.left = srcBtn.offsetLeft + "px"; menu.style.bottom = main.clientHeight - srcBtn.offsetTop + 4 + "px";
+    const s = await listSources().catch(() => ({cells: [], files: []}));
+    if (!menu) return;
+    const item = (l, kind, src) => h("div", {class: "it", onclick: () => { closeMenu(); pick(src); }}, h("span", {}, l), h("small", {}, kind));
+    const none = (t) => h("div", {class: "it", style: "color:#8b94a5;cursor:default"}, t);
+    menu.replaceChildren(h("h6", {}, "Cells"), ...(s.cells.length ? s.cells.map((c) => item(c.name, c.type ?? "array", c.name)) : [none("No cell with rows yet. Run a cell that defines an array of objects.")]),
+      h("h6", {}, "File attachments"), ...(s.files.length ? s.files.map((f) => item(f, f.split(".").pop(), {file: f})) : [none("No .csv, .tsv or .json files in the files/ folder.")]));
+  });
+  const outside = (ev) => { if (menu && !menu.contains(ev.target) && ev.target !== srcBtn) closeMenu(); };
+  document.addEventListener("mousedown", outside);
+  const bar = h("div", {class: "dt-bar"}, h("div", {class: "dt-bar-icon", html: SVG.table}),
+    h("div", {class: "dt-bar-main"}, h("div", {class: "dt-row1"}, nameInput, srcBtn, h("span", {class: "dt-db", html: SVG.db})), h("div", {class: "dt-row2"}, saveBtn)));
+  function update() { paintGoals(); paintQ(); paintResult(); saveBtn.disabled = JSON.stringify(payload()) === saved; host.dispatchEvent(new Event("input", {bubbles: true})); }
+  host.append(goalsBox, qBox, resBox, bar);
+  update(); paintSrc();
+  requestAnimationFrame(() => host.dispatchEvent(new CustomEvent("datatable-info", {bubbles: true, detail: {respond: (l) => { srcText = l; paintSrc(); }}})));
+  host.destroy = () => { document.removeEventListener("mousedown", outside); closeMenu(); };
+  return host;
+}

@@ -78,6 +78,12 @@
           "type": "module"
         },
         {
+          "id": "stat-test",
+          "name": "Statistical test",
+          "description": "Is there a difference? Are they related? Choose by what you want to find out",
+          "type": "module"
+        },
+        {
           "id": "javascript-table",
           "name": "JavaScript table",
           "description": "Shows rows from a tabular dataset",
@@ -889,6 +895,7 @@
       "items": [
         "data-table",
         "stats",
+        "stat-test",
         "javascript-table",
         "table-sparklines",
         "markdown-table",

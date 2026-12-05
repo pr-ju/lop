@@ -46,7 +46,7 @@ export function js(v, ind = "") {
 }
 
 function locate(src, callIndex) {
-  const m = mask(src), re = /\b(?:DataTable|Stats)\s*\(/g;
+  const m = mask(src), re = /\b(?:DataTable|StatTest|Stats)\s*\(/g;
   let hit, k = 0, call = null;
   while ((hit = re.exec(src))) { if (m[hit.index] !== 1) continue; if (k++ === callIndex) { call = hit; break; } }
   if (!call) return {error: "Could not find the DataTable( call in this cell's code."};
