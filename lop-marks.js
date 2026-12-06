@@ -43,8 +43,10 @@ export function createLop(Plot, d3) {
         lines.push(cur);
         return lines;
       };
-      const put = (str, x, y, rotate) => { const t = doc.createElementNS(NS, "text"); t.setAttribute("transform", `translate(${x},${y})${rotate ? ` rotate(${rotate})` : ""}`); t.textContent = str; g.append(t); };
+      let tag = 0;
+      const put = (str, x, y, rotate) => { const t = doc.createElementNS(NS, "text"); t.setAttribute("data-k", tag); t.setAttribute("transform", `translate(${x},${y})${rotate ? ` rotate(${rotate})` : ""}`); t.textContent = str; g.append(t); };
       this.list.forEach((nameText, k) => {
+        tag = k;
         const across = wrap(nameText, cw), along = wrap(nameText, ch), x = ml + (onAxes ? k : k + 0.5) * cw, y = H - mb - (k + 0.5) * ch;
         const top = mt - (onlyUpper ? far : near) - 2, bottom = H - mb + (onlyUpper ? near : far) + 10;   // baselines: the last line at the top, the first line at the bottom
         across.forEach((l, t) => { if (sides.includes("top")) put(l, x, top - (across.length - 1 - t) * line, 0); if (sides.includes("bottom")) put(l, x, bottom + t * line, 0); });
@@ -242,7 +244,7 @@ export function createLop(Plot, d3) {
   // internal coordinate system (the axes at x = 0, 1, 2, …, every attribute rescaled to 0…1), so the colour scale, legend, tooltip and the line options of Plot work.
   function paracoords(data, o = {}) {
     const rows = Array.from(data ?? []);
-    const {x: _x, y: _y, attr, ticks = 5, size, labels = {}, axes = false, aspect = 0.5, channels: userChannels = {}, tip, ...rest} = o;
+    const {x: _x, y: _y, attr, ticks = 5, size, labels = {}, axes = false, aspect = 0.5, reorder = true, channels: userChannels = {}, tip, ...rest} = o;
     const has = (key) => rows.some((r) => r && typeof r === "object" && key in r);
     const cols = attr ?? (rows.length ? Object.keys(rows[0]).filter((k) => rows.some((r) => typeof r?.[k] === "number")).slice(0, 6) : []);
     if (!Array.isArray(cols) || cols.length < 2) throw new Error("Lop.paracoords: attr needs at least two columns, for example attr: [\"flipper_length_mm\", \"body_mass_g\"]");
@@ -298,6 +300,7 @@ export function createLop(Plot, d3) {
     const m = {marginTop: 44, marginRight: Math.max(44, half(name(cols[n - 1]))), marginBottom: 20, marginLeft: Math.max(48, half(name(cols[0])))};   // only room for the names and the tick labels, the axes use the rest of the width
     if (!axes) marks.push(new TakeAxesAway(m));
     marks.margins = m; marks.aspect = aspect;
+    if (reorder) { marks.rebuild = (a) => paracoords(data, {...o, attr: a}); marks.attr = cols; marks.direction = "right"; }
     const w = cell * n;
     marks.plotOptions = {x: {axis: null, domain: [0, n - 1]}, y: {axis: null, domain: [0, 1]}, width: w + m.marginLeft + m.marginRight, height: w * aspect + m.marginTop + m.marginBottom, ...m};
     return marks;
@@ -309,7 +312,7 @@ export function createLop(Plot, d3) {
   // layout: "tree" (default; a ribbon for every path of categories so far) or "layer" (a ribbon for every pair of neighbouring categories).
   function parasets(data, o = {}) {
     const rows = Array.from(data ?? []);
-    const {x: _x, y: _y, attr, layout = "tree", fillOpacity = 0.4, tip, labels = {}, order = {}, gap = 0.03, aspect = 0.6, axes = false, labelSize = 10, direction = "down"} = o;
+    const {x: _x, y: _y, attr, layout = "tree", reorder = true, fillOpacity = 0.4, tip, labels = {}, order = {}, gap = 0.03, aspect = 0.6, axes = false, labelSize = 10, direction = "down"} = o;
     const has = (key) => rows.some((r) => r && typeof r === "object" && key in r);
     if (layout !== "tree" && layout !== "layer") throw new Error(`Lop.parasets: layout "${layout}" is unknown. Use "tree" (ribbons follow the whole path, the default) or "layer" (ribbons only between neighbouring attributes).`);
     if (direction !== "down" && direction !== "right") throw new Error(`Lop.parasets: direction "${direction}" is unknown. Use "down" (top down, the default) or "right" (left to right).`);
@@ -389,7 +392,7 @@ export function createLop(Plot, d3) {
     if (down) {   // the first attribute has its categories above the bars, the others below; the names of the attributes stand at the left of their row
       marks.push(tag(bar[0].map((b) => ({x: along(mid(b)), y: n - 1 + hw, t: String(b.v)})), {textAnchor: "middle", lineAnchor: "bottom", dy: -4}));
       marks.push(tag(bar.slice(1).flat().map((b) => ({x: along(mid(b)), y: n - 1 - b.i - hw, t: String(b.v)})), {textAnchor: "middle", lineAnchor: "top", dy: 4}));
-      marks.push(Plot.text(cols.map((c, i) => ({x: 0, y: n - 1 - i, t: name(c)})), {x: "x", y: "y", text: "t", textAnchor: "end", dx: -10, fontWeight: "bold", fontSize: 11, fill: "currentColor", fillOpacity: 0.7}));
+      marks.push(Plot.text(cols.map((c, i) => ({x: 0, y: n - 1 - i, t: name(c)})), {x: "x", y: "y", text: "t", textAnchor: "end", dx: -10, fontWeight: "bold", fontSize: 11, fill: "currentColor", fillOpacity: 0.7, className: "lop-attr"}));
       m = {marginTop: 28, marginRight: 24, marginBottom: 28, marginLeft: Math.min(160, d3.max(cols, (c) => name(c).length) * 6.4 + 18)};
     } else {   // the categories of the first attribute at the left of the bars, of the others at the right; the names of the attributes above
       marks.push(tag(bar[0].map((b) => ({x: -hw, y: mid(b), t: String(b.v)})), {textAnchor: "end", dx: -5}));
@@ -399,6 +402,7 @@ export function createLop(Plot, d3) {
     }
     if (!axes) marks.push(new TakeAxesAway(m));
     marks.margins = m; marks.aspect = aspect;
+    if (reorder) { marks.rebuild = (a) => parasets(data, {...o, attr: a}); marks.attr = cols; marks.direction = down ? "down" : "right"; }
     const w = Math.max(360, 140 * (n - 1));
     marks.plotOptions = {x: {axis: null, domain: down ? [0, 1] : [0, n - 1]}, y: {axis: null, domain: down ? [0, n - 1] : [0, 1]}, width: w + m.marginLeft + m.marginRight, height: w * aspect + m.marginTop + m.marginBottom, ...m};
     return marks;
@@ -409,32 +413,81 @@ export function createLop(Plot, d3) {
   // and is laid out again when that space changes.
   const plotOf = Plot.plot.__orig ?? Plot.plot;
   const layoutOf = (list) => { for (const x of [list].flat()) if (Array.isArray(x)) { if (x.margins) return x; const r = layoutOf(x); if (r) return r; } };
+  const findRebuild = (marks) => { for (const x of [marks].flat()) if (Array.isArray(x)) { if (x.rebuild) return x; const r = findRebuild(x); if (r) return r; } };
+  const substitute = (list, from, to) => (list === from ? to : Array.isArray(list) ? list.map((m) => substitute(m, from, to)) : list);
+
+  // Drag the name of an attribute to another place to change the order: the name follows the pointer, and on release onSwap(k, j) is called
+  // (the attribute k goes to place j). The texts of a name carry data-k (Names) or are the children of g.lop-attr (parasets, top down).
+  function enhance(svg, dir, onSwap) {
+    const hs = new Map(), add = (k, e) => hs.set(k, [...(hs.get(k) ?? []), e]);
+    svg.querySelectorAll("[data-k]").forEach((e) => add(+e.getAttribute("data-k"), e));
+    svg.querySelectorAll("g.lop-attr text").forEach((e, k) => add(k, e));
+    if (hs.size < 2) return;
+    const vert = dir === "down", pos = (r) => (vert ? [r.top, r.bottom] : [r.left, r.right]);
+    const center = (k) => { const rs = hs.get(k).map((e) => pos(e.getBoundingClientRect())); return (Math.min(...rs.map((r) => r[0])) + Math.max(...rs.map((r) => r[1]))) / 2; };
+    for (const [k, els] of hs) for (const el of els) {
+      el.style.cursor = "grab"; el.style.touchAction = "none"; el.style.userSelect = "none";
+      el.addEventListener("pointerdown", (ev) => {
+        ev.preventDefault(); try { el.setPointerCapture(ev.pointerId); } catch {} el.style.cursor = "grabbing";
+        const from = vert ? ev.clientY : ev.clientX, centers = [...hs.keys()].map(center), orig = els.map((e) => e.getAttribute("transform") ?? "");
+        const move = (e) => { const d = (vert ? e.clientY : e.clientX) - from; els.forEach((t, i) => { t.setAttribute("transform", `translate(${vert ? 0 : d},${vert ? d : 0}) ${orig[i]}`); t.style.opacity = 0.5; }); };
+        const up = (e) => {
+          el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); el.style.cursor = "grab";
+          const at = vert ? e.clientY : e.clientX;
+          const j = centers.reduce((best, c, i) => (Math.abs(c - at) < Math.abs(centers[best] - at) ? i : best), 0);
+          if (j !== k) onSwap(k, j); else els.forEach((t, i) => { t.setAttribute("transform", orig[i]); t.style.opacity = ""; });
+        };
+        el.addEventListener("pointermove", move); el.addEventListener("pointerup", up);
+      });
+    }
+  }
+
   function plot(options = {}) {
-    const found = collect(options.marks ?? []);
-    let defaults = {};
-    for (const d of found) defaults = merge(defaults, d);
-    const opts = merge(defaults, options), lay = layoutOf(options.marks), m = lay?.margins;
-    if (found.length && options.grid === true) delete opts.grid;   // the scales of a matrix are internal: its grid is the grid option of Lop.splom
-    // the size for a total width w: without a height of your own the aspect of the chart gives it (1 for the matrix); with a height of your own that height is used,
-    // and for the matrix, which stays square, it is the largest size that fits (the matrix gets narrower than the cell)
-    const fit = (w) => {
-      if (!m) return options.height != null ? {width: w, height: options.height} : {width: w};
-      const aspect = lay.aspect ?? 1, iw = w - m.marginLeft - m.marginRight, vert = m.marginTop + m.marginBottom;
-      if (options.height == null) return {width: w, height: iw * aspect + vert};
-      if (!lay.fixedAspect) return {width: w, height: options.height};
-      const side = Math.max(1, Math.min(iw, (options.height - vert) / aspect));
-      return {width: side + m.marginLeft + m.marginRight, height: side * aspect + vert};
+    const target = findRebuild(options.marks);
+    let attr = target?.attr, active = target;
+    // everything that depends on the marks (the Lop marks bring plot options and a layout along)
+    const setup = (marks) => {
+      const found = collect(marks ?? []);
+      let defaults = {};
+      for (const d of found) defaults = merge(defaults, d);
+      const opts = merge(defaults, {...options, marks}), lay = layoutOf(marks), m = lay?.margins;
+      if (found.length && options.grid === true) delete opts.grid;   // the scales of a matrix are internal: its grid is the grid option of Lop.splom
+      // the size for a total width w: without a height of your own the aspect of the chart gives it (1 for the matrix); with a height of your own that height is used,
+      // and for the matrix, which stays square, it is the largest size that fits (the matrix gets narrower than the cell)
+      const fit = (w) => {
+        if (!m) return options.height != null ? {width: w, height: options.height} : {width: w};
+        const aspect = lay.aspect ?? 1, iw = w - m.marginLeft - m.marginRight, vert = m.marginTop + m.marginBottom;
+        if (options.height == null) return {width: w, height: iw * aspect + vert};
+        if (!lay.fixedAspect) return {width: w, height: options.height};
+        const side = Math.max(1, Math.min(iw, (options.height - vert) / aspect));
+        return {width: side + m.marginLeft + m.marginRight, height: side * aspect + vert};
+      };
+      return {found, opts, fit};
     };
-    if (options.width != null) return plotOf.call(Plot, {...opts, ...fit(options.width)});
-    if (!found.length || typeof ResizeObserver === "undefined") return plotOf.call(Plot, opts);
+    let S = setup(options.marks);
+    if (options.width != null) return plotOf.call(Plot, {...S.opts, ...S.fit(options.width)});
+    if (!S.found.length || typeof ResizeObserver === "undefined") return plotOf.call(Plot, S.opts);
     const box = document.createElement("div");
     box.style.width = "100%";
     let last = 0;
+    const draw = () => {
+      const svg = plotOf.call(Plot, {...S.opts, ...S.fit(last)});
+      box.replaceChildren(svg);   // in one step: the old picture is replaced by the new one, there is no empty frame in between
+      if (active) enhance(svg.tagName === "svg" ? svg : svg.querySelector("svg") ?? svg, active.direction, (k, j) => {
+        const next = attr.slice(); next.splice(j, 0, ...next.splice(k, 1));
+        const rebuilt = active.rebuild(next);
+        S = setup(substitute(options.marks, active, rebuilt));
+        attr = next; active = rebuilt;
+        box.value = next; box.dispatchEvent(new CustomEvent("input", {bubbles: true}));
+        draw();
+      });
+    };
+    if (attr) box.value = attr;
     new ResizeObserver(() => {
       const w = Math.floor(box.clientWidth);
       if (!w || w === last) return;
       last = w;
-      box.replaceChildren(plotOf.call(Plot, {...opts, ...fit(w)}));
+      draw();
     }).observe(box);
     return box;
   }
