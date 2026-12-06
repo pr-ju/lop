@@ -447,7 +447,8 @@ export function createLop(Plot, d3) {
     }
     svg.append(arrows);
     // the dragged name follows the pointer (d pixels from its place) and is shown in full strength
-    const shift = (k, d) => hs.get(k)?.forEach((t) => { const o = t.getAttribute("transform") ?? ""; t.setAttribute("transform", `translate(${vert ? 0 : d},${vert ? d : 0}) ${o}`); t.style.opacity = 1; t.style.fill = "#2563eb"; t.style.cursor = "grabbing"; });
+    const home = new Map(), shift = (k, d) => hs.get(k)?.forEach((t) => { if (!home.has(t)) home.set(t, t.getAttribute("transform") ?? ""); const o = home.get(t);   // the original place: shift is called again on every move, the offsets must not add up
+      t.setAttribute("transform", `translate(${vert ? 0 : d},${vert ? d : 0}) ${o}`); t.style.opacity = 1; t.style.fill = "#2563eb"; t.style.cursor = "grabbing"; });
     return {centers, shift};
   }
 
