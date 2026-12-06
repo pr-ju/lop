@@ -208,7 +208,7 @@ const CSS = `
 .dt td{color:var(--cell-color,var(--c-333333, #333));height:var(--row-h,20px);padding:0 12px;line-height:var(--lh,var(--row-h,20px));font-size:var(--cell-fs,13px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dt td.num{text-align:right;font-variant-numeric:tabular-nums}
 .dt td .nul{color:var(--c-b3b9c5, #b3b9c5)}
-.dt tbody tr:hover td{background:var(--c-f7f9fd, #f7f9fd)}
+.dt tbody tr:hover td{background:var(--c-f7f9fd, #f7f9fd)}.dt tbody tr.co-sel td{background:var(--c-dbe7ff, #dbe7ff)}.dt tbody tr.co-dim td{opacity:.4}.dt tbody tr.co-hov td{background:var(--c-fff1c2, #fff1c2);opacity:1}
 .dt [data-sel] {background:var(--c-f3f6fd, #f3f6fd) !important}
 .dt th.h{padding:6px 12px 0;position:sticky}
 .dt .hn{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--lab-fs,13px);line-height:22px;height:22px;display:flex;align-items:center;gap:6px}
@@ -285,7 +285,7 @@ const pct = (n, total) => (total ? Math.round((n / total) * 100) : 0);
 
 /**
  * Mounts the table. input = array of row objects (or null while no source is chosen).
- * opts: {cfg, label, onConfig(cfg), onRows(rows), listSources(): Promise<{cells:[{name,type}], files:[name]}>, onSource(src), onName(name), error}
+ * opts: {coordinator (a Coordinator of the same rows: selection and hover are shared with the Lop charts), cfg, label, onConfig(cfg), onRows(rows), listSources(): Promise<{cells:[{name,type}], files:[name]}>, onSource(src), onName(name), error}
  */
 export function mountDataTable(host, input, opts) {
   injectCSS();
@@ -327,6 +327,7 @@ export function mountDataTable(host, input, opts) {
     let idx = rows.map((_, i) => i);
     for (const f of cfg.filters) { if (!allCols.includes(f.col)) continue; const v = colVals(f.col), t = typeOf(f.col); idx = idx.filter((i) => testFilter(v[i], f, t)); }
     if (search) { const cols = visible(); idx = idx.filter((i) => cols.some((c) => String(rows[i]?.[c] ?? "").toLowerCase().includes(search))); }
+    if (onlySel && co?.selection) idx = idx.filter((i) => co.selection.has(i));
     base = idx;
     if (withSummaries) summaries = new Map();
     let sel = idx;
@@ -384,8 +385,11 @@ export function mountDataTable(host, input, opts) {
   const searchBox = h("input", {type: "text", placeholder: "Search", spellcheck: "false"}), count = h("span", {class: "fcount"});
   searchBox.addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { search = searchBox.value.trim().toLowerCase(); changed(true); }, 150); });
   searchBox.addEventListener("keydown", (e) => e.stopPropagation());
+  const co = opts.coordinator ?? null;   // rows are identified by their place in the input rows, which are co.data
+  let picked = new Set(), onlySel = false, curBody = null, unsub = null;
+  const onlyBtn = co ? h("button", {class: "dt-reset", title: "Show only the rows that are selected in the charts and the table", onclick: () => { onlySel = !onlySel; onlyBtn.style.background = onlySel ? "var(--c-dbe7ff, #dbe7ff)" : ""; refresh(); }}, "Selected only") : null;
   const resetBtn = h("button", {class: "dt-reset", style: "display:none", title: "Clear the selections in the charts", onclick: () => { selections = {}; changed(false, true); }}, "Reset");
-  const foot = h("div", {class: "foot"}, cfg.name ? h("span", {class: "fname"}, cfg.name) : null, h("label", {class: "dt-searchw", html: '<svg viewBox="0 0 20 20" width="17" height="17"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="1.8"/></svg>'}, searchBox), h("span", {class: "grow"}), resetBtn, count);
+  const foot = h("div", {class: "foot"}, cfg.name ? h("span", {class: "fname"}, cfg.name) : null, h("label", {class: "dt-searchw", html: '<svg viewBox="0 0 20 20" width="17" height="17"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="1.8"/></svg>'}, searchBox), h("span", {class: "grow"}), onlyBtn, resetBtn, count);
   // ---- "+": insert a new column / edit an expression column (embedded mode). Saved as `derive: {name: "expression"}` in the cell's code.
   let editing = null;                       // {orig, entry, saved}
   const colNames = (except) => new Set([...columnsOf(baseRows), ...derived.filter((d) => d !== except).map((d) => d.name)]);
@@ -554,12 +558,27 @@ export function mountDataTable(host, input, opts) {
   let ths = {}, charts = {}, rowH = Math.max(1, parseFloat(getComputedStyle(root).getPropertyValue("--row-h")) || 20) + 1, winRender = () => {};
   const WIN_BUF = 25;   // rows drawn above and below the visible ones
   scroll.addEventListener("scroll", () => winRender(false), {passive: true});
-  { const ro = new ResizeObserver(() => winRender(false)); ro.observe(scroll); cleanups.push(() => ro.disconnect()); }
+  { const ro = new ResizeObserver(() => { if (co && !unsub && root.isConnected) unsub = co.subscribe(onCo, root); winRender(false); }); ro.observe(scroll); cleanups.push(() => ro.disconnect(), () => unsub?.()); }
   function changed(filtersOrTypes, skipSummaryReset) {
     compute(!!filtersOrTypes && !skipSummaryReset);
     if (filtersOrTypes && !skipSummaryReset) { /* summaries rebuilt lazily */ }
     paintTabs(); renderTable(); emitCfg(); opts.onRows?.(project());
+    if (co && filtersOrTypes === false && skipSummaryReset) syncCo();   // the selections in the column charts are a brush: they go to the coordinator
   }
+  // ---- coordination: the rows selected by clicking (Shift / Ctrl / Cmd adds or takes away) and the selections in the column charts are this table's brush; the rows selected
+  // anywhere are marked, the rest fades, and the row under the pointer (here or in a chart) is highlighted
+  function refresh() { compute(false); paintTabs(); renderTable(); emitCfg(); opts.onRows?.(project()); }
+  function syncCo() {
+    const prof = Object.keys(selections).length ? new Set(view) : null, chosen = picked.size ? picked : null;
+    co.select(root, prof && chosen ? new Set([...chosen].filter((i) => prof.has(i))) : prof ?? chosen, {replace: !!chosen});   // picking rows replaces the brushes of the charts (a brush AND one row is mostly nothing)
+  }
+  const rowClass = (ri) => { const sel = co.selection, hov = co.hover; return [sel ? (sel.has(ri) ? "co-sel" : "co-dim") : "", hov?.has(ri) ? "co-hov" : ""].filter(Boolean).join(" "); };
+  const paintRows = () => { if (co && curBody) for (const tr of curBody.querySelectorAll("tr[data-r]")) tr.className = rowClass(+tr.dataset.r); };
+  const onCo = (what) => {
+    if (!co.hasClause(root) && picked.size) picked.clear();   // another chart took the selection over, or it was cleared
+    if (what === "selection" && onlySel) refresh(); else paintRows();
+    if (what === "hover") rowHover(co.hover?.size === 1 ? [...co.hover][0] : null);
+  };
   function widthOf(c) { return Math.min(maxW, Math.max(minW, cfg.widths[c] ?? defW)); }
 
   function renderTable() {
@@ -574,7 +593,7 @@ export function mountDataTable(host, input, opts) {
     charts = {}; ths = {};
     const corner = h("th", {class: "idx"}, h("button", {title: "Show / hide the toolbar", html: SVG.chevron, onclick: () => { root.classList.toggle("nobar"); cfg.hideBar = root.classList.contains("nobar") || undefined; emitCfg(); }}));
     const thead = h("thead", {}, h("tr", {}, corner, cols.map(headerCell)));
-    const tbody = h("tbody");
+    const tbody = h("tbody"); curBody = tbody;
     const [s0] = cfg.slice, from = Math.max(0, +s0 || 0), n = shown.length;
     // Only the rows on screen (and a buffer above and below) exist as HTML; a spacer row above and one below stand for the rest, so the
     // scrollbar has the length of all rows. The rows have one height, measured from the first one drawn.
@@ -586,7 +605,7 @@ export function mountDataTable(host, input, opts) {
     const drawRows = (a, b) => {
       for (let el = spTop.nextSibling; el && el !== spBot; el = spTop.nextSibling) el.remove();
       const frag = document.createDocumentFragment();
-      for (let k = a; k < b; k++) { const ri = shown[k], tr = h("tr", {"data-r": ri}, h("td", {class: "idx"}, String(from + k))); for (const c of cols) tr.append(cell(ri, c)); frag.append(tr); }
+      for (let k = a; k < b; k++) { const ri = shown[k], tr = h("tr", {"data-r": ri, ...(co ? {class: rowClass(ri)} : {})}, h("td", {class: "idx"}, String(from + k))); for (const c of cols) tr.append(cell(ri, c)); frag.append(tr); }
       spBot.before(frag); wa = a; wb = b;
     };
     winRender = (force) => {
@@ -604,8 +623,15 @@ export function mountDataTable(host, input, opts) {
     scroll.replaceChildren(table);
     scroll.scrollTop = keep;
     winRender(true);
-    tbody.addEventListener("mouseover", (e) => { const tr = e.target.closest("tr"); if (tr && tr.dataset.r !== undefined && tr.dataset.r !== hoverRow) { hoverRow = tr.dataset.r; rowHover(+hoverRow); } });
-    tbody.addEventListener("mouseleave", () => { hoverRow = null; rowHover(null); });
+    tbody.addEventListener("mouseover", (e) => { const tr = e.target.closest("tr"); if (tr && tr.dataset.r !== undefined && tr.dataset.r !== hoverRow) { hoverRow = tr.dataset.r; rowHover(+hoverRow); co?.setHover([+hoverRow]); } });
+    tbody.addEventListener("mouseleave", () => { hoverRow = null; rowHover(null); co?.setHover(null); });
+    if (co) tbody.addEventListener("click", (e) => {
+      const tr = e.target.closest("tr"); if (!tr || tr.dataset.r === undefined || String(getSelection()).length) return;   // not while text is being selected
+      const ri = +tr.dataset.r;
+      if (e.shiftKey || e.ctrlKey || e.metaKey) { if (picked.has(ri)) picked.delete(ri); else picked.add(ri); }
+      else if (picked.size === 1 && picked.has(ri)) picked.clear(); else picked = new Set([ri]);
+      syncCo();
+    });
     resetBtn.style.display = Object.keys(selections).length ? "" : "none";
     count.textContent = `${view.length === rows.length ? "" : `${view.length.toLocaleString("en-US")} of `}${rows.length.toLocaleString("en-US")} rows` + (shown.length !== view.length ? ` · showing ${shown.length.toLocaleString("en-US")}` : "");
   }
@@ -830,6 +856,8 @@ export const EXAMPLES = [
 const LAYOUT_KEYS = ["color", "fontFamily", "height", "profileHeight", "rowHeight", "minColumnWidth", "maxColumnWidth", "rootFontSize", "columnLabelFontSize", "lineHeight", "indexColumnWidth"];
 export function DataTable(data, options = {}) {
   const o = options ?? {};
+  const co = o.coordinator ?? (data?.isCoordinator ? data : null);   // with a Coordinator the rows are its rows (a row is identified by its place in them)
+  if (co) data = co.data;
   let rows = Array.isArray(data) ? data : data == null ? [] : typeof data.toArray === "function" ? data.toArray() : typeof data[Symbol.iterator] === "function" ? Array.from(data) : [];
   const derive = Object.entries(o.derive ?? {}).map(([name, f]) => {
     if (typeof f === "string") { try { return {name, expr: f, fn: compileExpr(f)}; } catch (e) { throw new SyntaxError(`derive "${name}": ${e.message}`); } }
@@ -841,7 +869,7 @@ export function DataTable(data, options = {}) {
   const host = document.createElement("div");
   host.value = rows;
   const t = mountDataTable(host, rows, {
-    embedded: true, layout, derive,
+    embedded: true, layout, derive, coordinator: co,
     onDerive: (d) => host.dispatchEvent(new CustomEvent("datatable-save", {bubbles: true, detail: d.remove !== undefined ? {$deriveRemove: [d.remove]} : {$derive: {[d.name]: d.expr}, $deriveRemove: d.orig && d.orig !== d.name ? [d.orig] : undefined}})),
     cfg: Object.fromEntries(Object.entries({name: o.name || undefined, filters: o.filters, sort: o.sort, columns: o.columns, slice: o.slice, types: o.types, widths: o.widths, hideBar: o.toolbar === false ? true : undefined}).filter(([, v]) => v !== undefined)),
     listSources: () => new Promise((res) => { host.dispatchEvent(new CustomEvent("datatable-sources", {bubbles: true, detail: {respond: res}})); setTimeout(() => res({cells: [], files: []}), 1500); }),

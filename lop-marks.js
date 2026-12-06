@@ -28,8 +28,8 @@ export function Coordinator(data, {resolve = "intersect"} = {}) {
     selected: {get: () => (selection ? rows.filter((_, i) => selection.has(i)) : [])},   // the selected rows (none: an empty array)
     value: {get: () => co.selected}
   });
-  co.select = (source, indices) => {   // source: the chart that speaks; indices: the rows its brush selects, or null to take its brush away
-    if (resolve === "single") clauses.clear();
+  co.select = (source, indices, {replace = false} = {}) => {   // source: the chart that speaks; indices: the rows its brush selects, or null to take its brush away; replace: the other charts' brushes go (picking single rows)
+    if (resolve === "single" || (replace && indices != null)) clauses.clear();
     if (indices == null) clauses.delete(source); else clauses.set(source, new Set(indices));
     selection = combine(); tell("selection");
   };
