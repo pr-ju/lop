@@ -5,6 +5,41 @@
 //   Lop.plot({…})                                           like Plot.plot, and adds the plot settings the Lop marks need (no axes, the size of the matrix)
 // createLop(Plot, d3) gets the libraries of the notebook (index.html and the exported page hand them over).
 
+// Coordinator(data, {resolve}): the state that Lop charts (and the data table) of one dataset share: which rows are selected and which row is under the pointer.
+// A chart tells it what its user did (select, setHover), it tells every other chart that subscribed. Rows are identified by their index in co.data.
+// resolve: how the brushes of several charts combine: "intersect" (a row must be in all of them; default), "union" (in any), "single" (the latest replaces the others).
+export function Coordinator(data, {resolve = "intersect"} = {}) {
+  if (!["intersect", "union", "single"].includes(resolve)) throw new Error(`Coordinator: resolve "${resolve}" is unknown. Use "intersect" (default), "union" or "single".`);
+  const rows = Array.from(data ?? []), co = new EventTarget(), clauses = new Map(), subs = new Set();   // clauses: chart -> the Set of rows its brush selects
+  let selection = null, hovered = null;   // Sets of row indices, or null (nothing selected, nothing hovered)
+  const tell = (what) => {
+    for (const f of [...subs]) { if (f.owner && f.owner.isConnected === false) subs.delete(f); else f(what); }   // a chart that left the page is dropped
+    co.dispatchEvent(new CustomEvent("input", {detail: what}));
+  };
+  const combine = () => {
+    const sets = [...clauses.values()];
+    if (!sets.length) return null;
+    if (resolve === "union") return new Set(sets.flatMap((x) => [...x]));
+    return new Set([...sets[0]].filter((i) => sets.every((x) => x.has(i))));
+  };
+  Object.defineProperties(co, {
+    isCoordinator: {value: true}, data: {value: rows}, resolve: {value: resolve},
+    selection: {get: () => selection}, hover: {get: () => hovered},
+    selected: {get: () => (selection ? rows.filter((_, i) => selection.has(i)) : [])},   // the selected rows (none: an empty array)
+    value: {get: () => co.selected}
+  });
+  co.select = (source, indices) => {   // source: the chart that speaks; indices: the rows its brush selects, or null to take its brush away
+    if (resolve === "single") clauses.clear();
+    if (indices == null) clauses.delete(source); else clauses.set(source, new Set(indices));
+    selection = combine(); tell("selection");
+  };
+  co.hasClause = (source) => clauses.has(source);
+  co.clear = () => { clauses.clear(); selection = null; tell("selection"); };
+  co.setHover = (indices) => { const next = indices == null ? null : new Set(indices); if (!next && !hovered) return; hovered = next; tell("hover"); };
+  co.subscribe = (fn, owner) => { fn.owner = owner; subs.add(fn); return () => subs.delete(fn); };
+  return co;
+}
+
 export function createLop(Plot, d3) {
   // options of a dot that may be a column name, a function or an array: they are read from the original row, not from the point the matrix draws
   const CHANNELS = new Set(["r", "fill", "fillOpacity", "stroke", "strokeOpacity", "strokeWidth", "opacity", "title", "href", "target", "ariaLabel", "symbol", "rotate", "z", "filter"]);
@@ -243,8 +278,9 @@ export function createLop(Plot, d3) {
   // Lop.paracoords(data, {attr, stroke, tip, …}): parallel coordinates, one line per row across one axis per attribute. Like Lop.splom: Plot marks in an
   // internal coordinate system (the axes at x = 0, 1, 2, …, every attribute rescaled to 0…1), so the colour scale, legend, tooltip and the line options of Plot work.
   function paracoords(data, o = {}) {
-    const rows = Array.from(data ?? []);
-    const {x: _x, y: _y, attr, ticks = 5, size, labels = {}, axes = false, aspect = 0.5, reorder = true, channels: userChannels = {}, tip, ...rest} = o;
+    const co = o.coordinator ?? (data?.isCoordinator ? data : null) ?? Coordinator(data);   // without a coordinator the chart is its own: brushing works in it alone
+    const rows = Array.from(o.coordinator?.data ?? (data?.isCoordinator ? data.data : data) ?? []);
+    const {x: _x, y: _y, coordinator: _co, attr, ticks = 5, size, labels = {}, axes = false, aspect = 0.5, reorder = true, channels: userChannels = {}, tip, ...rest} = o;
     const has = (key) => rows.some((r) => r && typeof r === "object" && key in r);
     const cols = attr ?? (rows.length ? Object.keys(rows[0]).filter((k) => rows.some((r) => typeof r?.[k] === "number")).slice(0, 6) : []);
     if (!Array.isArray(cols) || cols.length < 2) throw new Error("Lop.paracoords: attr needs at least two columns, for example attr: [\"flipper_length_mm\", \"body_mass_g\"]");
@@ -259,8 +295,8 @@ export function createLop(Plot, d3) {
     const name = (c) => labels[c] ?? label(c);
 
     // a row with a missing value in one of the attributes is left out
-    const pts = [];
-    for (let k = 0; k < rows.length; k++) if (cols.every((_, i) => Number.isFinite(val[i][k]))) cols.forEach((_, i) => pts.push({k, x: i, y: u(i, val[i][k])}));
+    const pts = [], kept = [];   // kept: the rows that are drawn, in the order of their lines
+    for (let k = 0; k < rows.length; k++) if (cols.every((_, i) => Number.isFinite(val[i][k]))) { kept.push(k); cols.forEach((_, i) => pts.push({k, x: i, y: u(i, val[i][k])})); }
 
     const wrap = (v) => {
       if (typeof v === "function") return (p) => v(rows[p.k], p.k);
@@ -300,7 +336,80 @@ export function createLop(Plot, d3) {
     const m = {marginTop: 44, marginRight: Math.max(44, half(name(cols[n - 1])) + (reorder ? 14 : 0)), marginBottom: 20, marginLeft: Math.max(48, half(name(cols[0])) + (reorder ? 14 : 0))};   // only room for the names and the tick labels, the axes use the rest of the width
     if (!axes) marks.push(new TakeAxesAway(m));
     marks.margins = m; marks.aspect = aspect;
-    if (reorder) { marks.rebuild = (a) => paracoords(data, {...o, attr: a}); marks.attr = cols; marks.direction = "right"; }
+    if (reorder) { marks.rebuild = (a) => paracoords(data, {...o, attr: a, coordinator: co}); marks.attr = cols; marks.direction = "right"; }
+    marks.coordinator = co;
+    marks.interact = (svg, st, {source}) => {   // brushing along the axes (a range on an axis; several axes: a row must be in all) and the look of selection and hover
+      const W = +svg.getAttribute("width"), H = +svg.getAttribute("height"), iw = W - m.marginLeft - m.marginRight, ih = H - m.marginTop - m.marginBottom;
+      if (!(iw > 0 && ih > 0)) return null;
+      const X = (i) => m.marginLeft + (i / (n - 1)) * iw, Y = (t) => H - m.marginBottom - t * ih;   // the internal coordinates (axis i, 0…1) to pixels
+      const pyOf = (i, v) => Y(u(i, v)), valAt = (i, py) => ext[i][0] + ((((H - m.marginBottom - py) / ih) - pad) / (1 - 2 * pad)) * (ext[i][1] - ext[i][0]);
+      const clamp = (i, v) => Math.min(ext[i][1], Math.max(ext[i][0], v));
+      const NS = "http://www.w3.org/2000/svg", layer = document.createElementNS(NS, "g");
+      svg.append(layer);
+      const toSvg = (e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+      const bands = [], hits = [];
+      const bandOf = (i) => {
+        const b = st.brushes.get(cols[i]); bands[i].style.display = b ? "" : "none";
+        if (b) { bands[i].setAttribute("y", pyOf(i, b[1])); bands[i].setAttribute("height", Math.max(1, pyOf(i, b[0]) - pyOf(i, b[1]))); }
+      };
+      const commit = () => {
+        if (!st.brushes.size) return co.select(source, null);
+        const picked = [];
+        for (let k = 0; k < rows.length; k++) if ([...st.brushes].every(([c, [lo, hi]]) => { const v = val[cols.indexOf(c)]?.[k]; return v >= lo && v <= hi; })) picked.push(k);
+        co.select(source, picked);
+      };
+      cols.forEach((_, i) => {
+        const band = document.createElementNS(NS, "rect"), hit = document.createElementNS(NS, "rect");
+        band.setAttribute("x", X(i) - 5); band.setAttribute("width", 10); band.setAttribute("rx", 2); band.setAttribute("fill", "currentColor"); band.setAttribute("fill-opacity", 0.18);
+        band.setAttribute("stroke", "currentColor"); band.setAttribute("stroke-opacity", 0.7); band.style.pointerEvents = "none"; band.style.display = "none";
+        hit.setAttribute("x", X(i) - 12); hit.setAttribute("width", 24); hit.setAttribute("y", Y(1 - pad / 2)); hit.setAttribute("height", Y(pad / 2) - Y(1 - pad / 2));
+        hit.setAttribute("fill", "transparent"); hit.style.cursor = "crosshair"; hit.style.touchAction = "none";
+        layer.append(hit, band); bands.push(band); hits.push(hit); bandOf(i);
+        const zone = (py) => {   // where on an existing brush the pointer is
+          const b = st.brushes.get(cols[i]); if (!b) return "new";
+          const top = pyOf(i, b[1]), bottom = pyOf(i, b[0]);
+          if (py < top - 4 || py > bottom + 4) return "new";
+          return Math.abs(py - top) <= 5 ? "top" : Math.abs(py - bottom) <= 5 ? "bottom" : "move";
+        };
+        hit.addEventListener("pointermove", (e) => { hit.style.cursor = {new: "crosshair", top: "ns-resize", bottom: "ns-resize", move: "grab"}[zone(toSvg(e).y)]; });
+        hit.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          const col = cols[i], start = toSvg(e).y, mode = zone(start), was = st.brushes.get(col)?.slice();
+          let moved = false;
+          const move = (ev) => {
+            const p = toSvg(ev).y; if (Math.abs(p - start) > 2) moved = true;
+            const v = clamp(i, valAt(i, p));
+            if (mode === "new") { const a = clamp(i, valAt(i, start)); st.brushes.set(col, [Math.min(a, v), Math.max(a, v)]); }
+            else if (mode === "top") st.brushes.set(col, [Math.min(v, was[0]), Math.max(v, was[0])]);
+            else if (mode === "bottom") st.brushes.set(col, [Math.min(v, was[1]), Math.max(v, was[1])]);
+            else { const d = Math.min(ext[i][1] - was[1], Math.max(ext[i][0] - was[0], valAt(i, p) - valAt(i, start))); st.brushes.set(col, [was[0] + d, was[1] + d]); }
+            bandOf(i); commit();
+          };
+          const up = () => {
+            window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
+            const b = st.brushes.get(col);
+            if ((mode === "new" && !moved) || (b && Math.abs(pyOf(i, b[0]) - pyOf(i, b[1])) < 3)) { st.brushes.delete(col); bandOf(i); commit(); }   // a click, or a sliver: the brush goes away
+          };
+          window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+        });
+      });
+      // the lines: selected rows keep their colour, the others fade; the row under the pointer (in any chart) is drawn strong
+      const paths = [...svg.querySelectorAll('g[aria-label="line"] path')];
+      const lines = paths.length === kept.length ? paths : [];
+      lines.forEach((p, j) => { p.addEventListener("pointerenter", () => co.setHover([kept[j]])); p.addEventListener("pointerleave", () => co.setHover(null)); });
+      const restyle = () => {
+        if (st.brushes.size && !co.hasClause(source)) { st.brushes.clear(); cols.forEach((_, i) => bandOf(i)); }   // another chart took the selection over (resolve: "single") or it was cleared
+        const sel = co.selection, hov = co.hover;
+        lines.forEach((p, j) => {
+          const r = kept[j];
+          if (!sel && !hov) { p.style.removeProperty("stroke-opacity"); p.style.removeProperty("stroke-width"); return; }
+          const on = hov?.has(r), inSel = sel?.has(r);
+          p.style.strokeOpacity = on ? 1 : sel ? (inSel ? 0.8 : 0.06) : 0.1;
+          if (on) p.style.strokeWidth = 3; else if (sel && inSel) p.style.strokeWidth = 1.6; else p.style.removeProperty("stroke-width");
+        });
+      };
+      return {restyle};
+    };
     const w = cell * n;
     marks.plotOptions = {x: {axis: null, domain: [0, n - 1]}, y: {axis: null, domain: [0, 1]}, width: w + m.marginLeft + m.marginRight, height: w * aspect + m.marginTop + m.marginBottom, ...m};
     return marks;
@@ -413,7 +522,8 @@ export function createLop(Plot, d3) {
   // and is laid out again when that space changes.
   const plotOf = Plot.plot.__orig ?? Plot.plot;
   const layoutOf = (list) => { for (const x of [list].flat()) if (Array.isArray(x)) { if (x.margins) return x; const r = layoutOf(x); if (r) return r; } };
-  const findRebuild = (marks) => { for (const x of [marks].flat()) if (Array.isArray(x)) { if (x.rebuild) return x; const r = findRebuild(x); if (r) return r; } };
+  const findMark = (marks, key) => { for (const x of [marks].flat()) if (Array.isArray(x)) { if (x[key]) return x; const r = findMark(x, key); if (r) return r; } };
+  const findRebuild = (marks) => findMark(marks, "rebuild");
   const substitute = (list, from, to) => (list === from ? to : Array.isArray(list) ? list.map((m) => substitute(m, from, to)) : list);
 
   // Reordering. enhance() makes the names of the attributes draggable and adds small arrows (move one place back / forward) to a rendered chart.
@@ -481,7 +591,8 @@ export function createLop(Plot, d3) {
     const box = document.createElement("div");
     box.style.width = "100%";
     let last = 0;
-    let drag = null, view = null;   // drag: the attribute that is held (its place k) and the pointer position
+    let drag = null, view = null, ix = null, unsub = null;
+    const shared = {brushes: new Map()};   // what the interaction keeps between two drawings (the brushes, by name of the attribute)   // drag: the attribute that is held (its place k) and the pointer position
     const reorderTo = (k, j) => {
       const next = attr.slice(); next.splice(j, 0, ...next.splice(k, 1));
       const rebuilt = active.rebuild(next);
@@ -507,12 +618,18 @@ export function createLop(Plot, d3) {
         step: (k, d) => reorderTo(k, k + d)
       }) : null;
       if (view && drag) view.shift(drag.k, drag.pos - view.centers[drag.k]);
+      const plotSvg = svg.tagName === "svg" ? svg : svg.querySelector(":scope > svg") ?? svg.querySelector("svg") ?? svg;
+      const lm = findMark(current, "interact");
+      ix = lm ? lm.interact(plotSvg, shared, {source: box}) : null;
+      ix?.restyle();
     };
     if (attr) box.value = attr;
     new ResizeObserver(() => {
       const w = Math.floor(box.clientWidth);
       if (!w || w === last) return;
       last = w;
+      const co = findMark(current, "coordinator")?.coordinator;
+      if (co && !unsub) unsub = co.subscribe(() => ix?.restyle(), box);   // charts of one coordinator redraw their highlighting when another one changes it
       draw();
     }).observe(box);
     return box;
@@ -524,5 +641,5 @@ export function createLop(Plot, d3) {
     Plot.plot = hand;
   } catch {}
 
-  return {splom, paracoords, pcp: paracoords, parasets, plot};
+  return {splom, paracoords, pcp: paracoords, parasets, plot, Coordinator};
 }

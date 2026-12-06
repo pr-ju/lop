@@ -9,7 +9,7 @@ const lib = new Library();
 const G = typeof lib.Generators === "function" ? lib.Generators() : lib.Generators;
 const builtin = async (n) => (typeof lib[n] === "function" ? lib[n]() : lib[n]);
 const {DataTable, Stats} = await import(URL.createObjectURL(new Blob([D.datatable], {type: "text/javascript"})));
-const {createLop} = await import(URL.createObjectURL(new Blob([D.lopmarks], {type: "text/javascript"})));
+const {createLop, Coordinator} = await import(URL.createObjectURL(new Blob([D.lopmarks], {type: "text/javascript"})));
 const {titanic} = await import(URL.createObjectURL(new Blob([D.lopdata], {type: "text/javascript"})));
 let lopLib;   // Lop: made when a cell first asks for it, with the Plot and d3 of the notebook
 const values = new Map(); // last value of every top-level name (the Data table's expressions can use other cells' names)
@@ -46,7 +46,7 @@ const width = () => G.observe((notify) => {
   return () => ro.disconnect();
 });
 
-const runtime = new Runtime({...lib, Mutable: () => Mutable, DataTable: () => DataTable, Stats: () => Stats, titanic: () => titanic, Lop: () => (lopLib ??= Promise.all([builtin("Plot"), builtin("d3")]).then(([P, d3]) => createLop(P, d3))), FileAttachment: () => FileAttachment, width});
+const runtime = new Runtime({...lib, Mutable: () => Mutable, DataTable: () => DataTable, Stats: () => Stats, titanic: () => titanic, Coordinator: () => Coordinator, Lop: () => (lopLib ??= Promise.all([builtin("Plot"), builtin("d3")]).then(([P, d3]) => createLop(P, d3))), FileAttachment: () => FileAttachment, width});
 const main = runtime.module();
 const el = (tag, cls) => Object.assign(document.createElement(tag), {className: cls ?? ""});
 const render = (v) => { const d = el("div"); new Inspector(d).fulfilled(v); return d; };
