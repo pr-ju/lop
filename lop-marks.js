@@ -420,8 +420,9 @@ export function createLop(Plot, d3) {
   // coordinate system (the attributes at x = 0, 1, 2, …; the height 0…1). No colour: the ribbons are grey (colour is kept for interaction).
   // layout: "tree" (default; a ribbon for every path of categories so far) or "layer" (a ribbon for every pair of neighbouring categories).
   function parasets(data, o = {}) {
-    const rows = Array.from(data ?? []);
-    const {x: _x, y: _y, attr, layout = "tree", reorder = true, fillOpacity = 0.4, tip, labels = {}, order = {}, gap = 0.03, aspect = 0.6, axes = false, labelSize = 10, direction = "down"} = o;
+    const co = o.coordinator ?? (data?.isCoordinator ? data : null) ?? Coordinator(data);   // without a coordinator the chart is its own: selecting works in it alone
+    const rows = Array.from(o.coordinator?.data ?? (data?.isCoordinator ? data.data : data) ?? []);
+    const {x: _x, y: _y, coordinator: _co, attr, layout = "tree", reorder = true, fillOpacity = 0.4, tip, labels = {}, order = {}, gap = 0.03, aspect = 0.6, axes = false, labelSize = 10, direction = "down"} = o;
     const has = (key) => rows.some((r) => r && typeof r === "object" && key in r);
     if (layout !== "tree" && layout !== "layer") throw new Error(`Lop.parasets: layout "${layout}" is unknown. Use "tree" (ribbons follow the whole path, the default) or "layer" (ribbons only between neighbouring attributes).`);
     if (direction !== "down" && direction !== "right") throw new Error(`Lop.parasets: direction "${direction}" is unknown. Use "down" (top down, the default) or "right" (left to right).`);
@@ -458,7 +459,7 @@ export function createLop(Plot, d3) {
       for (const r of rows) {
         const path = cols.slice(0, i + 2).map((c, k) => catIndex[k].get(key(cat(r, c))));   // categories of the attributes up to i + 1
         const a = path[i], b = path[i + 1], f = tree ? path.slice(0, i).reduce((t, v) => t * maxCats + v, 0) : 0, id = tree ? path.join("|") : a + "|" + b;   // tree: one ribbon for every path; layer: for every pair
-        if (!groups.has(id)) groups.set(id, {i, a, b, f, count: 0, path});
+        if (!groups.has(id)) groups.set(id, {i, a, b, f, count: 0, path, id: i + ":" + id});
         groups.get(id).count++;
       }
       const list = [...groups.values()];
@@ -511,7 +512,86 @@ export function createLop(Plot, d3) {
     }
     if (!axes) marks.push(new TakeAxesAway(m));
     marks.margins = m; marks.aspect = aspect;
-    if (reorder) { marks.rebuild = (a) => parasets(data, {...o, attr: a}); marks.attr = cols; marks.direction = down ? "down" : "right"; }
+    if (reorder) { marks.rebuild = (a) => parasets(data, {...o, attr: a, coordinator: co}); marks.attr = cols; marks.direction = down ? "down" : "right"; }
+    marks.coordinator = co;
+    // Selecting: click a ribbon (all rows on that path of categories) or a bar (all rows with that category); Shift / Ctrl / Cmd adds or takes away; a click on the background clears.
+    // Selected rows show as a darker part inside every ribbon and bar they touch (the share of selected rows), the rest of the chart fades. The same for the row(s) under the pointer.
+    marks.interact = (svg, st, {source}) => {
+      const W = +svg.getAttribute("width"), H = +svg.getAttribute("height"), iw = W - m.marginLeft - m.marginRight, ih = H - m.marginTop - m.marginBottom;
+      if (!(iw > 0 && ih > 0)) return null;
+      st.items ??= new Map();   // the clicked ribbons and bars, as conditions {attribute: category}: they stay when the order of the attributes changes
+      const PX = down ? (x, y) => [m.marginLeft + x * iw, H - m.marginBottom - (y / (n - 1)) * ih] : (x, y) => [m.marginLeft + (x / (n - 1)) * iw, H - m.marginBottom - y * ih];
+      const NS = "http://www.w3.org/2000/svg", layer = document.createElementNS(NS, "g");
+      layer.style.pointerEvents = "none";
+      const areaG = svg.querySelector('g[aria-label="area"]'), barG = [...svg.querySelectorAll('g[aria-label="rect"]')].pop();
+      (barG ?? svg).after(layer);
+      const ribbonPaths = areaG ? [...areaG.querySelectorAll("path")] : [], barPaths = barG ? [...barG.querySelectorAll("rect")] : [];
+      const rowKey = (r, c) => key(cat(rows[r], c));
+      const matches = (r, cond) => Object.entries(cond).every(([c, v]) => rowKey(r, c) === v);
+      const rowsOf = (cond) => { const out = []; for (let r = 0; r < rows.length; r++) if (matches(r, cond)) out.push(r); return out; };
+      const ribbonCond = (g) => Object.fromEntries((tree ? g.path.map((v, p) => [cols[p], key(cats[p][v])]) : [[cols[g.i], key(cats[g.i][g.a])], [cols[g.i + 1], key(cats[g.i + 1][g.b])]]));
+      const barList = bar.flat(), ribbonId = new Map(ribbons.map((g, k) => [g.id, k]));
+      const commit = () => {
+        if (!st.items.size) return co.select(source, null);
+        const picked = new Set();
+        for (let r = 0; r < rows.length; r++) for (const cond of st.items.values()) if (matches(r, cond)) { picked.add(r); break; }
+        co.select(source, picked);
+      };
+      const choose = (id, cond, e) => {
+        const add = e.shiftKey || e.ctrlKey || e.metaKey;
+        if (add) { if (st.items.has(id)) st.items.delete(id); else st.items.set(id, cond); }
+        else if (st.items.size === 1 && st.items.has(id)) st.items.clear();
+        else { st.items.clear(); st.items.set(id, cond); }
+        commit();
+      };
+      const wire = (el, id, cond) => {
+        el.style.cursor = "pointer";
+        el.addEventListener("click", (e) => { e.stopPropagation(); choose(id, cond, e); });
+        el.addEventListener("pointerenter", () => co.setHover(rowsOf(cond)));
+        el.addEventListener("pointerleave", () => co.setHover(null));
+      };
+      if (ribbonPaths.length === ribbons.length) ribbonPaths.forEach((p, k) => wire(p, "r" + k, ribbonCond(ribbons[k])));
+      if (barPaths.length === barList.length) barPaths.forEach((p, k) => wire(p, "b" + k, {[cols[barList[k].i]]: key(barList[k].v)}));
+      svg.addEventListener("click", (e) => { const g = e.target.parentNode; if (st.items.size && (e.target === svg || (g?.getAttribute?.("aria-label") === "rect" && g.getAttribute("fill") === "none"))) { st.items.clear(); commit(); } });
+      // how many of the rows in a set are in every ribbon and every bar
+      const countsOf = (set) => {
+        const ribbon = new Array(ribbons.length).fill(0), barCount = new Array(barList.length).fill(0), offset = [];
+        bar.forEach((list, i) => { offset[i] = barList.indexOf(list[0]); });
+        for (const r of set) {
+          if (!rows[r]) continue;
+          const p = cols.map((c, k) => catIndex[k].get(key(cat(rows[r], c))));
+          for (let i = 0; i < n; i++) barCount[offset[i] + p[i]]++;
+          for (let i = 0; i < n - 1; i++) { const k = ribbonId.get(i + ":" + (tree ? p.slice(0, i + 2).join("|") : p[i] + "|" + p[i + 1])); if (k !== undefined) ribbon[k]++; }
+        }
+        return {ribbon, barCount};
+      };
+      const curve = down ? d3.area().x0((d) => d.x1).x1((d) => d.x2).y((d) => d.y).curve(d3.curveBumpY) : d3.area().x((d) => d.x).y0((d) => d.y1).y1((d) => d.y2).curve(d3.curveBumpX);
+      const paint = (set, strength) => {
+        const {ribbon, barCount} = countsOf(set), mk = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); layer.append(e); return e; };
+        ribbons.forEach((g, k) => {
+          if (!ribbon[k]) return;
+          const h = ribbon[k] * unit, at = (i, top, side) => { const [x, y] = down ? PX(0, n - 1 - i + side * hw) : PX(i - side * hw, 0); return down ? {x1: PX(along(top), 0)[0], x2: PX(along(top - h), 0)[0], y} : {x, y1: PX(0, top - h)[1], y2: PX(0, top)[1]}; };
+          const d = curve(down ? [at(g.i + 1, g.y2b, 1), at(g.i, g.y2a, -1)] : [at(g.i, g.y2a, -1), at(g.i + 1, g.y2b, 1)]);
+          mk("path", {d, fill: "currentColor", "fill-opacity": strength});
+        });
+        barList.forEach((b, k) => {
+          if (!barCount[k]) return;
+          const h = barCount[k] * unit;
+          const [x1, y1] = down ? PX(along(b.top), n - 1 - b.i + hw) : PX(b.i - hw, b.top), [x2, y2] = down ? PX(along(b.top - h), n - 1 - b.i - hw) : PX(b.i + hw, b.top - h);
+          mk("rect", {x: Math.min(x1, x2), y: Math.min(y1, y2), width: Math.abs(x2 - x1), height: Math.abs(y2 - y1), fill: "currentColor", "fill-opacity": strength === 1 ? 1 : 0.9});
+        });
+      };
+      const restyle = () => {
+        if (st.items.size && !co.hasClause(source)) st.items.clear();   // another chart took the selection over, or it was cleared
+        const sel = co.selection, hov = co.hover;
+        layer.replaceChildren();
+        if (areaG) areaG.style.fillOpacity = sel || hov ? 0.12 : "";
+        if (barG) barG.style.fillOpacity = sel || hov ? 0.25 : "";
+        if (sel) paint(sel, 0.6);
+        if (hov) paint(hov, 1);
+      };
+      return {restyle};
+    };
     const w = Math.max(360, 140 * (n - 1));
     marks.plotOptions = {x: {axis: null, domain: down ? [0, 1] : [0, n - 1]}, y: {axis: null, domain: down ? [0, n - 1] : [0, 1]}, width: w + m.marginLeft + m.marginRight, height: w * aspect + m.marginTop + m.marginBottom, ...m};
     return marks;
