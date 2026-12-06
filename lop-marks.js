@@ -502,7 +502,7 @@ export function createLop(Plot, d3) {
     const draw = () => {
       const svg = plotOf.call(Plot, {...S.opts, ...S.fit(last)});
       box.replaceChildren(svg);   // in one step: the old picture is replaced by the new one, there is no empty frame in between
-      view = active ? enhance(svg.tagName === "svg" ? svg : svg.querySelector("svg") ?? svg, active.direction, {
+      view = active ? enhance(svg.tagName === "svg" ? svg : svg.querySelector(":scope > svg") ?? svg.querySelector("svg") ?? svg, active.direction, {
         start: (k, pos) => { drag = {k, pos}; window.addEventListener("pointermove", onMove); window.addEventListener("pointerup", onEnd); window.addEventListener("pointercancel", onEnd); },
         step: (k, d) => reorderTo(k, k + d)
       }) : null;
