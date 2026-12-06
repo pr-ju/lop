@@ -424,7 +424,8 @@ export function createLop(Plot, d3) {
     svg.querySelectorAll("[data-k]").forEach((e) => add(+e.getAttribute("data-k"), e));
     svg.querySelectorAll("g.lop-attr text").forEach((e, k) => add(k, e));
     if (hs.size < 2) return null;
-    const vert = dir === "down", ks = [...hs.keys()], base = svg.getBoundingClientRect();
+    const vert = dir === "down", ks = [...hs.keys()], sc = svg.getScreenCTM?.() ?? {a: 1, d: 1, e: svg.getBoundingClientRect().left, f: svg.getBoundingClientRect().top};   // screen position of the drawing: if the page scales it, positions are converted back to its own units
+    const ux = (x) => (x - sc.e) / sc.a, uy = (y) => (y - sc.f) / sc.d;
     const box = (k) => { const rs = hs.get(k).map((e) => e.getBoundingClientRect()); return {l: Math.min(...rs.map((r) => r.left)), r: Math.max(...rs.map((r) => r.right)), t: Math.min(...rs.map((r) => r.top)), b: Math.max(...rs.map((r) => r.bottom))}; };
     const centers = ks.map((k) => { const x = box(k); return vert ? (x.t + x.b) / 2 : (x.l + x.r) / 2; });
     const NS = "http://www.w3.org/2000/svg", arrows = document.createElementNS(NS, "g");
@@ -435,9 +436,9 @@ export function createLop(Plot, d3) {
       t.addEventListener("pointerenter", () => t.setAttribute("fill-opacity", 1)); t.addEventListener("pointerleave", () => t.setAttribute("fill-opacity", 0.35));
       t.addEventListener("click", () => hooks.step(k, step)); arrows.append(t);
     };
-    const edge = Math.min(...ks.map((k) => box(k).l)) - base.left;   // the arrows of a column of names stand in one line
+    const edge = ux(Math.min(...ks.map((k) => box(k).l)));   // the arrows of a column of names stand in one line
     for (const k of ks) {
-      const x = box(k), l = x.l - base.left, r = x.r - base.left, cy = (x.t + x.b) / 2 - base.top;
+      const x = box(k), l = ux(x.l), r = ux(x.r), cy = uy((x.t + x.b) / 2);
       if (vert) { if (k > 0) arrow("▲", edge - 10, cy - 6, k, -1); if (k < ks.length - 1) arrow("▼", edge - 10, cy + 6, k, 1); }
       else { if (k > 0) arrow("◀", l - 10, cy, k, -1); if (k < ks.length - 1) arrow("▶", r + 10, cy, k, 1); }
       for (const el of hs.get(k)) {
@@ -448,7 +449,7 @@ export function createLop(Plot, d3) {
     svg.append(arrows);
     // the dragged name follows the pointer (d pixels from its place) and is shown in full strength
     const home = new Map(), shift = (k, d) => hs.get(k)?.forEach((t) => { if (!home.has(t)) home.set(t, t.getAttribute("transform") ?? ""); const o = home.get(t);   // the original place: shift is called again on every move, the offsets must not add up
-      t.setAttribute("transform", `translate(${vert ? 0 : d},${vert ? d : 0}) ${o}`); t.style.opacity = 1; t.style.fill = "#2563eb"; t.style.cursor = "grabbing"; });
+      const u = vert ? d / sc.d : d / sc.a; t.setAttribute("transform", `translate(${vert ? 0 : u},${vert ? u : 0}) ${o}`); t.style.opacity = 1; t.style.fill = "#2563eb"; t.style.cursor = "grabbing"; });
     return {centers, shift};
   }
 
