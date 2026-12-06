@@ -486,8 +486,8 @@ export function createLop(Plot, d3) {
       const next = attr.slice(); next.splice(j, 0, ...next.splice(k, 1));
       const rebuilt = active.rebuild(next);
       current = substitute(current, active, rebuilt); S = setup(current);
-      attr = next; active = rebuilt;
-      box.value = next; box.dispatchEvent(new CustomEvent("input", {bubbles: true}));
+      const before = attr; attr = next; active = rebuilt;
+      box.value = next; box.dispatchEvent(new CustomEvent("input", {bubbles: true, detail: {lopAttr: next, from: before}}));   // detail: so that LOP can write the new order into the code
       draw();
     };
     const pointerAt = (e) => (active.direction === "down" ? e.clientY : e.clientX);
