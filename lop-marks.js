@@ -308,12 +308,13 @@ export function createLop(Plot, d3) {
         if (e.button !== 0) return;   // (a tooltip under the pointer does not stop it: the cell decides)
         const p = toSvg(e), X = gx(p.x), Y = gy(p.y), i = Math.floor(X), j = Math.floor(Y);
         if (i < 0 || j < 0 || i >= n || j >= n || !hasDots(i, j)) return;
-        e.preventDefault();
+        e.preventDefault(); e.stopImmediatePropagation();   // Plot's own handlers (tooltip, pinning it) do not see this press
         svg.setAttribute("data-brushing", "");   // no tooltip while a rectangle is drawn
         const b0 = st.brush, inside = b0 && b0.i === i && b0.j === j && (() => { const bx = [b0.i + u(i, b0.x[0]), b0.i + u(i, b0.x[1])], by = [b0.j + u(j, b0.y[0]), b0.j + u(j, b0.y[1])]; return X >= bx[0] && X <= bx[1] && Y >= by[0] && Y <= by[1]; })();
         const start = {X, Y}, was = b0 && {x: b0.x.slice(), y: b0.y.slice()};
         let moved = false;
         const move = (ev) => {
+          ev.stopImmediatePropagation();   // nor the moves: the tooltip stays out of the way
           const q = toSvg(ev), X2 = gx(q.x), Y2 = gy(q.y);
           if (Math.abs(q.x - p.x) + Math.abs(q.y - p.y) > 3) moved = true;
           const cx = Math.min(1 - pad / 2, Math.max(pad / 2, X2 - i)), cy = Math.min(1 - pad / 2, Math.max(pad / 2, Y2 - j));
@@ -328,12 +329,12 @@ export function createLop(Plot, d3) {
           drawBrush(); commit();
         };
         const up = () => {
-          window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
+          window.removeEventListener("pointermove", move, true); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
           svg.removeAttribute("data-brushing");
           if (!moved) { st.brush = null; drawBrush(); commit(); }   // a click: the brush goes away
         };
-        window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
-      });
+        window.addEventListener("pointermove", move, true); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+      }, true);   // capture: before the handlers of Plot's tooltip on the same chart
       // the dots (in the order Plot draws them: by size, biggest first, when r is a channel)
       const dotG = svg.querySelector('g[aria-label="dot"]');
       let circles = dotG ? [...dotG.querySelectorAll("circle")] : [];
@@ -342,8 +343,8 @@ export function createLop(Plot, d3) {
       if (circles.length !== pts.length) circles = [];
       const rowOfCircle = new Map(circles.map((c, q) => [c, pts[order[q]].k])), base = new Map(circles.map((c) => [c, c.getAttribute("r")]));
       if (dotG) {
-        dotG.addEventListener("pointerover", (e) => { const r = rowOfCircle.get(e.target); if (r !== undefined) co.setHover([r]); });
-        dotG.addEventListener("pointerout", (e) => { if (rowOfCircle.has(e.target)) co.setHover(null); });
+        dotG.addEventListener("pointerover", (e) => { if (svg.hasAttribute("data-brushing")) return; const r = rowOfCircle.get(e.target); if (r !== undefined) co.setHover([r]); });
+        dotG.addEventListener("pointerout", (e) => { if (!svg.hasAttribute("data-brushing") && rowOfCircle.has(e.target)) co.setHover(null); });
       }
       const restyle = () => {
         if (st.brush && !co.hasClause(source)) { st.brush = null; drawBrush(); }   // another chart took the selection over, or it was cleared
