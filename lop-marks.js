@@ -125,8 +125,9 @@ export function createLop(Plot, d3) {
   }
 
   function splom(data, o = {}) {
-    const rows = Array.from(data ?? []);
-    const {x: _x, y: _y, attr, parts = "all", diagonal = "none", grid = true, ticks = 3, size, labels = {}, axes = false, channels: userChannels = {}, tip, ...rest} = o;
+    const co = o.coordinator ?? (data?.isCoordinator ? data : null) ?? Coordinator(data);   // without a coordinator the chart is its own: brushing works in it alone
+    const rows = Array.from(o.coordinator?.data ?? (data?.isCoordinator ? data.data : data) ?? []);
+    const {x: _x, y: _y, coordinator: _co, attr, parts = "all", diagonal = "none", grid = true, ticks = 3, size, labels = {}, axes = false, channels: userChannels = {}, tip, ...rest} = o;
     const has = (key) => rows.some((r) => r && typeof r === "object" && key in r);
     const cols = attr ?? (rows.length ? Object.keys(rows[0]).filter((k) => rows.some((r) => typeof r?.[k] === "number")).slice(0, 6) : []);
     if (!Array.isArray(cols) || cols.length < 2) throw new Error("Lop.splom: attr needs at least two columns, for example attr: [\"flipper_length_mm\", \"body_mass_g\"]");
@@ -271,7 +272,91 @@ export function createLop(Plot, d3) {
 
     // what the plot needs: no axes of its own, the scales from 0 to n, and a size that fits the number of cells
     marks.margins = m; marks.aspect = 1; marks.fixedAspect = true;   // square: a height of your own can only make it smaller
-    marks.plotOptions = {x: {axis: null, domain: [0, n]}, y: {axis: null, domain: [0, n]}, width: cell * n + m.marginLeft + m.marginRight, height: cell * n + m.marginTop + m.marginBottom, ...m};
+    marks.coordinator = co;
+    // Brushing: drag a rectangle in a cell (drag inside it to move it, a click takes it away). The rows inside are selected, in all cells and in every chart of the coordinator:
+    // selected dots stay as they are, the others fade; the row(s) under the pointer are drawn big.
+    marks.interact = (svg, st, {source}) => {
+      const W = +svg.getAttribute("width"), H = +svg.getAttribute("height"), iw = W - m.marginLeft - m.marginRight, ih = H - m.marginTop - m.marginBottom;
+      if (!(iw > 0 && ih > 0)) return null;
+      const NS = "http://www.w3.org/2000/svg", layer = document.createElementNS(NS, "g");
+      layer.style.pointerEvents = "none";
+      svg.append(layer);
+      const toSvg = (e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+      const gx = (px) => ((px - m.marginLeft) / iw) * n, gy = (py) => ((H - m.marginBottom - py) / ih) * n;   // pixels to the internal units (0…n)
+      const pxOf = (x) => m.marginLeft + (x / n) * iw, pyOf = (y) => H - m.marginBottom - (y / n) * ih;
+      const back = (k, t) => ext[k][0] + ((t - pad) / (1 - 2 * pad)) * (ext[k][1] - ext[k][0]);   // from a place in a cell (0…1) to the value
+      const clamp01 = (t) => Math.min(1 - pad / 2, Math.max(pad / 2, t));
+      const hasDots = (i, j) => (i === j ? hasDiag && diagonal === "dot" : i < j ? hasUpper : hasLower);
+      const rect = document.createElementNS(NS, "rect");
+      rect.setAttribute("fill", "currentColor"); rect.setAttribute("fill-opacity", 0.12); rect.setAttribute("stroke", "currentColor"); rect.setAttribute("stroke-opacity", 0.7); rect.style.display = "none";
+      layer.append(rect);
+      const drawBrush = () => {
+        const b = st.brush; rect.style.display = b ? "" : "none";
+        if (!b) return;
+        const x0 = b.i + u(b.i, b.x[0]), x1 = b.i + u(b.i, b.x[1]), y0 = b.j + u(b.j, b.y[0]), y1 = b.j + u(b.j, b.y[1]);
+        rect.setAttribute("x", pxOf(x0)); rect.setAttribute("width", Math.max(1, pxOf(x1) - pxOf(x0))); rect.setAttribute("y", pyOf(y1)); rect.setAttribute("height", Math.max(1, pyOf(y0) - pyOf(y1)));
+      };
+      const commit = () => {
+        const b = st.brush;
+        if (!b) return co.select(source, null);
+        const picked = [];
+        for (let k = 0; k < rows.length; k++) { const a = val[b.i][k], c = val[b.j][k]; if (a >= b.x[0] && a <= b.x[1] && c >= b.y[0] && c <= b.y[1]) picked.push(k); }
+        co.select(source, picked);
+      };
+      svg.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0 || e.target.closest?.("text")) return;
+        const p = toSvg(e), X = gx(p.x), Y = gy(p.y), i = Math.floor(X), j = Math.floor(Y);
+        if (i < 0 || j < 0 || i >= n || j >= n || !hasDots(i, j)) return;
+        e.preventDefault();
+        const b0 = st.brush, inside = b0 && b0.i === i && b0.j === j && (() => { const bx = [b0.i + u(i, b0.x[0]), b0.i + u(i, b0.x[1])], by = [b0.j + u(j, b0.y[0]), b0.j + u(j, b0.y[1])]; return X >= bx[0] && X <= bx[1] && Y >= by[0] && Y <= by[1]; })();
+        const start = {X, Y}, was = b0 && {x: b0.x.slice(), y: b0.y.slice()};
+        let moved = false;
+        const move = (ev) => {
+          const q = toSvg(ev), X2 = gx(q.x), Y2 = gy(q.y);
+          if (Math.abs(q.x - p.x) + Math.abs(q.y - p.y) > 3) moved = true;
+          const cx = Math.min(1 - pad / 2, Math.max(pad / 2, X2 - i)), cy = Math.min(1 - pad / 2, Math.max(pad / 2, Y2 - j));
+          if (inside) {
+            const dx = (X2 - start.X) / (1 - 2 * pad) * (ext[i][1] - ext[i][0]), dy = (Y2 - start.Y) / (1 - 2 * pad) * (ext[j][1] - ext[j][0]);
+            const sx = Math.min(ext[i][1] - was.x[1], Math.max(ext[i][0] - was.x[0], dx)), sy = Math.min(ext[j][1] - was.y[1], Math.max(ext[j][0] - was.y[0], dy));
+            st.brush = {i, j, x: [was.x[0] + sx, was.x[1] + sx], y: [was.y[0] + sy, was.y[1] + sy]};
+          } else {
+            const a = back(i, clamp01(start.X - i)), a2 = back(i, cx), c = back(j, clamp01(start.Y - j)), c2 = back(j, cy);
+            st.brush = {i, j, x: [Math.min(a, a2), Math.max(a, a2)], y: [Math.min(c, c2), Math.max(c, c2)]};
+          }
+          drawBrush(); commit();
+        };
+        const up = () => {
+          window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
+          if (!moved) { st.brush = null; drawBrush(); commit(); }   // a click: the brush goes away
+        };
+        window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+      });
+      // the dots (in the order Plot draws them: by size, biggest first, when r is a channel)
+      const dotG = svg.querySelector('g[aria-label="dot"]');
+      let circles = dotG ? [...dotG.querySelectorAll("circle")] : [];
+      let order = pts.map((_, q) => q);
+      if (typeof dot.r === "function") { const rv = pts.map((p) => dot.r(p)); order = order.sort((a, b) => d3.descending(rv[a], rv[b])); }
+      if (circles.length !== pts.length) circles = [];
+      const rowOfCircle = new Map(circles.map((c, q) => [c, pts[order[q]].k])), base = new Map(circles.map((c) => [c, c.getAttribute("r")]));
+      if (dotG) {
+        dotG.addEventListener("pointerover", (e) => { const r = rowOfCircle.get(e.target); if (r !== undefined) co.setHover([r]); });
+        dotG.addEventListener("pointerout", (e) => { if (rowOfCircle.has(e.target)) co.setHover(null); });
+      }
+      const restyle = () => {
+        if (st.brush && !co.hasClause(source)) { st.brush = null; drawBrush(); }   // another chart took the selection over, or it was cleared
+        const sel = co.selection, hov = co.hover;
+        circles.forEach((c) => {
+          const r = rowOfCircle.get(c);
+          if (!sel && !hov) { c.style.removeProperty("opacity"); c.style.removeProperty("stroke"); c.style.removeProperty("stroke-width"); c.setAttribute("r", base.get(c)); return; }
+          const on = hov?.has(r), inSel = sel?.has(r);
+          c.style.opacity = on || (sel && inSel) ? 1 : sel ? 0.06 : 0.15;
+          if (on) { c.style.stroke = "currentColor"; c.style.strokeWidth = 1.5; c.setAttribute("r", base.get(c) * 1.8); }
+          else { c.style.removeProperty("stroke"); c.style.removeProperty("stroke-width"); c.setAttribute("r", base.get(c)); }
+        });
+      };
+      drawBrush();
+      return {restyle};
+    };    marks.plotOptions = {x: {axis: null, domain: [0, n]}, y: {axis: null, domain: [0, n]}, width: cell * n + m.marginLeft + m.marginRight, height: cell * n + m.marginTop + m.marginBottom, ...m};
     return marks;
   }
 
