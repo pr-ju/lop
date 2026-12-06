@@ -287,6 +287,7 @@ export function createLop(Plot, d3) {
       const back = (k, t) => ext[k][0] + ((t - pad) / (1 - 2 * pad)) * (ext[k][1] - ext[k][0]);   // from a place in a cell (0…1) to the value
       const clamp01 = (t) => Math.min(1 - pad / 2, Math.max(pad / 2, t));
       const hasDots = (i, j) => (i === j ? hasDiag && diagonal === "dot" : i < j ? hasUpper : hasLower);
+      const tipOff = document.createElementNS(NS, "style"); tipOff.textContent = 'svg[data-brushing] g[aria-label="tip"] { display: none }'; layer.append(tipOff);
       const rect = document.createElementNS(NS, "rect");
       rect.setAttribute("fill", "currentColor"); rect.setAttribute("fill-opacity", 0.12); rect.setAttribute("stroke", "currentColor"); rect.setAttribute("stroke-opacity", 0.7); rect.style.display = "none";
       layer.append(rect);
@@ -304,10 +305,11 @@ export function createLop(Plot, d3) {
         co.select(source, picked);
       };
       svg.addEventListener("pointerdown", (e) => {
-        if (e.button !== 0 || e.target.closest?.("text")) return;
+        if (e.button !== 0) return;   // (a tooltip under the pointer does not stop it: the cell decides)
         const p = toSvg(e), X = gx(p.x), Y = gy(p.y), i = Math.floor(X), j = Math.floor(Y);
         if (i < 0 || j < 0 || i >= n || j >= n || !hasDots(i, j)) return;
         e.preventDefault();
+        svg.setAttribute("data-brushing", "");   // no tooltip while a rectangle is drawn
         const b0 = st.brush, inside = b0 && b0.i === i && b0.j === j && (() => { const bx = [b0.i + u(i, b0.x[0]), b0.i + u(i, b0.x[1])], by = [b0.j + u(j, b0.y[0]), b0.j + u(j, b0.y[1])]; return X >= bx[0] && X <= bx[1] && Y >= by[0] && Y <= by[1]; })();
         const start = {X, Y}, was = b0 && {x: b0.x.slice(), y: b0.y.slice()};
         let moved = false;
@@ -327,6 +329,7 @@ export function createLop(Plot, d3) {
         };
         const up = () => {
           window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
+          svg.removeAttribute("data-brushing");
           if (!moved) { st.brush = null; drawBrush(); commit(); }   // a click: the brush goes away
         };
         window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
