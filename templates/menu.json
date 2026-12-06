@@ -365,6 +365,12 @@
               "type": "module"
             },
             {
+              "id": "scatterplot-matrix-lop",
+              "name": "Scatterplot matrix (Lop)",
+              "description": "Lop.splom: all pairs, with Plot's colour, legend and tooltip",
+              "type": "module"
+            },
+            {
               "id": "scatterplot-matrix",
               "name": "Scatterplot matrix",
               "description": "All pairs of measurements at a glance",
@@ -468,6 +474,12 @@
           "title": "Multivariate and flow",
           "items": [
             {
+              "id": "parallel-coordinates-lop",
+              "name": "Parallel coordinates (Lop)",
+              "description": "Lop.paracoords (or Lop.pcp): lines across axes, with Plot's colour, legend and tooltip",
+              "type": "module"
+            },
+            {
               "id": "parallel-coordinates",
               "name": "Parallel coordinates",
               "description": "Many measurements as lines across axes",
@@ -494,6 +506,12 @@
               "description": "Flows between categories",
               "type": "module",
               "d3": true
+            },
+            {
+              "id": "parallel-sets-lop",
+              "name": "Parallel sets (Lop)",
+              "description": "Lop.parasets: categories as bars, ribbons for combinations, with Plot's colour, legend and tooltip",
+              "type": "module"
             },
             {
               "id": "parallel-sets",
@@ -776,6 +794,12 @@
           "type": "module"
         },
         {
+          "id": "titanic",
+          "name": "Titanic",
+          "description": "2,201 people on board: class, sex, age, survived",
+          "type": "module"
+        },
+        {
           "id": "pizza-paradise",
           "name": "Pizza Paradise",
           "description": "Order lines of a pizza shop, 2020 to 2022",
@@ -860,11 +884,11 @@
     {
       "title": "Add Data",
       "items": [
-        "sql-query",
         "file-attachment",
         "image-file",
         "cloud-file",
-        "fetch-url"
+        "fetch-url",
+        "sql-query"
       ]
     },
     {
@@ -873,6 +897,7 @@
         "penguins",
         "olympians",
         "cars",
+        "titanic",
         "pizza-paradise",
         "aapl",
         "alphabet",
@@ -980,7 +1005,9 @@
     {
       "title": "Multi-Attribute",
       "items": [
+        "scatterplot-matrix-lop",
         "scatterplot-matrix",
+        "parallel-coordinates-lop",
         "parallel-coordinates",
         "radar-chart",
         "heatmap",
@@ -996,6 +1023,7 @@
         "venn-diagram",
         "euler-diagram",
         "upset-plot",
+        "parallel-sets-lop",
         "parallel-sets",
         "mosaic-plot",
         "burger-chart",

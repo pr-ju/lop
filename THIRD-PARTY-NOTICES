@@ -19,6 +19,7 @@ d3                                ISC   (Mike Bostock, Observable, Inc.)
 htl                               ISC
 topojson-client                   ISC
 @observablehq/sample-datasets     ISC   (the sample datasets of the Notebook Kit: penguins, cars, olympians, pizza, ...; sources credited in its repository)
+Titanic data (lop-data.js)        counts of the Titanic table of R's datasets package, from Dawson, R. J. M. (1995), "The 'Unusual Episode' Data Revisited", Journal of Statistics Education 3(3)
 d3-sankey                         BSD-3-Clause   (loaded from a CDN by the Sankey example)
 world-atlas                       ISC; Natural Earth data is public domain   (loaded from a CDN by the map examples)
 lodash                            MIT

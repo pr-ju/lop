@@ -1,0 +1,449 @@
+// Lop: charts that are built from Plot's own marks, so the colour scale and legend, tooltips, fill / stroke and the rest of Plot work as usual.
+//   Lop.splom(data, {attr, fill, tip, parts, diagonal, …})   a scatterplot matrix; goes into the marks of a Plot.plot
+//   Lop.paracoords(data, {attr, stroke, tip, …})            parallel coordinates (Lop.pcp is the short name)
+//   Lop.parasets(data, {attr, layout, tip, …})              parallel sets (categories as bars, ribbons for the combinations)
+//   Lop.plot({…})                                           like Plot.plot, and adds the plot settings the Lop marks need (no axes, the size of the matrix)
+// createLop(Plot, d3) gets the libraries of the notebook (index.html and the exported page hand them over).
+
+export function createLop(Plot, d3) {
+  // options of a dot that may be a column name, a function or an array: they are read from the original row, not from the point the matrix draws
+  const CHANNELS = new Set(["r", "fill", "fillOpacity", "stroke", "strokeOpacity", "strokeWidth", "opacity", "title", "href", "target", "ariaLabel", "symbol", "rotate", "z", "filter"]);
+  const plain = (v) => v && typeof v === "object" && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
+  const label = (c) => String(c).replace(/_/g, " ");
+
+  // the settings of two Lop marks / the user: what is written later wins; x and y (scale options) are merged one level deep
+  const merge = (base, over) => {
+    const out = {...base};
+    for (const [k, v] of Object.entries(over ?? {})) out[k] = plain(v) && plain(out[k]) ? {...out[k], ...v} : v;
+    return out;
+  };
+  const collect = (marks, found = []) => {
+    for (const m of [marks].flat()) if (Array.isArray(m)) { if (m.plotOptions) found.push(m.plotOptions); collect(m, found); }
+    return found;
+  };
+
+  // Plot adds an axis for every position scale. The matrix has its own tick labels, so these (0 … n of the internal scale) are taken away again
+  // once the plot is built. Lop.plot does not need this, it switches the axes off before.
+  // The names of the attributes, outside the cells on all four sides. Drawn here (not with Plot.text) because the line breaks depend on the size of a cell:
+  // a name wraps only when it does not fit along its cell (at the top and bottom the width of a cell, at the left and right its height).
+  class Names extends Plot.Mark {
+    constructor(list, o) { super([0], {}, {}, {}); this.list = list; this.o = {sides: ["top", "bottom", "left", "right"], ...o}; }
+    render(index, scales, channels, dimensions, context) {
+      const {width: W, height: H, marginTop: mt, marginRight: mr, marginBottom: mb, marginLeft: ml} = dimensions;
+      const n = this.list.length, {onlyUpper, onlyLower, sides, onAxes} = this.o;
+      const cw = (W - ml - mr) / (onAxes ? n - 1 : n), ch = (H - mt - mb) / n;   // onAxes: the names stand at the axes of parallel coordinates (the first at the left edge, the last at the right edge), not in cells
+      const far = 26, near = 8, line = 12, size = 11;
+      const doc = context?.document ?? document, NS = "http://www.w3.org/2000/svg";
+      const g = doc.createElementNS(NS, "g");
+      g.setAttribute("font-weight", "bold"); g.setAttribute("font-size", size); g.setAttribute("fill", "currentColor"); g.setAttribute("fill-opacity", 0.7); g.setAttribute("text-anchor", "middle");
+      const wrap = (text, avail) => {   // greedy, at spaces; at most three lines
+        const words = String(text).split(/\s+/), lines = [];
+        let cur = "";
+        for (const w of words) { const t = cur ? cur + " " + w : w; if (cur && t.length * 6.4 > avail * 0.92 && lines.length < 2) { lines.push(cur); cur = w; } else cur = t; }
+        lines.push(cur);
+        return lines;
+      };
+      const put = (str, x, y, rotate) => { const t = doc.createElementNS(NS, "text"); t.setAttribute("transform", `translate(${x},${y})${rotate ? ` rotate(${rotate})` : ""}`); t.textContent = str; g.append(t); };
+      this.list.forEach((nameText, k) => {
+        const across = wrap(nameText, cw), along = wrap(nameText, ch), x = ml + (onAxes ? k : k + 0.5) * cw, y = H - mb - (k + 0.5) * ch;
+        const top = mt - (onlyUpper ? far : near) - 2, bottom = H - mb + (onlyUpper ? near : far) + 10;   // baselines: the last line at the top, the first line at the bottom
+        across.forEach((l, t) => { if (sides.includes("top")) put(l, x, top - (across.length - 1 - t) * line, 0); if (sides.includes("bottom")) put(l, x, bottom + t * line, 0); });
+        const left = ml - (onlyLower ? near : far + 12), right = W - mr + (onlyLower ? far + 12 : near);   // baselines of the rotated lines
+        along.forEach((l, t) => { if (sides.includes("left")) put(l, left - (along.length - 1 - t) * line, y, -90); if (sides.includes("right")) put(l, right + (along.length - 1 - t) * line, y, 90); });
+      });
+      return g;
+    }
+  }
+
+  class TakeAxesAway extends Plot.Mark {
+    constructor(need) { super([0], {}, {}, {}); this.need = need; }
+    render(index, scales, channels, dimensions, context) {
+      const g = (context?.document ?? document).createElementNS("http://www.w3.org/2000/svg", "g"), need = this.need;
+      queueMicrotask(() => {
+        const svg = g.closest("svg");
+        if (!svg) return;
+        svg.querySelectorAll('[aria-label^="x-axis"],[aria-label^="y-axis"],[aria-label="x-grid"],[aria-label="y-grid"]').forEach((e) => e.remove());
+        // the names of the attributes stand in the margins: if the plot's margins are smaller, the page gets the room around the svg
+        svg.style.overflow = "visible";
+        const room = (n, have) => Math.max(0, n - (have ?? 0));
+        const mt = room(need.marginTop, dimensions.marginTop), mr = room(need.marginRight, dimensions.marginRight), mb = room(need.marginBottom, dimensions.marginBottom), ml = room(need.marginLeft, dimensions.marginLeft);
+        // Plot's default width is 640. A plot that has no width of its own fills the space of its cell: the whole drawing is scaled (margins in % of the cell width,
+        // so the names in the margins scale with it). Lop.plot lays the plot out again instead.
+        if (dimensions.width === 640) {
+          const den = (640 + ml + mr) / 100;
+          svg.style.margin = `${mt / den}% ${mr / den}% ${mb / den}% ${ml / den}%`;
+          svg.style.width = `${640 / den}%`; svg.style.height = "auto"; svg.style.maxWidth = "none";
+        } else svg.style.margin = `${mt}px ${mr}px ${mb}px ${ml}px`;
+      });
+      return g;
+    }
+  }
+
+  function pearson(a, b) {
+    const n = a.length; if (n < 3) return NaN;
+    const ma = d3.mean(a), mb = d3.mean(b);
+    let sab = 0, saa = 0, sbb = 0;
+    for (let i = 0; i < n; i++) { const x = a[i] - ma, y = b[i] - mb; sab += x * y; saa += x * x; sbb += y * y; }
+    return saa && sbb ? sab / Math.sqrt(saa * sbb) : NaN;
+  }
+
+  function splom(data, o = {}) {
+    const rows = Array.from(data ?? []);
+    const {x: _x, y: _y, attr, parts = "all", diagonal = "none", grid = true, ticks = 3, size, labels = {}, axes = false, channels: userChannels = {}, tip, ...rest} = o;
+    const has = (key) => rows.some((r) => r && typeof r === "object" && key in r);
+    const cols = attr ?? (rows.length ? Object.keys(rows[0]).filter((k) => rows.some((r) => typeof r?.[k] === "number")).slice(0, 6) : []);
+    if (!Array.isArray(cols) || cols.length < 2) throw new Error("Lop.splom: attr needs at least two columns, for example attr: [\"flipper_length_mm\", \"body_mass_g\"]");
+    for (const c of cols) if (!has(c)) throw new Error(`Lop.splom: the data has no column "${c}".`);
+    const n = cols.length;
+
+    // parts: which parts of the matrix are drawn
+    const names = [parts].flat().flatMap((p) => (p === "all" ? ["lower", "upper", "diagonal"] : [p]));
+    for (const p of names) if (!["lower", "upper", "diagonal", "corr"].includes(p)) throw new Error(`Lop.splom: parts "${p}" is unknown. Use "all", "lower", "upper", "diagonal" and "corr" (single or in an array).`);
+    const hasLower = names.includes("lower"), hasUpper = names.includes("upper"), hasDiag = names.includes("diagonal"), hasCorr = names.includes("corr");
+    if (hasUpper && hasCorr) throw new Error('Lop.splom: parts can have "upper" (dots) or "corr" (correlations) for the upper half, not both.');
+    if (!["none", "dot", "hist", "density"].includes(diagonal)) throw new Error(`Lop.splom: diagonal "${diagonal}" is unknown. Use "none", "dot", "hist" or "density".`);
+    // the tick labels are at the bottom and the left; only the upper half (top left of the diagonal): at the top; only the lower half: at the right
+    const onlyUpper = (hasUpper || hasCorr) && !hasLower, onlyLower = hasLower && !hasUpper && !hasCorr;
+    const cellOn = (i, j) => (i === j ? hasDiag : i < j ? hasUpper || hasCorr : hasLower);   // column i, row j (row 0 at the bottom, like column 0 at the left): the diagonal runs from the bottom left to the top right
+
+    // every column rescaled to 0…1 inside its cell (with a little space around)
+    const val = cols.map((c) => rows.map((r) => { const v = r?.[c]; return v == null || v === "" ? NaN : +v; }));
+    const ext = val.map((v, k) => { const e = d3.extent(v.filter(Number.isFinite)); if (e[0] === undefined) throw new Error(`Lop.splom: column "${cols[k]}" has no numbers.`); return e; });
+    const pad = 0.08;
+    const u = (k, v) => pad + (1 - 2 * pad) * (ext[k][1] === ext[k][0] ? 0.5 : (v - ext[k][0]) / (ext[k][1] - ext[k][0]));
+    const tk = cols.map((_, k) => d3.ticks(ext[k][0], ext[k][1], ticks));
+    const fmt = cols.map((_, k) => d3.tickFormat(ext[k][0], ext[k][1], ticks));
+    const name = (c) => labels[c] ?? label(c);
+
+    // the points: one per row of the data and cell, with the position in the unit square of the cell
+    const pts = [];
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      if (!(i === j ? hasDiag && diagonal === "dot" : i < j ? hasUpper : hasLower)) continue;
+      for (let k = 0; k < rows.length; k++) {
+        const a = val[i][k], b = val[j][k];
+        if (Number.isFinite(a) && Number.isFinite(b)) pts.push({k, x: i + u(i, a), y: j + u(j, b)});
+      }
+    }
+
+    // fill, stroke, r, title, … : as in Plot.dot; a column name, a function(row, index) or an array is read from the row of the data
+    const wrap = (v) => {
+      if (typeof v === "function") return (p) => v(rows[p.k], p.k);
+      if (Array.isArray(v) || ArrayBuffer.isView(v)) return (p) => v[p.k];
+      if (typeof v === "string" && has(v)) return (p) => rows[p.k][v];
+      if (plain(v) && "value" in v) return {...v, value: wrap(v.value)};
+      return v;
+    };
+    const dot = {r: 2.5};
+    for (const [k, v] of Object.entries(rest)) dot[k] = CHANNELS.has(k) ? wrap(v) : v;
+    if (dot.fill === undefined && dot.stroke === undefined) dot.fill = "currentColor";
+    if (dot.fill !== undefined && dot.fillOpacity === undefined) dot.fillOpacity = 0.7;
+    const channels = {};
+    for (const [k, v] of Object.entries(userChannels)) channels[k] = wrap(v);
+    if (tip) {   // the tooltip shows the real values of the row (all attributes), not the rescaled x and y
+      for (const c of cols) channels[c] = (p) => rows[p.k][c];
+      const t = plain(tip) ? tip : {}, hide = {x: false, y: false};
+      for (const k of ["fill", "stroke", "r", "fillOpacity", "opacity"]) if (typeof rest[k] === "string" && has(rest[k])) { channels[rest[k]] = wrap(rest[k]); hide[k] = false; }   // named after the column ("species"), not "fill"
+      dot.tip = {...t, format: {...hide, ...t.format}};
+    }
+    if (Object.keys(channels).length) dot.channels = channels;
+
+    const marks = [];
+    const L = (anchor) => ({fill: "currentColor", ...anchor});
+    // the cells: a frame for each, and an invisible rectangle around everything, so that the scales run from 0 to n whatever is shown
+    marks.push(Plot.rect([{x1: 0, x2: n, y1: 0, y2: n}], {x1: "x1", x2: "x2", y1: "y1", y2: "y2", fill: "none", stroke: "none"}));
+    const frames = [];
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if (cellOn(i, j)) frames.push({x1: i, x2: i + 1, y1: j, y2: j + 1});
+    marks.push(Plot.rect(frames, {x1: "x1", x2: "x2", y1: "y1", y2: "y2", fill: "none", stroke: "currentColor", strokeOpacity: 0.3}));
+
+    if (grid) {
+      const vx = [], hy = [];
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+        if (!cellOn(i, j) || (i === j && diagonal === "none")) continue;
+        for (const t of tk[i]) vx.push({x: i + u(i, t), y1: j, y2: j + 1});
+        if (i !== j || diagonal === "dot") for (const t of tk[j]) hy.push({y: j + u(j, t), x1: i, x2: i + 1});
+      }
+      const g = {stroke: "currentColor", strokeOpacity: 0.1};
+      marks.push(Plot.ruleX(vx, {x: "x", y1: "y1", y2: "y2", ...g}), Plot.ruleY(hy, {y: "y", x1: "x1", x2: "x2", ...g}));
+    }
+
+    // the diagonal
+    const fillCol = typeof rest.fill === "string" && has(rest.fill) ? rest.fill : null;
+    const diagCells = d3.range(n);
+    if (hasDiag && (diagonal === "hist" || diagonal === "density")) {
+      const groups = fillCol ? [...new Set(rows.map((r) => r[fillCol]))].filter((g) => g != null) : [null];
+      const members = (g, k) => d3.range(rows.length).filter((r) => Number.isFinite(val[k][r]) && (g === null || rows[r][fillCol] === g));
+      const hist = [], dens = [];
+      for (const k of diagCells) {
+        const base = k + pad, H = 1 - 2 * pad;
+        if (diagonal === "hist") {
+          const bins = d3.bin().domain(ext[k]).thresholds(10).value((r) => val[k][r])(d3.range(rows.length).filter((r) => Number.isFinite(val[k][r])));
+          const top = d3.max(bins, (b) => b.length) || 1;
+          for (const b of bins) {
+            let y = base;
+            for (const g of groups) {
+              const c = b.filter((r) => g === null || rows[r][fillCol] === g).length, h = (H * 0.9 * c) / top;
+              if (c) hist.push({x1: k + u(k, b.x0), x2: k + u(k, Math.min(b.x1, ext[k][1])), y1: y, y2: y + h, g});
+              y += h;
+            }
+          }
+        } else {
+          const xs = d3.range(41).map((s) => ext[k][0] + ((ext[k][1] - ext[k][0]) * s) / 40);
+          const curves = groups.map((g) => {
+            const v = members(g, k).map((r) => val[k][r]);
+            const sd = v.length > 1 ? d3.deviation(v) : 0, bw = Math.max(1.06 * sd * Math.pow(v.length, -0.2), (ext[k][1] - ext[k][0]) / 60) || 1;
+            return {g, y: v.length < 2 ? null : xs.map((x) => d3.sum(v, (a) => Math.exp(-0.5 * ((x - a) / bw) ** 2)) / (v.length * bw * Math.sqrt(2 * Math.PI)))};
+          }).filter((c) => c.y);
+          const top = d3.max(curves, (c) => d3.max(c.y)) || 1;
+          for (const c of curves) xs.forEach((x, s) => dens.push({x: k + u(k, x), y1: base, y2: base + (H * 0.9 * c.y[s]) / top, g: c.g ?? "all", z: k + "|" + (c.g ?? "all")}));
+        }
+      }
+      if (hist.length) marks.push(Plot.rect(hist, {x1: "x1", x2: "x2", y1: "y1", y2: "y2", fill: fillCol ? "g" : "currentColor", fillOpacity: fillCol ? 0.75 : 0.3, inset: 0.3}));
+      if (dens.length) marks.push(Plot.areaY(dens, {x: "x", y1: "y1", y2: "y2", z: "z", fill: fillCol ? "g" : "currentColor", fillOpacity: fillCol ? 0.45 : 0.25, stroke: fillCol ? "g" : "currentColor", strokeOpacity: 0.8}));
+    }
+    // the names of the attributes stand outside, on all four sides (the tick labels are on the bottom and the left, or the top and the right)
+    marks.push(new Names(cols.map(name), {onlyUpper, onlyLower}));
+
+    // correlations in the upper half
+    if (hasCorr) {
+      const cs = [];
+      for (let j = 0; j < n; j++) for (let i = 0; i < j; i++) {
+        const ok = d3.range(rows.length).filter((k) => Number.isFinite(val[i][k]) && Number.isFinite(val[j][k]));
+        const r = pearson(ok.map((k) => val[i][k]), ok.map((k) => val[j][k]));
+        cs.push({x: i + 0.5, y: j + 0.5, t: Number.isFinite(r) ? "r = " + r.toFixed(2).replace("-", "−") : "r = –", a: Number.isFinite(r) ? 0.4 + 0.6 * Math.abs(r) : 0.4});
+      }
+      marks.push(Plot.text(cs, {x: "x", y: "y", text: "t", fillOpacity: "a", fontSize: 13, ...L({})}));
+    }
+
+    // the dots
+    if (pts.length) marks.push(Plot.dot(pts, {x: "x", y: "y", ...dot}));
+
+    // tick labels: at the bottom and at the left of the matrix (at the top and at the right when only the upper half is shown)
+    const lab = {fontSize: 9, fillOpacity: 0.7, ...L({})};
+    const lx = [], ly = [];
+    for (let k = 0; k < n; k++) for (const t of tk[k]) {
+      lx.push({x: k + u(k, t), y: onlyUpper ? n : 0, t: fmt[k](t)});
+      ly.push({y: k + u(k, t), x: onlyLower ? n : 0, t: fmt[k](t)});
+    }
+    marks.push(Plot.text(lx, {x: "x", y: "y", text: "t", dy: onlyUpper ? -4 : 4, lineAnchor: onlyUpper ? "bottom" : "top", ...lab}));
+    marks.push(Plot.text(ly, {x: "x", y: "y", text: "t", dx: onlyLower ? 4 : -4, textAnchor: onlyLower ? "start" : "end", ...lab}));
+
+
+    const cell = size ?? Math.max(80, Math.min(150, Math.floor(600 / n)));
+    const m = {marginTop: onlyUpper ? 46 : 24, marginRight: onlyLower ? 72 : 24, marginBottom: onlyUpper ? 24 : 46, marginLeft: onlyLower ? 24 : 72};
+    if (!axes) marks.push(new TakeAxesAway(m));
+
+    // what the plot needs: no axes of its own, the scales from 0 to n, and a size that fits the number of cells
+    marks.margins = m; marks.aspect = 1; marks.fixedAspect = true;   // square: a height of your own can only make it smaller
+    marks.plotOptions = {x: {axis: null, domain: [0, n]}, y: {axis: null, domain: [0, n]}, width: cell * n + m.marginLeft + m.marginRight, height: cell * n + m.marginTop + m.marginBottom, ...m};
+    return marks;
+  }
+
+  // Lop.paracoords(data, {attr, stroke, tip, …}): parallel coordinates, one line per row across one axis per attribute. Like Lop.splom: Plot marks in an
+  // internal coordinate system (the axes at x = 0, 1, 2, …, every attribute rescaled to 0…1), so the colour scale, legend, tooltip and the line options of Plot work.
+  function paracoords(data, o = {}) {
+    const rows = Array.from(data ?? []);
+    const {x: _x, y: _y, attr, ticks = 5, size, labels = {}, axes = false, aspect = 0.5, channels: userChannels = {}, tip, ...rest} = o;
+    const has = (key) => rows.some((r) => r && typeof r === "object" && key in r);
+    const cols = attr ?? (rows.length ? Object.keys(rows[0]).filter((k) => rows.some((r) => typeof r?.[k] === "number")).slice(0, 6) : []);
+    if (!Array.isArray(cols) || cols.length < 2) throw new Error("Lop.paracoords: attr needs at least two columns, for example attr: [\"flipper_length_mm\", \"body_mass_g\"]");
+    for (const c of cols) if (!has(c)) throw new Error(`Lop.paracoords: the data has no column "${c}".`);
+    const n = cols.length;
+    const val = cols.map((c) => rows.map((r) => { const v = r?.[c]; return v == null || v === "" ? NaN : +v; }));
+    const ext = val.map((v, k) => { const e = d3.extent(v.filter(Number.isFinite)); if (e[0] === undefined) throw new Error(`Lop.paracoords: column "${cols[k]}" has no numbers.`); return e; });
+    const pad = 0.05;
+    const u = (k, v) => pad + (1 - 2 * pad) * (ext[k][1] === ext[k][0] ? 0.5 : (v - ext[k][0]) / (ext[k][1] - ext[k][0]));
+    const tk = cols.map((_, k) => d3.ticks(ext[k][0], ext[k][1], ticks));
+    const fmt = cols.map((_, k) => d3.tickFormat(ext[k][0], ext[k][1], ticks));
+    const name = (c) => labels[c] ?? label(c);
+
+    // a row with a missing value in one of the attributes is left out
+    const pts = [];
+    for (let k = 0; k < rows.length; k++) if (cols.every((_, i) => Number.isFinite(val[i][k]))) cols.forEach((_, i) => pts.push({k, x: i, y: u(i, val[i][k])}));
+
+    const wrap = (v) => {
+      if (typeof v === "function") return (p) => v(rows[p.k], p.k);
+      if (Array.isArray(v) || ArrayBuffer.isView(v)) return (p) => v[p.k];
+      if (typeof v === "string" && has(v)) return (p) => rows[p.k][v];
+      if (plain(v) && "value" in v) return {...v, value: wrap(v.value)};
+      return v;
+    };
+    const lineOpts = {strokeOpacity: 0.5, strokeWidth: 1.2};
+    if (rest.fill !== undefined && rest.stroke === undefined) rest.stroke = rest.fill;   // "fill" colours the lines as well, like in Lop.splom
+    delete rest.fill;
+    for (const [k, v] of Object.entries(rest)) lineOpts[k] = CHANNELS.has(k) ? wrap(v) : v;
+    if (lineOpts.stroke === undefined) lineOpts.stroke = "currentColor";
+    const channels = {};
+    for (const [k, v] of Object.entries(userChannels)) channels[k] = wrap(v);
+    if (tip) {
+      for (const c of cols) channels[c] = (p) => rows[p.k][c];
+      const hide = {x: false, y: false};
+      for (const k of ["stroke", "strokeOpacity", "opacity"]) if (typeof rest[k] === "string" && has(rest[k])) { channels[rest[k]] = wrap(rest[k]); hide[k] = false; }
+      const t = plain(tip) ? tip : {};
+      lineOpts.tip = {...t, format: {...hide, ...t.format}};
+    }
+    if (Object.keys(channels).length) lineOpts.channels = channels;
+
+    const marks = [];
+    marks.push(Plot.rect([{x1: 0, x2: n - 1, y1: 0, y2: 1}], {x1: "x1", x2: "x2", y1: "y1", y2: "y2", fill: "none", stroke: "none"}));
+    const tickData = [];
+    cols.forEach((_, i) => tk[i].forEach((t) => tickData.push({x: i, x1: i - 0.01 * (n - 1), y: u(i, t), t: fmt[i](t)})));
+    marks.push(Plot.ruleX(cols.map((_, i) => ({x: i})), {x: "x", y1: pad / 2, y2: 1 - pad / 2, stroke: "currentColor", strokeOpacity: 0.6}));
+    marks.push(Plot.ruleY(tickData, {y: "y", x1: "x1", x2: "x", stroke: "currentColor", strokeOpacity: 0.6}));
+    if (pts.length) marks.push(Plot.line(pts, {x: "x", y: "y", z: "k", ...lineOpts}));
+    marks.push(Plot.text(tickData, {x: "x", y: "y", text: "t", dx: -5, textAnchor: "end", fontSize: 9, fillOpacity: 0.7, fill: "currentColor"}));
+    marks.push(new Names(cols.map(name), {sides: ["top"], onAxes: true}));
+
+    const cell = size ?? Math.max(90, Math.min(160, Math.floor(600 / n)));
+    const half = (t) => Math.min(t.length * 6.4, 110) / 2 + 6;   // the first and the last name are centred on their axis and reach beyond it
+    const m = {marginTop: 44, marginRight: Math.max(44, half(name(cols[n - 1]))), marginBottom: 20, marginLeft: Math.max(48, half(name(cols[0])))};   // only room for the names and the tick labels, the axes use the rest of the width
+    if (!axes) marks.push(new TakeAxesAway(m));
+    marks.margins = m; marks.aspect = aspect;
+    const w = cell * n;
+    marks.plotOptions = {x: {axis: null, domain: [0, n - 1]}, y: {axis: null, domain: [0, 1]}, width: w + m.marginLeft + m.marginRight, height: w * aspect + m.marginTop + m.marginBottom, ...m};
+    return marks;
+  }
+
+  // Lop.parasets(data, {attr, layout, tip, …}): parallel sets for categorical columns. One bar per category of every attribute (as high as the number of rows),
+  // ribbons between the bars of neighbouring attributes (as wide as the number of rows that have both categories). Like Lop.splom: Plot marks in an internal
+  // coordinate system (the attributes at x = 0, 1, 2, …; the height 0…1). No colour: the ribbons are grey (colour is kept for interaction).
+  // layout: "tree" (default; a ribbon for every path of categories so far) or "layer" (a ribbon for every pair of neighbouring categories).
+  function parasets(data, o = {}) {
+    const rows = Array.from(data ?? []);
+    const {x: _x, y: _y, attr, layout = "tree", fillOpacity = 0.4, tip, labels = {}, order = {}, gap = 0.03, aspect = 0.6, axes = false, labelSize = 10, direction = "down"} = o;
+    const has = (key) => rows.some((r) => r && typeof r === "object" && key in r);
+    if (layout !== "tree" && layout !== "layer") throw new Error(`Lop.parasets: layout "${layout}" is unknown. Use "tree" (ribbons follow the whole path, the default) or "layer" (ribbons only between neighbouring attributes).`);
+    if (direction !== "down" && direction !== "right") throw new Error(`Lop.parasets: direction "${direction}" is unknown. Use "down" (top down, the default) or "right" (left to right).`);
+    const cols = attr;
+    if (!Array.isArray(cols) || cols.length < 2) throw new Error("Lop.parasets: attr needs at least two columns, for example attr: [\"class\", \"sex\", \"survived\"]");
+    for (const c of cols) if (!has(c)) throw new Error(`Lop.parasets: the data has no column "${c}".`);
+    const n = cols.length, name = (c) => labels[c] ?? label(c);
+    const cat = (r, c) => { const v = r?.[c]; return v == null || v === "" || (typeof v === "number" && Number.isNaN(v)) ? "unknown" : v; };
+    const key = (v) => String(v);
+
+    // the categories of every attribute (ascending, or the order option), and the colour values
+    const cats = cols.map((c) => {
+      const seen = [...new Map(rows.map((r) => [key(cat(r, c)), cat(r, c)])).values()].sort((p, q) => (p === "unknown") - (q === "unknown") || d3.ascending(p, q));   // ascending, "unknown" last; the order option changes it
+      const want = order[c];
+      return want ? [...want.filter((v) => seen.some((x) => key(x) === key(v))), ...seen.filter((x) => !want.some((v) => key(v) === key(x)))] : seen;
+    });
+    const catIndex = cats.map((list) => new Map(list.map((v, i) => [key(v), i])));
+    const N = rows.length;
+    if (!N) throw new Error("Lop.parasets: the data has no rows.");
+
+    // the bars: from the top, in the order of the categories, with a gap; every attribute is centred, one row is as high everywhere
+    const counts = cats.map((list, i) => list.map((v) => rows.filter((r) => key(cat(r, cols[i])) === key(v)).length));
+    const maxCats = d3.max(cats, (l) => l.length), unit = (1 - gap * (maxCats - 1)) / N;
+    const bar = cols.map((_, i) => {
+      const total = N * unit + gap * (cats[i].length - 1);
+      let y = (1 + total) / 2;
+      return cats[i].map((v, j) => { const top = y, h = counts[i][j] * unit; y -= h + gap; return {i, j, v, top, bottom: top - h, count: counts[i][j]}; });
+    });
+
+    // the ribbons between attribute i and i + 1: tree: one for every path of categories so far; layer: one for every pair (category, next category)
+    const ribbons = [], tree = layout === "tree";
+    for (let i = 0; i < n - 1; i++) {
+      const groups = new Map();
+      for (const r of rows) {
+        const path = cols.slice(0, i + 2).map((c, k) => catIndex[k].get(key(cat(r, c))));   // categories of the attributes up to i + 1
+        const a = path[i], b = path[i + 1], f = tree ? path.slice(0, i).reduce((t, v) => t * maxCats + v, 0) : 0, id = tree ? path.join("|") : a + "|" + b;   // tree: one ribbon for every path; layer: for every pair
+        if (!groups.has(id)) groups.set(id, {i, a, b, f, count: 0, path});
+        groups.get(id).count++;
+      }
+      const list = [...groups.values()];
+      const out = list.slice().sort((p, q) => p.b - q.b || p.f - q.f), inn = list.slice().sort((p, q) => p.a - q.a || p.f - q.f);
+      const used = {out: new Map(), inn: new Map()};   // how much of a bar is taken on the way out / on the way in
+      for (const g of out) { const t = used.out.get(g.a) ?? 0; g.y2a = bar[i][g.a].top - t; g.y1a = g.y2a - g.count * unit; used.out.set(g.a, t + g.count * unit); }
+      for (const g of inn) { const t = used.inn.get(g.b) ?? 0; g.y2b = bar[i + 1][g.b].top - t; g.y1b = g.y2b - g.count * unit; used.inn.set(g.b, t + g.count * unit); }
+      ribbons.push(...list);
+    }
+    const down = direction !== "right";   // top down (the attributes are rows, the categories run from left to right) or left to right (the attributes are columns)
+    const hw = 0.01 * (n - 1), along = (y) => (down ? 1 - y : y);   // half the thickness of a bar; position along a bar (first category at the left when the attributes are rows)
+    const pts = [];
+    ribbons.forEach((g, k) => {
+      const text = tree ? `${g.path.map((v, k) => `${name(cols[k])}: ${cats[k][v]}`).join("  →  ")}\n${g.count} of ${N} (${((100 * g.count) / N).toFixed(1)}%)`
+        : `${name(cols[g.i])}: ${cats[g.i][g.a]}  →  ${name(cols[g.i + 1])}: ${cats[g.i + 1][g.b]}${tree ? "" : ""}\n${g.count} of ${N} (${((100 * g.count) / N).toFixed(1)}%)`;
+      const at = (i, y1, y2, side) => (down
+        ? {z: k, x1: along(y2), x2: along(y1), y: n - 1 - i + side * hw, text}
+        : {z: k, x: i - side * hw, y1, y2, text});
+      // down: from the bar of attribute i + 1 (below) up to the bar of attribute i (above), so that the points run upwards
+      if (down) pts.push(at(g.i + 1, g.y1b, g.y2b, 1), at(g.i, g.y1a, g.y2a, -1));
+      else pts.push(at(g.i, g.y1a, g.y2a, -1), at(g.i + 1, g.y1b, g.y2b, 1));
+    });
+
+    const marks = [];
+    marks.push(down ? Plot.rect([{x1: 0, x2: 1, y1: 0, y2: n - 1}], {x1: "x1", x2: "x2", y1: "y1", y2: "y2", fill: "none", stroke: "none"})
+      : Plot.rect([{x1: 0, x2: n - 1, y1: 0, y2: 1}], {x1: "x1", x2: "x2", y1: "y1", y2: "y2", fill: "none", stroke: "none"}));
+    const area = {z: "z", fill: "currentColor", fillOpacity, stroke: "var(--c-ffffff, white)", strokeWidth: 0.5, ...(down ? {x1: "x1", x2: "x2", y: "y", curve: "bump-y"} : {x: "x", y1: "y1", y2: "y2", curve: "bump-x"})};
+    if (tip) { area.title = "text"; area.tip = plain(tip) ? tip : true; }
+    if (pts.length) marks.push(down ? Plot.areaX(pts, area) : Plot.areaY(pts, area));
+    const bars = bar.flat().map((b) => (down
+      ? {x1: along(b.top), x2: along(b.bottom), y1: n - 1 - b.i - hw, y2: n - 1 - b.i + hw}
+      : {x1: b.i - hw, x2: b.i + hw, y1: b.bottom, y2: b.top}));
+    marks.push(Plot.rect(bars, {x1: "x1", x2: "x2", y1: "y1", y2: "y2", fill: "currentColor", fillOpacity: 0.75}));
+    // the names of the categories (with a halo in the background colour of the page: LOP's variable for it, white elsewhere)
+    const tag = (list, o) => Plot.text(list, {x: "x", y: "y", text: "t", fontSize: labelSize, fill: "currentColor", stroke: "var(--c-ffffff, white)", strokeWidth: 3, ...o});
+    const mid = (b) => (b.top + b.bottom) / 2;
+    const half = (t) => Math.min(t.length * 6.4, 110) / 2 + 6;
+    const wide = (list) => d3.max(list, (b) => String(b.v).length * labelSize * 0.58) + 12;
+    let m;
+    if (down) {   // the first attribute has its categories above the bars, the others below; the names of the attributes stand at the left of their row
+      marks.push(tag(bar[0].map((b) => ({x: along(mid(b)), y: n - 1 + hw, t: String(b.v)})), {textAnchor: "middle", lineAnchor: "bottom", dy: -4}));
+      marks.push(tag(bar.slice(1).flat().map((b) => ({x: along(mid(b)), y: n - 1 - b.i - hw, t: String(b.v)})), {textAnchor: "middle", lineAnchor: "top", dy: 4}));
+      marks.push(Plot.text(cols.map((c, i) => ({x: 0, y: n - 1 - i, t: name(c)})), {x: "x", y: "y", text: "t", textAnchor: "end", dx: -10, fontWeight: "bold", fontSize: 11, fill: "currentColor", fillOpacity: 0.7}));
+      m = {marginTop: 28, marginRight: 24, marginBottom: 28, marginLeft: Math.min(160, d3.max(cols, (c) => name(c).length) * 6.4 + 18)};
+    } else {   // the categories of the first attribute at the left of the bars, of the others at the right; the names of the attributes above
+      marks.push(tag(bar[0].map((b) => ({x: -hw, y: mid(b), t: String(b.v)})), {textAnchor: "end", dx: -5}));
+      marks.push(tag(bar.slice(1).flat().map((b) => ({x: b.i + hw, y: mid(b), t: String(b.v)})), {textAnchor: "start", dx: 5}));
+      marks.push(new Names(cols.map(name), {sides: ["top"], onAxes: true}));
+      m = {marginTop: 44, marginRight: Math.max(44, half(name(cols[n - 1])), wide(bar[n - 1])), marginBottom: 20, marginLeft: Math.max(48, half(name(cols[0])), wide(bar[0]))};
+    }
+    if (!axes) marks.push(new TakeAxesAway(m));
+    marks.margins = m; marks.aspect = aspect;
+    const w = Math.max(360, 140 * (n - 1));
+    marks.plotOptions = {x: {axis: null, domain: down ? [0, 1] : [0, n - 1]}, y: {axis: null, domain: down ? [0, n - 1] : [0, 1]}, width: w + m.marginLeft + m.marginRight, height: w * aspect + m.marginTop + m.marginBottom, ...m};
+    return marks;
+  }
+
+  // Plot.plot with the settings the Lop marks bring along; what you write yourself wins.
+  // A matrix is square, as a whole and in every cell: from a width of your own the height follows, and without a width the plot fills the space of its cell
+  // and is laid out again when that space changes.
+  const plotOf = Plot.plot.__orig ?? Plot.plot;
+  const layoutOf = (list) => { for (const x of [list].flat()) if (Array.isArray(x)) { if (x.margins) return x; const r = layoutOf(x); if (r) return r; } };
+  function plot(options = {}) {
+    const found = collect(options.marks ?? []);
+    let defaults = {};
+    for (const d of found) defaults = merge(defaults, d);
+    const opts = merge(defaults, options), lay = layoutOf(options.marks), m = lay?.margins;
+    if (found.length && options.grid === true) delete opts.grid;   // the scales of a matrix are internal: its grid is the grid option of Lop.splom
+    // the size for a total width w: without a height of your own the aspect of the chart gives it (1 for the matrix); with a height of your own that height is used,
+    // and for the matrix, which stays square, it is the largest size that fits (the matrix gets narrower than the cell)
+    const fit = (w) => {
+      if (!m) return options.height != null ? {width: w, height: options.height} : {width: w};
+      const aspect = lay.aspect ?? 1, iw = w - m.marginLeft - m.marginRight, vert = m.marginTop + m.marginBottom;
+      if (options.height == null) return {width: w, height: iw * aspect + vert};
+      if (!lay.fixedAspect) return {width: w, height: options.height};
+      const side = Math.max(1, Math.min(iw, (options.height - vert) / aspect));
+      return {width: side + m.marginLeft + m.marginRight, height: side * aspect + vert};
+    };
+    if (options.width != null) return plotOf.call(Plot, {...opts, ...fit(options.width)});
+    if (!found.length || typeof ResizeObserver === "undefined") return plotOf.call(Plot, opts);
+    const box = document.createElement("div");
+    box.style.width = "100%";
+    let last = 0;
+    new ResizeObserver(() => {
+      const w = Math.floor(box.clientWidth);
+      if (!w || w === last) return;
+      last = w;
+      box.replaceChildren(plotOf.call(Plot, {...opts, ...fit(w)}));
+    }).observe(box);
+    return box;
+  }
+  // A plain Plot.plot({marks: [Lop.splom(…)]} does the same as Lop.plot: Plot.plot hands such a plot over (every other plot is untouched)
+  try {
+    const hand = function (options) { return collect(options?.marks ?? []).length ? plot(options) : plotOf.call(Plot, options); };
+    hand.__orig = plotOf;
+    Plot.plot = hand;
+  } catch {}
+
+  return {splom, paracoords, pcp: paracoords, parasets, plot};
+}

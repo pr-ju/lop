@@ -314,6 +314,8 @@ body.vs a,body.vs a:hover{color:-webkit-link}
 import {Runtime, Inspector, Library} from "https://cdn.jsdelivr.net/npm/@observablehq/runtime@5.9.9/dist/runtime.js";
 import {highlight, sourceItems, filterItems, scanDecl, esc, OJS, TS, isCode} from "./editor.js";
 import {mountDataTable, DataTable, Stats} from "./datatable.js";
+import {createLop} from "./lop-marks.js";
+import {titanic} from "./lop-data.js";   // sample data that the Notebook Kit does not have
 import {patchDataTable, dataArgOf} from "./dtcode.js";
 
 const DT = "application/x-datatable"; // Data table cell: its "code" is a small JSON settings object (source, filters, sort, …)
@@ -503,9 +505,10 @@ document.addEventListener("datatable-save", (e) => {
   if (r === c.value) return;
   c.ta.value = r; c.value = r; grow(c.ta); paint(c); save(); run(c); status("Settings saved into the cell's options");
 });
-const runtime = new Runtime({...lib, Mutable: () => Mutable, DataTable: () => DataTable, Stats: () => Stats, FileAttachment: () => FileAttachment, width});
+let lopLib;   // Lop (lop-marks.js): charts built from Plot marks; made when a cell first asks for it, with the Plot and d3 of the notebook
+const runtime = new Runtime({...lib, Mutable: () => Mutable, DataTable: () => DataTable, Stats: () => Stats, titanic: () => titanic, Lop: () => (lopLib ??= Promise.all([builtinValue("Plot"), builtinValue("d3")]).then(([P, d3]) => createLop(P, d3))), FileAttachment: () => FileAttachment, width});
 const main = runtime.module();
-const builtinSet = new Set([...Object.keys(lib), "DataTable", "Stats", "display", "view", "invalidation"]);
+const builtinSet = new Set([...Object.keys(lib), "DataTable", "Stats", "Lop", "titanic", "display", "view", "invalidation"]);
 const values = new Map(); // last value of every top-level name, for member completion
 
 const render = (v) => { const d = el("div"); new Inspector(d).fulfilled(v); return d; };
@@ -1875,7 +1878,7 @@ function kindOf(c) {          // what a cell is, judged from its type and, for c
   if (c.type === OJS) return "ojs";            // classic Observable JavaScript cells say so, whatever they contain
   if (/\b(DataTable|Stats)\s*\(/.test(v)) return "table";
   if (/\bview\s*\(|\bInputs\.[a-z]/i.test(v)) return "input";
-  if (/\bPlot\.|\bd3\.|\bsvg`|getContext\(|\bmermaid`|\bhtl\.svg/.test(v)) return "chart";
+  if (/\bPlot\.|\bLop\.|\bd3\.|\bsvg`|getContext\(|\bmermaid`|\bhtl\.svg/.test(v)) return "chart";
   if (/FileAttachment\(|\bfetch\(|\bd3\.(csv|tsv|json)\(|\bsql`/.test(v)) return "data";
   if (/^\s*import\b|\brequire\(/m.test(v)) return "import";
   return "js";

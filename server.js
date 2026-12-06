@@ -46,7 +46,7 @@ http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://x");
     const p = url.pathname;
-    if (p === "/editor.js" || p === "/datatable.js" || p === "/dtcode.js") {
+    if (p === "/editor.js" || p === "/datatable.js" || p === "/dtcode.js" || p === "/lop-marks.js" || p === "/lop-data.js") {
       res.writeHead(200, {"content-type": "text/javascript", "cache-control": "no-cache"});
       return res.end(await fs.readFile(path.join(here, p.slice(1))));
     }
