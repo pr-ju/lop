@@ -297,7 +297,7 @@ export function createLop(Plot, d3) {
 
     const cell = size ?? Math.max(90, Math.min(160, Math.floor(600 / n)));
     const half = (t) => Math.min(t.length * 6.4, 110) / 2 + 6;   // the first and the last name are centred on their axis and reach beyond it
-    const m = {marginTop: 44, marginRight: Math.max(44, half(name(cols[n - 1]))), marginBottom: 20, marginLeft: Math.max(48, half(name(cols[0])))};   // only room for the names and the tick labels, the axes use the rest of the width
+    const m = {marginTop: 44, marginRight: Math.max(44, half(name(cols[n - 1])) + (reorder ? 14 : 0)), marginBottom: 20, marginLeft: Math.max(48, half(name(cols[0])) + (reorder ? 14 : 0))};   // only room for the names and the tick labels, the axes use the rest of the width
     if (!axes) marks.push(new TakeAxesAway(m));
     marks.margins = m; marks.aspect = aspect;
     if (reorder) { marks.rebuild = (a) => paracoords(data, {...o, attr: a}); marks.attr = cols; marks.direction = "right"; }
@@ -393,12 +393,12 @@ export function createLop(Plot, d3) {
       marks.push(tag(bar[0].map((b) => ({x: along(mid(b)), y: n - 1 + hw, t: String(b.v)})), {textAnchor: "middle", lineAnchor: "bottom", dy: -4}));
       marks.push(tag(bar.slice(1).flat().map((b) => ({x: along(mid(b)), y: n - 1 - b.i - hw, t: String(b.v)})), {textAnchor: "middle", lineAnchor: "top", dy: 4}));
       marks.push(Plot.text(cols.map((c, i) => ({x: 0, y: n - 1 - i, t: name(c)})), {x: "x", y: "y", text: "t", textAnchor: "end", dx: -10, fontWeight: "bold", fontSize: 11, fill: "currentColor", fillOpacity: 0.7, className: "lop-attr"}));
-      m = {marginTop: 28, marginRight: 24, marginBottom: 28, marginLeft: Math.min(160, d3.max(cols, (c) => name(c).length) * 6.4 + 18)};
+      m = {marginTop: 28, marginRight: 24, marginBottom: 28, marginLeft: Math.min(160, d3.max(cols, (c) => name(c).length) * 6.4 + 18) + (reorder ? 16 : 0)};   // reorder: room for the arrows
     } else {   // the categories of the first attribute at the left of the bars, of the others at the right; the names of the attributes above
       marks.push(tag(bar[0].map((b) => ({x: -hw, y: mid(b), t: String(b.v)})), {textAnchor: "end", dx: -5}));
       marks.push(tag(bar.slice(1).flat().map((b) => ({x: b.i + hw, y: mid(b), t: String(b.v)})), {textAnchor: "start", dx: 5}));
       marks.push(new Names(cols.map(name), {sides: ["top"], onAxes: true}));
-      m = {marginTop: 44, marginRight: Math.max(44, half(name(cols[n - 1])), wide(bar[n - 1])), marginBottom: 20, marginLeft: Math.max(48, half(name(cols[0])), wide(bar[0]))};
+      m = {marginTop: 44, marginRight: Math.max(44, half(name(cols[n - 1])) + (reorder ? 14 : 0), wide(bar[n - 1])), marginBottom: 20, marginLeft: Math.max(48, half(name(cols[0])) + (reorder ? 14 : 0), wide(bar[0]))};
     }
     if (!axes) marks.push(new TakeAxesAway(m));
     marks.margins = m; marks.aspect = aspect;
@@ -416,30 +416,39 @@ export function createLop(Plot, d3) {
   const findRebuild = (marks) => { for (const x of [marks].flat()) if (Array.isArray(x)) { if (x.rebuild) return x; const r = findRebuild(x); if (r) return r; } };
   const substitute = (list, from, to) => (list === from ? to : Array.isArray(list) ? list.map((m) => substitute(m, from, to)) : list);
 
-  // Drag the name of an attribute to another place to change the order: the name follows the pointer, and on release onSwap(k, j) is called
-  // (the attribute k goes to place j). The texts of a name carry data-k (Names) or are the children of g.lop-attr (parasets, top down).
-  function enhance(svg, dir, onSwap) {
+  // Reordering. enhance() makes the names of the attributes draggable and adds small arrows (move one place back / forward) to a rendered chart.
+  // The texts of a name carry data-k (Names) or are the children of g.lop-attr (parasets, top down). It returns the middle of every name and a way to move one.
+  // hooks: start(k, pointerPosition) when a name is grabbed, step(k, ±1) when an arrow is clicked.
+  function enhance(svg, dir, hooks) {
     const hs = new Map(), add = (k, e) => hs.set(k, [...(hs.get(k) ?? []), e]);
     svg.querySelectorAll("[data-k]").forEach((e) => add(+e.getAttribute("data-k"), e));
     svg.querySelectorAll("g.lop-attr text").forEach((e, k) => add(k, e));
-    if (hs.size < 2) return;
-    const vert = dir === "down", pos = (r) => (vert ? [r.top, r.bottom] : [r.left, r.right]);
-    const center = (k) => { const rs = hs.get(k).map((e) => pos(e.getBoundingClientRect())); return (Math.min(...rs.map((r) => r[0])) + Math.max(...rs.map((r) => r[1]))) / 2; };
-    for (const [k, els] of hs) for (const el of els) {
-      el.style.cursor = "grab"; el.style.touchAction = "none"; el.style.userSelect = "none";
-      el.addEventListener("pointerdown", (ev) => {
-        ev.preventDefault(); try { el.setPointerCapture(ev.pointerId); } catch {} el.style.cursor = "grabbing";
-        const from = vert ? ev.clientY : ev.clientX, centers = [...hs.keys()].map(center), orig = els.map((e) => e.getAttribute("transform") ?? "");
-        const move = (e) => { const d = (vert ? e.clientY : e.clientX) - from; els.forEach((t, i) => { t.setAttribute("transform", `translate(${vert ? 0 : d},${vert ? d : 0}) ${orig[i]}`); t.style.opacity = 0.5; }); };
-        const up = (e) => {
-          el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); el.style.cursor = "grab";
-          const at = vert ? e.clientY : e.clientX;
-          const j = centers.reduce((best, c, i) => (Math.abs(c - at) < Math.abs(centers[best] - at) ? i : best), 0);
-          if (j !== k) onSwap(k, j); else els.forEach((t, i) => { t.setAttribute("transform", orig[i]); t.style.opacity = ""; });
-        };
-        el.addEventListener("pointermove", move); el.addEventListener("pointerup", up);
-      });
+    if (hs.size < 2) return null;
+    const vert = dir === "down", ks = [...hs.keys()], base = svg.getBoundingClientRect();
+    const box = (k) => { const rs = hs.get(k).map((e) => e.getBoundingClientRect()); return {l: Math.min(...rs.map((r) => r.left)), r: Math.max(...rs.map((r) => r.right)), t: Math.min(...rs.map((r) => r.top)), b: Math.max(...rs.map((r) => r.bottom))}; };
+    const centers = ks.map((k) => { const x = box(k); return vert ? (x.t + x.b) / 2 : (x.l + x.r) / 2; });
+    const NS = "http://www.w3.org/2000/svg", arrows = document.createElementNS(NS, "g");
+    arrows.setAttribute("font-size", 10); arrows.setAttribute("text-anchor", "middle"); arrows.setAttribute("fill", "currentColor");
+    const arrow = (ch, x, y, k, step) => {
+      const t = document.createElementNS(NS, "text");
+      t.textContent = ch; t.setAttribute("x", x); t.setAttribute("y", y); t.setAttribute("dominant-baseline", "central"); t.setAttribute("fill-opacity", 0.35); t.style.cursor = "pointer";
+      t.addEventListener("pointerenter", () => t.setAttribute("fill-opacity", 1)); t.addEventListener("pointerleave", () => t.setAttribute("fill-opacity", 0.35));
+      t.addEventListener("click", () => hooks.step(k, step)); arrows.append(t);
+    };
+    const edge = Math.min(...ks.map((k) => box(k).l)) - base.left;   // the arrows of a column of names stand in one line
+    for (const k of ks) {
+      const x = box(k), l = x.l - base.left, r = x.r - base.left, cy = (x.t + x.b) / 2 - base.top;
+      if (vert) { if (k > 0) arrow("▲", edge - 10, cy - 6, k, -1); if (k < ks.length - 1) arrow("▼", edge - 10, cy + 6, k, 1); }
+      else { if (k > 0) arrow("◀", l - 10, cy, k, -1); if (k < ks.length - 1) arrow("▶", r + 10, cy, k, 1); }
+      for (const el of hs.get(k)) {
+        el.style.cursor = "grab"; el.style.touchAction = "none"; el.style.userSelect = "none";
+        el.addEventListener("pointerdown", (ev) => { ev.preventDefault(); hooks.start(k, vert ? ev.clientY : ev.clientX); });
+      }
     }
+    svg.append(arrows);
+    // the dragged name follows the pointer (d pixels from its place) and is shown in full strength
+    const shift = (k, d) => hs.get(k)?.forEach((t) => { const o = t.getAttribute("transform") ?? ""; t.setAttribute("transform", `translate(${vert ? 0 : d},${vert ? d : 0}) ${o}`); t.style.opacity = 1; t.style.fill = "#2563eb"; t.style.cursor = "grabbing"; });
+    return {centers, shift};
   }
 
   function plot(options = {}) {
@@ -464,23 +473,38 @@ export function createLop(Plot, d3) {
       };
       return {found, opts, fit};
     };
-    let S = setup(options.marks);
+    let current = options.marks, S = setup(current);   // current: the marks as they are now (the Lop mark is replaced by a rebuilt one after every change of order)
     if (options.width != null) return plotOf.call(Plot, {...S.opts, ...S.fit(options.width)});
     if (!S.found.length || typeof ResizeObserver === "undefined") return plotOf.call(Plot, S.opts);
     const box = document.createElement("div");
     box.style.width = "100%";
     let last = 0;
+    let drag = null, view = null;   // drag: the attribute that is held (its place k) and the pointer position
+    const reorderTo = (k, j) => {
+      const next = attr.slice(); next.splice(j, 0, ...next.splice(k, 1));
+      const rebuilt = active.rebuild(next);
+      current = substitute(current, active, rebuilt); S = setup(current);
+      attr = next; active = rebuilt;
+      box.value = next; box.dispatchEvent(new CustomEvent("input", {bubbles: true}));
+      draw();
+    };
+    const pointerAt = (e) => (active.direction === "down" ? e.clientY : e.clientX);
+    const onMove = (e) => {
+      if (!drag) return;
+      drag.pos = pointerAt(e);
+      const c = view.centers, j = c.reduce((best, v, i) => (Math.abs(v - drag.pos) < Math.abs(c[best] - drag.pos) ? i : best), 0);
+      if (j !== drag.k) { const k = drag.k; drag.k = j; reorderTo(k, j); }   // the layers swap while you drag
+      else view.shift(drag.k, drag.pos - c[drag.k]);
+    };
+    const onEnd = () => { drag = null; window.removeEventListener("pointermove", onMove); window.removeEventListener("pointerup", onEnd); window.removeEventListener("pointercancel", onEnd); draw(); };
     const draw = () => {
       const svg = plotOf.call(Plot, {...S.opts, ...S.fit(last)});
       box.replaceChildren(svg);   // in one step: the old picture is replaced by the new one, there is no empty frame in between
-      if (active) enhance(svg.tagName === "svg" ? svg : svg.querySelector("svg") ?? svg, active.direction, (k, j) => {
-        const next = attr.slice(); next.splice(j, 0, ...next.splice(k, 1));
-        const rebuilt = active.rebuild(next);
-        S = setup(substitute(options.marks, active, rebuilt));
-        attr = next; active = rebuilt;
-        box.value = next; box.dispatchEvent(new CustomEvent("input", {bubbles: true}));
-        draw();
-      });
+      view = active ? enhance(svg.tagName === "svg" ? svg : svg.querySelector("svg") ?? svg, active.direction, {
+        start: (k, pos) => { drag = {k, pos}; window.addEventListener("pointermove", onMove); window.addEventListener("pointerup", onEnd); window.addEventListener("pointercancel", onEnd); },
+        step: (k, d) => reorderTo(k, k + d)
+      }) : null;
+      if (view && drag) view.shift(drag.k, drag.pos - view.centers[drag.k]);
     };
     if (attr) box.value = attr;
     new ResizeObserver(() => {
