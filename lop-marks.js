@@ -789,6 +789,7 @@ export function createLop(Plot, d3) {
       const plotSvg = svg.tagName === "svg" ? svg : svg.querySelector(":scope > svg") ?? svg.querySelector("svg") ?? svg;
       const lm = findMark(current, "interact");
       ix = lm ? lm.interact(plotSvg, shared, {source: box}) : null;
+      if (ix) { plotSvg.style.userSelect = "none"; plotSvg.style.webkitUserSelect = "none"; plotSvg.addEventListener("selectstart", (e) => e.preventDefault()); }   // dragging in a chart must not select its texts (tick labels, tooltip)
       ix?.restyle();
     };
     if (attr) box.value = attr;
