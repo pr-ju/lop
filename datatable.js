@@ -627,6 +627,7 @@ export function mountDataTable(host, input, opts) {
     tbody.addEventListener("mouseleave", () => { hoverRow = null; rowHover(null); co?.setHover(null); });
     if (co) tbody.addEventListener("click", (e) => {
       const tr = e.target.closest("tr"); if (!tr || tr.dataset.r === undefined || String(getSelection()).length) return;   // not while text is being selected
+      if (!co.tiers.select) return;
       const ri = +tr.dataset.r;
       if (e.shiftKey || e.ctrlKey || e.metaKey) { if (picked.has(ri)) picked.delete(ri); else picked.add(ri); }
       else if (picked.size === 1 && picked.has(ri)) picked.clear(); else picked = new Set([ri]);

@@ -8,7 +8,10 @@
 // Coordinator(data, {resolve}): the state that Lop charts (and the data table) of one dataset share: which rows are selected and which row is under the pointer.
 // A chart tells it what its user did (select, setHover), it tells every other chart that subscribed. Rows are identified by their index in co.data.
 // resolve: how the brushes of several charts combine: "intersect" (a row must be in all of them; default), "union" (in any), "single" (the latest replaces the others).
-export function Coordinator(data, {resolve = "intersect"} = {}) {
+// Tiers of coordination, each can be switched off: highlight (the row under the pointer is shown in every chart; default on), select (brushing / picking rows;
+// default on), filter (not built yet). With a tier off the charts do not offer it: no hover reaction, or no brushing and picking.   Coordinator(data, {select: false})
+export function Coordinator(data, {resolve = "intersect", highlight = true, select = true, filter = false} = {}) {
+  if (filter) throw new Error("Coordinator: the tier filter is not built yet (only highlight and select)");
   if (!["intersect", "union", "single"].includes(resolve)) throw new Error(`Coordinator: resolve "${resolve}" is unknown. Use "intersect" (default), "union" or "single".`);
   const rows = Array.from(data ?? []), co = new EventTarget(), clauses = new Map(), subs = new Set();   // clauses: chart -> the Set of rows its brush selects
   let selection = null, hovered = null;   // Sets of row indices, or null (nothing selected, nothing hovered)
@@ -24,19 +27,20 @@ export function Coordinator(data, {resolve = "intersect"} = {}) {
     return new Set([...sets[0]].filter((i) => sets.every((x) => x.has(i))));
   };
   Object.defineProperties(co, {
-    isCoordinator: {value: true}, data: {value: rows}, resolve: {value: resolve},
+    isCoordinator: {value: true}, data: {value: rows}, resolve: {value: resolve}, tiers: {value: Object.freeze({highlight: !!highlight, select: !!select, filter: false})},
     selection: {get: () => selection}, hover: {get: () => hovered},
     selected: {get: () => (selection ? rows.filter((_, i) => selection.has(i)) : [])},   // the selected rows (none: an empty array)
     value: {get: () => co.selected}
   });
-  co.select = (source, indices, {replace = false} = {}) => {   // source: the chart that speaks; indices: the rows its brush selects, or null to take its brush away; replace: the other charts' brushes go (picking single rows)
+  co.select = (source, indices, {replace = false} = {}) => {
+    if (!select) return;   // the tier is off   // source: the chart that speaks; indices: the rows its brush selects, or null to take its brush away; replace: the other charts' brushes go (picking single rows)
     if (resolve === "single" || (replace && indices != null)) clauses.clear();
     if (indices == null) clauses.delete(source); else clauses.set(source, new Set(indices));
     selection = combine(); tell("selection");
   };
   co.hasClause = (source) => clauses.has(source);
   co.clear = () => { clauses.clear(); selection = null; tell("selection"); };
-  co.setHover = (indices) => { const next = indices == null ? null : new Set(indices); if (!next && !hovered) return; hovered = next; tell("hover"); };
+  co.setHover = (indices) => { if (!highlight) return; const next = indices == null ? null : new Set(indices); if (!next && !hovered) return; hovered = next; tell("hover"); };
   co.subscribe = (fn, owner) => { fn.owner = owner; subs.add(fn); return () => subs.delete(fn); };
   return co;
 }
@@ -306,7 +310,7 @@ export function createLop(Plot, d3) {
         co.select(source, picked);
       };
       svg.addEventListener("pointerdown", (e) => {
-        if (e.button !== 0) return;   // (a tooltip under the pointer does not stop it: the cell decides)
+        if (e.button !== 0 || !co.tiers.select) return;   // (a tooltip under the pointer does not stop it: the cell decides)
         const p = toSvg(e), X = gx(p.x), Y = gy(p.y), i = Math.floor(X), j = Math.floor(Y);
         if (i < 0 || j < 0 || i >= n || j >= n || !hasDots(i, j)) return;
         e.preventDefault(); e.stopImmediatePropagation();   // Plot's own handlers (tooltip, pinning it) do not see this press
@@ -463,6 +467,7 @@ export function createLop(Plot, d3) {
         };
         hit.addEventListener("pointermove", (e) => { hit.style.cursor = {new: "crosshair", top: "ns-resize", bottom: "ns-resize", move: "grab"}[zone(toSvg(e).y)]; });
         hit.addEventListener("pointerdown", (e) => {
+          if (!co.tiers.select) return;
           e.preventDefault();
           const col = cols[i], start = toSvg(e).y, mode = zone(start), was = st.brushes.get(col)?.slice();
           let moved = false;
@@ -628,6 +633,7 @@ export function createLop(Plot, d3) {
         co.select(source, picked);
       };
       const choose = (id, cond, e) => {
+        if (!co.tiers.select) return;
         const add = e.shiftKey || e.ctrlKey || e.metaKey;
         if (add) { if (st.items.has(id)) st.items.delete(id); else st.items.set(id, cond); }
         else if (st.items.size === 1 && st.items.has(id)) st.items.clear();
@@ -642,7 +648,7 @@ export function createLop(Plot, d3) {
       };
       if (ribbonPaths.length === ribbons.length) ribbonPaths.forEach((p, k) => wire(p, "r" + k, ribbonCond(ribbons[k])));
       if (barPaths.length === barList.length) barPaths.forEach((p, k) => wire(p, "b" + k, {[cols[barList[k].i]]: key(barList[k].v)}));
-      svg.addEventListener("click", (e) => { const g = e.target.parentNode; if (st.items.size && (e.target === svg || (g?.getAttribute?.("aria-label") === "rect" && g.getAttribute("fill") === "none"))) { st.items.clear(); commit(); } });
+      svg.addEventListener("click", (e) => { const g = e.target.parentNode; if (co.tiers.select && st.items.size && (e.target === svg || (g?.getAttribute?.("aria-label") === "rect" && g.getAttribute("fill") === "none"))) { st.items.clear(); commit(); } });
       // how many of the rows in a set are in every ribbon and every bar
       const countsOf = (set) => {
         const ribbon = new Array(ribbons.length).fill(0), barCount = new Array(barList.length).fill(0), offset = [];
@@ -811,7 +817,7 @@ export function createLop(Plot, d3) {
         const toSvg = (e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
         const unit = (q) => [Math.min(1, Math.max(0, (q.x - ml) / iw)), Math.min(1, Math.max(0, (q.y - mt) / ih))];
         svg.addEventListener("pointerdown", (e) => {
-          if (e.button !== 0) return;
+          if (e.button !== 0 || !co.tiers.select) return;
           const p = toSvg(e), [u0, v0] = unit(p);
           if (p.x < ml || p.x > W - mr || p.y < mt || p.y > H - mb) return;
           e.preventDefault(); e.stopImmediatePropagation();   // Plot's own handlers (tooltip, pinning it) do not see this press
