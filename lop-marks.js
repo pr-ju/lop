@@ -514,10 +514,16 @@ export function createLop(Plot, d3) {
   // ribbons between the bars of neighbouring attributes (as wide as the number of rows that have both categories). Like Lop.splom: Plot marks in an internal
   // coordinate system (the attributes at x = 0, 1, 2, …; the height 0…1). No colour: the ribbons are grey (colour is kept for interaction).
   // layout: "tree" (default; a ribbon for every path of categories so far) or "layer" (a ribbon for every pair of neighbouring categories).
+  // ribbonBaseColor, categoryBaseColor (the ribbons, the category rectangles; a CSS colour, default "currentColor"), ribbonSelectionBaseColor, categorySelectionBaseColor
+  // (the selected share in them; default: the base colour). A column name is not a colour: colouring by an attribute is not built yet.
   function parasets(data, o = {}) {
     const co = o.coordinator ?? (data?.isCoordinator ? data : null) ?? Coordinator(data);   // without a coordinator the chart is its own: selecting works in it alone
     const rows = Array.from(o.coordinator?.data ?? (data?.isCoordinator ? data.data : data) ?? []);
-    const {x: _x, y: _y, coordinator: _co, attr, layout = "tree", reorder = true, fillOpacity = 0.4, tip, labels = {}, order = {}, gap = 0.03, aspect = 0.6, axes = false, labelSize = 10, direction = "down"} = o;
+    const {x: _x, y: _y, coordinator: _co, attr, layout = "tree", reorder = true, fillOpacity = 0.4, tip, labels = {}, order = {}, gap = 0.03, aspect = 0.6, axes = false, labelSize = 10, direction = "down", ribbonBaseColor = "currentColor", categoryBaseColor = "currentColor"} = o;
+    const {ribbonSelectionBaseColor = ribbonBaseColor, categorySelectionBaseColor = categoryBaseColor} = o;   // the selected share is drawn in the base colour unless it gets its own
+    for (const [k, v] of Object.entries({ribbonBaseColor, categoryBaseColor, ribbonSelectionBaseColor, categorySelectionBaseColor})) {
+      if (typeof v !== "string" || (typeof CSS !== "undefined" && CSS.supports && !CSS.supports("color", v))) throw new Error(`Lop.parasets: ${k} takes a colour (a CSS colour such as "steelblue", "#4269d0" or "currentColor"), not ${JSON.stringify(v)}. Colouring by an attribute is not built yet.`);
+    }
     const has = (key) => rows.some((r) => r && typeof r === "object" && key in r);
     if (layout !== "tree" && layout !== "layer") throw new Error(`Lop.parasets: layout "${layout}" is unknown. Use "tree" (ribbons follow the whole path, the default) or "layer" (ribbons only between neighbouring attributes).`);
     if (direction !== "down" && direction !== "right") throw new Error(`Lop.parasets: direction "${direction}" is unknown. Use "down" (top down, the default) or "right" (left to right).`);
@@ -581,13 +587,13 @@ export function createLop(Plot, d3) {
     const marks = [];
     marks.push(down ? Plot.rect([{x1: 0, x2: 1, y1: 0, y2: n - 1}], {x1: "x1", x2: "x2", y1: "y1", y2: "y2", fill: "none", stroke: "none"})
       : Plot.rect([{x1: 0, x2: n - 1, y1: 0, y2: 1}], {x1: "x1", x2: "x2", y1: "y1", y2: "y2", fill: "none", stroke: "none"}));
-    const area = {z: "z", fill: "currentColor", fillOpacity, stroke: "var(--c-ffffff, white)", strokeWidth: 0.5, ...(down ? {x1: "x1", x2: "x2", y: "y", curve: "bump-y"} : {x: "x", y1: "y1", y2: "y2", curve: "bump-x"})};
+    const area = {z: "z", fill: ribbonBaseColor, fillOpacity, stroke: "var(--c-ffffff, white)", strokeWidth: 0.5, ...(down ? {x1: "x1", x2: "x2", y: "y", curve: "bump-y"} : {x: "x", y1: "y1", y2: "y2", curve: "bump-x"})};
     if (tip) { area.title = "text"; area.tip = plain(tip) ? tip : true; }
     if (pts.length) marks.push(down ? Plot.areaX(pts, area) : Plot.areaY(pts, area));
     const bars = bar.flat().map((b) => (down
       ? {x1: along(b.top), x2: along(b.bottom), y1: n - 1 - b.i - hw, y2: n - 1 - b.i + hw}
       : {x1: b.i - hw, x2: b.i + hw, y1: b.bottom, y2: b.top}));
-    marks.push(Plot.rect(bars, {x1: "x1", x2: "x2", y1: "y1", y2: "y2", fill: "currentColor", fillOpacity: 0.75}));
+    marks.push(Plot.rect(bars, {x1: "x1", x2: "x2", y1: "y1", y2: "y2", fill: categoryBaseColor, fillOpacity: 0.75}));
     // the names of the categories (with a halo in the background colour of the page: LOP's variable for it, white elsewhere)
     const tag = (list, o) => Plot.text(list, {x: "x", y: "y", text: "t", fontSize: labelSize, fill: "currentColor", stroke: "var(--c-ffffff, white)", strokeWidth: 3, ...o});
     const mid = (b) => (b.top + b.bottom) / 2;
@@ -611,16 +617,58 @@ export function createLop(Plot, d3) {
     marks.coordinator = co;
     // Selecting: click a ribbon (all rows on that path of categories) or a bar (all rows with that category); Shift / Ctrl / Cmd adds or takes away; a click on the background clears.
     // Selected rows show as a darker part inside every ribbon and bar they touch (the share of selected rows), the rest of the chart fades. The same for the row(s) under the pointer.
-    marks.interact = (svg, st, {source}) => {
+    // The ribbons. Plot draws a ribbon as an area between two copies of a Bézier curve that are shifted sideways; where the ribbon runs diagonally it then looks thinner than at the
+    // bars. So the shape is drawn again in pixels: the centre line is one cubic Bézier (the vertical tangent at both bars, like d3's bump curve), the two edges are its parallel
+    // offsets (a constant width across the ribbon). A part of a ribbon (the selected share) is a band between two offsets of the same centre line, so it lies inside the ribbon.
+    const shaper = (PX) => {
+      const pos = (y) => (down ? PX(along(y), 0)[0] : PX(0, y)[1]);   // a place along a bar (the first category at the left / at the top), in pixels
+      const offOf = (p, c) => (down ? p - c : c - p);   // the offset from the centre of a slice, to the side the normal points to (to the right / upwards)
+      const STEPS = 40;
+      const geom = (g) => {
+        const fa = down ? PX(0, n - 1 - g.i - hw)[1] : PX(g.i + hw, 0)[0], fb = down ? PX(0, n - 1 - (g.i + 1) + hw)[1] : PX(g.i + 1 - hw, 0)[0], fm = (fa + fb) / 2;
+        const ca = (pos(g.y1a) + pos(g.y2a)) / 2, cb = (pos(g.y1b) + pos(g.y2b)) / 2;
+        const P = down ? [[ca, fa], [ca, fm], [cb, fm], [cb, fb]] : [[fa, ca], [fm, ca], [fm, cb], [fb, cb]];
+        return {P, ca, w: Math.abs(pos(g.y2a) - pos(g.y1a))};
+      };
+      const band = (P, o0, o1) => {   // the area between the offsets o0 and o1 of the Bézier curve P
+        const left = [], right = [];
+        for (let k = 0; k <= STEPS; k++) {
+          const t = k / STEPS, u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, e = t * t * t;
+          const x = a * P[0][0] + b * P[1][0] + c * P[2][0] + e * P[3][0], y = a * P[0][1] + b * P[1][1] + c * P[2][1] + e * P[3][1];
+          let tx = 3 * (u * u * (P[1][0] - P[0][0]) + 2 * u * t * (P[2][0] - P[1][0]) + t * t * (P[3][0] - P[2][0])), ty = 3 * (u * u * (P[1][1] - P[0][1]) + 2 * u * t * (P[2][1] - P[1][1]) + t * t * (P[3][1] - P[2][1]));
+          const len = Math.hypot(tx, ty) || 1; tx /= len; ty /= len;
+          const nx = ty, ny = -tx;   // the normal: to the right of the flow (down) / upwards (right)
+          left.push([x + nx * o1, y + ny * o1]); right.push([x + nx * o0, y + ny * o0]);
+        }
+        return "M" + left.map((q) => q[0].toFixed(2) + "," + q[1].toFixed(2)).join("L") + "L" + right.reverse().map((q) => q[0].toFixed(2) + "," + q[1].toFixed(2)).join("L") + "Z";
+      };
+      return {
+        full: (g) => { const {P, w} = geom(g); return band(P, -w / 2, w / 2); },
+        part: (g, count) => { const {P, ca} = geom(g), h = count * unit; return band(P, offOf(pos(g.y2a), ca), offOf(pos(g.y2a - h), ca)); }   // the share is at the start of the slice
+      };
+    };
+    const frame = (svg) => {
       const W = +svg.getAttribute("width"), H = +svg.getAttribute("height"), iw = W - m.marginLeft - m.marginRight, ih = H - m.marginTop - m.marginBottom;
+      const PX = down ? (x, y) => [m.marginLeft + x * iw, H - m.marginBottom - (y / (n - 1)) * ih] : (x, y) => [m.marginLeft + (x / (n - 1)) * iw, H - m.marginBottom - y * ih];
+      return {W, H, iw, ih, PX};
+    };
+    marks.refine = (svg) => {   // a chart that is not drawn by Lop.plot (it has a width of its own): only the shape of the ribbons
+      const {iw, ih, PX} = frame(svg), areaG = svg.querySelector('g[aria-label="area"]');
+      if (!(iw > 0 && ih > 0) || !areaG) return;
+      const sh = shaper(PX), paths = [...areaG.querySelectorAll("path")];
+      if (paths.length === ribbons.length) paths.forEach((p, k) => p.setAttribute("d", sh.full(ribbons[k])));
+    };
+    marks.interact = (svg, st, {source}) => {
+      const {W, H, iw, ih, PX} = frame(svg);
       if (!(iw > 0 && ih > 0)) return null;
       st.items ??= new Map();   // the clicked ribbons and bars, as conditions {attribute: category}: they stay when the order of the attributes changes
-      const PX = down ? (x, y) => [m.marginLeft + x * iw, H - m.marginBottom - (y / (n - 1)) * ih] : (x, y) => [m.marginLeft + (x / (n - 1)) * iw, H - m.marginBottom - y * ih];
       const NS = "http://www.w3.org/2000/svg", layer = document.createElementNS(NS, "g");
       layer.style.pointerEvents = "none";
       const areaG = svg.querySelector('g[aria-label="area"]'), barG = [...svg.querySelectorAll('g[aria-label="rect"]')].pop();
       (barG ?? svg).after(layer);
       const ribbonPaths = areaG ? [...areaG.querySelectorAll("path")] : [], barPaths = barG ? [...barG.querySelectorAll("rect")] : [];
+      const sh = shaper(PX);
+      if (ribbonPaths.length === ribbons.length) ribbonPaths.forEach((p, k) => p.setAttribute("d", sh.full(ribbons[k])));
       const rowKey = (r, c) => key(cat(rows[r], c));
       const matches = (r, cond) => Object.entries(cond).every(([c, v]) => rowKey(r, c) === v);
       const rowsOf = (cond) => { const out = []; for (let r = 0; r < rows.length; r++) if (matches(r, cond)) out.push(r); return out; };
@@ -661,20 +709,18 @@ export function createLop(Plot, d3) {
         }
         return {ribbon, barCount};
       };
-      const curve = down ? d3.area().x0((d) => d.x1).x1((d) => d.x2).y((d) => d.y).curve(d3.curveBumpY) : d3.area().x((d) => d.x).y0((d) => d.y1).y1((d) => d.y2).curve(d3.curveBumpX);
       const paint = (set, strength) => {
         const {ribbon, barCount} = countsOf(set), mk = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); layer.append(e); return e; };
         ribbons.forEach((g, k) => {
           if (!ribbon[k]) return;
-          const h = ribbon[k] * unit, at = (i, top, side) => { const [x, y] = down ? PX(0, n - 1 - i + side * hw) : PX(i - side * hw, 0); return down ? {x1: PX(along(top), 0)[0], x2: PX(along(top - h), 0)[0], y} : {x, y1: PX(0, top - h)[1], y2: PX(0, top)[1]}; };
-          const d = curve(down ? [at(g.i + 1, g.y2b, 1), at(g.i, g.y2a, -1)] : [at(g.i, g.y2a, -1), at(g.i + 1, g.y2b, 1)]);
-          mk("path", {d, fill: "currentColor", "fill-opacity": strength});
+          const d = sh.part(g, ribbon[k]);
+          mk("path", {d, fill: ribbonSelectionBaseColor, "fill-opacity": strength});
         });
         barList.forEach((b, k) => {
           if (!barCount[k]) return;
           const h = barCount[k] * unit;
           const [x1, y1] = down ? PX(along(b.top), n - 1 - b.i + hw) : PX(b.i - hw, b.top), [x2, y2] = down ? PX(along(b.top - h), n - 1 - b.i - hw) : PX(b.i + hw, b.top - h);
-          mk("rect", {x: Math.min(x1, x2), y: Math.min(y1, y2), width: Math.abs(x2 - x1), height: Math.abs(y2 - y1), fill: "currentColor", "fill-opacity": strength === 1 ? 1 : 0.9});
+          mk("rect", {x: Math.min(x1, x2), y: Math.min(y1, y2), width: Math.abs(x2 - x1), height: Math.abs(y2 - y1), fill: categorySelectionBaseColor, "fill-opacity": strength === 1 ? 1 : 0.9});
         });
       };
       const restyle = () => {
@@ -875,7 +921,11 @@ export function createLop(Plot, d3) {
       return {found, opts, fit};
     };
     let current = options.marks, S = setup(current);   // current: the marks as they are now (the Lop mark is replaced by a rebuilt one after every change of order)
-    if (options.width != null) return plotOf.call(Plot, {...S.opts, ...S.fit(options.width)});
+    if (options.width != null) {
+      const el = plotOf.call(Plot, {...S.opts, ...S.fit(options.width)});
+      findMark(current, "refine")?.refine(el.tagName === "svg" ? el : el.querySelector(":scope > svg") ?? el.querySelector("svg") ?? el);
+      return el;
+    }
     if (!S.found.length || typeof ResizeObserver === "undefined") return plotOf.call(Plot, S.opts);
     const box = document.createElement("div");
     box.style.width = "100%";

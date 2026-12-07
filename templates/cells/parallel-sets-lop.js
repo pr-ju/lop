@@ -7,6 +7,8 @@
   //   order     the order of the categories: {class: ["Crew", "3rd", "2nd", "1st"]}; otherwise ascending
   //   direction "down" (top down, the default: one row per attribute) or "right" (left to right: one column per attribute)
   //   gap, aspect (height / width, default 0.6), labels ({column: "name to show"}), fillOpacity, tip
+  //   ribbonBaseColor, categoryBaseColor    the colours of the ribbons and of the category rectangles (a CSS colour, default "currentColor")
+  //   ribbonSelectionBaseColor, categorySelectionBaseColor    the colours of the selected share in them (default: the base colour)
   // Width: the chart uses the width of the cell. Height: Plot.plot({height: 400, …}) as in Plot, or aspect.
   // The chart has its own scales: use only Lop.parasets in the marks, and Plot.plot (or Lop.plot) lays it out in the space of the cell.
   display(Plot.plot({
