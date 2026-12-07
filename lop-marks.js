@@ -17,6 +17,7 @@ export function Coordinator(data, {resolve = "intersect"} = {}) {
     co.dispatchEvent(new CustomEvent("input", {detail: what}));
   };
   const combine = () => {
+    for (const src of [...clauses.keys()]) if (src.isConnected === false) clauses.delete(src);   // a chart that left the page (its cell ran again) no longer holds a selection
     const sets = [...clauses.values()];
     if (!sets.length) return null;
     if (resolve === "union") return new Set(sets.flatMap((x) => [...x]));
@@ -353,7 +354,7 @@ export function createLop(Plot, d3) {
           const r = rowOfCircle.get(c);
           if (!sel && !hov) { c.style.removeProperty("opacity"); c.style.removeProperty("stroke"); c.style.removeProperty("stroke-width"); c.setAttribute("r", base.get(c)); return; }
           const on = hov?.has(r), inSel = sel?.has(r);
-          c.style.opacity = on || (sel && inSel) ? 1 : sel ? 0.06 : 0.15;
+          if (on || (sel && inSel)) c.style.opacity = 1; else if (sel) c.style.opacity = 0.06; else c.style.removeProperty("opacity");   // a hover alone leaves the others as they are
           if (on) { c.style.stroke = "currentColor"; c.style.strokeWidth = 1.5; c.setAttribute("r", base.get(c) * 1.8); }
           else { c.style.removeProperty("stroke"); c.style.removeProperty("stroke-width"); c.setAttribute("r", base.get(c)); }
         });
@@ -493,7 +494,7 @@ export function createLop(Plot, d3) {
           const r = kept[j];
           if (!sel && !hov) { p.style.removeProperty("stroke-opacity"); p.style.removeProperty("stroke-width"); return; }
           const on = hov?.has(r), inSel = sel?.has(r);
-          p.style.strokeOpacity = on ? 1 : sel ? (inSel ? 0.8 : 0.06) : 0.1;
+          if (on) p.style.strokeOpacity = 1; else if (sel) p.style.strokeOpacity = inSel ? 0.8 : 0.06; else p.style.removeProperty("stroke-opacity");   // a hover alone leaves the others as they are
           if (on) p.style.strokeWidth = 3; else if (sel && inSel) p.style.strokeWidth = 1.6; else p.style.removeProperty("stroke-width");
         });
       };
@@ -674,8 +675,8 @@ export function createLop(Plot, d3) {
         if (st.items.size && !co.hasClause(source)) st.items.clear();   // another chart took the selection over, or it was cleared
         const sel = co.selection, hov = co.hover;
         layer.replaceChildren();
-        if (areaG) areaG.style.fillOpacity = sel || hov ? 0.12 : "";
-        if (barG) barG.style.fillOpacity = sel || hov ? 0.25 : "";
+        if (areaG) areaG.style.fillOpacity = sel ? 0.12 : "";   // a hover alone leaves the ribbons and bars as they are, its rows are drawn over them
+        if (barG) barG.style.fillOpacity = sel ? 0.25 : "";
         if (sel) paint(sel, 0.6);
         if (hov) paint(hov, 1);
       };
@@ -731,6 +732,119 @@ export function createLop(Plot, d3) {
       const u = vert ? d / sc.d : d / sc.a; t.setAttribute("transform", `translate(${vert ? 0 : u},${vert ? u : 0}) ${o}`); t.style.opacity = 1; t.style.fill = "#2563eb"; t.style.cursor = "grabbing"; });
     return {centers, shift};
   }
+
+  // Lop.highlight(co, mark): makes a plain Plot mark take part in a Coordinator. The mark must draw one element per row of co.data (dot, text, tick, rule, link,
+  // rect / bar, cell, image …): in a selection of any chart the selected rows stay as they are and the others fade, the row under the pointer is drawn strong
+  // (and tells the other charts). Returns the mark itself.   Plot.dot(co.data, {x: "a", y: "b"})  ->  Lop.highlight(co, Plot.dot(co.data, {x: "a", y: "b"}))
+  function highlight(co, mark) {
+    if (!co?.isCoordinator) throw new Error("Lop.highlight(co, mark): the first argument must be a Coordinator, made with Coordinator(data)");
+    if (!mark || typeof mark.render !== "function") throw new Error("Lop.highlight(co, mark): the second argument must be a Plot mark, for example Plot.dot(co.data, {…})");
+    if (mark.data && mark.data.length !== co.data.length) throw new Error(`Lop.highlight: the mark has ${mark.data.length} rows, the coordinator ${co.data.length}. Give the mark co.data.`);
+    const render = mark.render;
+    mark.render = function (index, scales, values, dimensions, context) {
+      const g = render.apply(this, arguments);
+      const els = g ? [...g.children] : [];
+      if (!els.length || els.length !== index.length) return g;   // not one element per row (a line, an area …): nothing to highlight
+      const rowOf = new Map(els.map((e, q) => [e, index[q]])), radius = new Map(els.map((e) => [e, e.tagName === "circle" ? e.getAttribute("r") : null]));
+      const brushing = () => g.ownerSVGElement?.hasAttribute("data-brushing");
+      const elOf = (t) => { while (t && t.parentNode !== g) t = t.parentNode; return rowOf.has(t) ? t : null; };
+      g.addEventListener("pointerover", (e) => { const t = elOf(e.target); if (t && !brushing()) co.setHover([rowOf.get(t)]); });
+      g.addEventListener("pointerout", (e) => { if (elOf(e.target) && !brushing()) co.setHover(null); });
+      const restyle = () => {
+        const sel = co.selection, hov = co.hover;
+        for (const e of els) {
+          const r = rowOf.get(e), big = radius.get(e);
+          if (!sel && !hov) { e.style.removeProperty("opacity"); e.style.removeProperty("stroke"); e.style.removeProperty("stroke-width"); if (big != null) e.setAttribute("r", big); continue; }
+          const on = hov?.has(r);
+          if (on || (sel && sel.has(r))) e.style.opacity = 1; else if (sel) e.style.opacity = 0.06; else e.style.removeProperty("opacity");   // a hover alone leaves the others as they are
+          if (on) { e.style.stroke = "currentColor"; e.style.strokeWidth = 1.5; if (big != null) e.setAttribute("r", big * 1.8); }
+          else { e.style.removeProperty("stroke"); e.style.removeProperty("stroke-width"); if (big != null) e.setAttribute("r", big); }
+        }
+      };
+      co.subscribe(restyle, g);
+      restyle();
+      return g;
+    };
+    return mark;
+  }
+
+  // Lop.brush(co, {x, y}): a brush for a plain Plot chart, as a mark to put last in the marks. Drag a rectangle (x and y), a band across the chart (only x or only y):
+  // the rows whose x / y values (a column name or a function (d, i) => value) lie inside are the selection of this chart; drag inside the rectangle to move it, click to take it away.
+  // The marks that draw the rows (Plot.dot …) must use the same scales; Lop.highlight(co, …) makes them show the selection.
+  class Brush extends Plot.Mark {
+    constructor(co, o) { super([0], {}, {}, {}); this.co = co; this.o = o; this.box = null; }   // box: the brush as fractions of the plot area, it survives a redraw of the chart
+    render(index, scales, channels, dimensions, context) {
+      const {co, o} = this, doc = context?.document ?? document, NS = "http://www.w3.org/2000/svg", rows = co.data;
+      const {width: W, height: H, marginTop: mt, marginRight: mr, marginBottom: mb, marginLeft: ml} = dimensions, iw = W - ml - mr, ih = H - mt - mb;
+      const get = (f) => (typeof f === "function" ? f : (d) => d?.[f]);
+      const fx = o.x != null ? get(o.x) : null, fy = o.y != null ? get(o.y) : null;
+      if ((fx && !scales.x) || (fy && !scales.y)) throw new Error("Lop.brush: the chart has no " + (fx && !scales.x ? "x" : "y") + " scale (a mark with that channel must be in the chart)");
+      const where = (sc, f) => rows.map((d, k) => { const v = f(d, k); if (v == null || v !== v) return NaN; const q = sc(v); const bw = typeof sc.bandwidth === "function" ? sc.bandwidth() : sc.bandwidth; return +q + (bw ? bw / 2 : 0); });
+      let xs = null, ys = null;   // the place of every row, when it is first needed
+      const g = doc.createElementNS(NS, "g");
+      g.style.pointerEvents = "none";
+      const style = doc.createElementNS(NS, "style"); style.textContent = 'svg[data-brushing] g[aria-label="tip"] { display: none }'; g.append(style);
+      const rect = doc.createElementNS(NS, "rect");
+      rect.setAttribute("fill", "currentColor"); rect.setAttribute("fill-opacity", 0.12); rect.setAttribute("stroke", "currentColor"); rect.setAttribute("stroke-opacity", 0.7); rect.style.display = "none";
+      g.append(rect);
+      const draw = () => {
+        const b = this.box; rect.style.display = b ? "" : "none";
+        if (!b) return;
+        rect.setAttribute("x", ml + b.x[0] * iw); rect.setAttribute("width", Math.max(1, (b.x[1] - b.x[0]) * iw));
+        rect.setAttribute("y", mt + b.y[0] * ih); rect.setAttribute("height", Math.max(1, (b.y[1] - b.y[0]) * ih));
+      };
+      const commit = () => {
+        const b = this.box;
+        if (!b) return co.select(this, null);
+        if (fx && !xs) xs = where(scales.x, fx);
+        if (fy && !ys) ys = where(scales.y, fy);
+        const x0 = ml + b.x[0] * iw, x1 = ml + b.x[1] * iw, y0 = mt + b.y[0] * ih, y1 = mt + b.y[1] * ih, picked = [];
+        for (let k = 0; k < rows.length; k++) if ((!fx || (xs[k] >= x0 && xs[k] <= x1)) && (!fy || (ys[k] >= y0 && ys[k] <= y1))) picked.push(k);
+        co.select(this, picked);
+      };
+      const restyle = () => { if (this.box && !co.hasClause(this)) { this.box = null; draw(); } };   // another chart took the selection over, or it was cleared
+      co.subscribe(restyle, g);
+      queueMicrotask(() => {
+        const svg = g.ownerSVGElement;
+        if (!svg) return;
+        svg.style.userSelect = "none"; svg.style.webkitUserSelect = "none"; svg.addEventListener("selectstart", (e) => e.preventDefault());   // dragging must not select the texts of the chart
+        const toSvg = (e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+        const unit = (q) => [Math.min(1, Math.max(0, (q.x - ml) / iw)), Math.min(1, Math.max(0, (q.y - mt) / ih))];
+        svg.addEventListener("pointerdown", (e) => {
+          if (e.button !== 0) return;
+          const p = toSvg(e), [u0, v0] = unit(p);
+          if (p.x < ml || p.x > W - mr || p.y < mt || p.y > H - mb) return;
+          e.preventDefault(); e.stopImmediatePropagation();   // Plot's own handlers (tooltip, pinning it) do not see this press
+          svg.setAttribute("data-brushing", "");
+          const b0 = this.box, inside = b0 && u0 >= b0.x[0] && u0 <= b0.x[1] && v0 >= b0.y[0] && v0 <= b0.y[1], was = b0 && {x: b0.x.slice(), y: b0.y.slice()};
+          let moved = false;
+          const move = (ev) => {
+            ev.stopImmediatePropagation();
+            const q = toSvg(ev), [u1, v1] = unit(q);
+            if (Math.abs(q.x - p.x) + Math.abs(q.y - p.y) > 3) moved = true;
+            if (inside) {
+              const dx = fx ? Math.min(1 - was.x[1], Math.max(-was.x[0], u1 - u0)) : 0, dy = fy ? Math.min(1 - was.y[1], Math.max(-was.y[0], v1 - v0)) : 0;
+              this.box = {x: [was.x[0] + dx, was.x[1] + dx], y: [was.y[0] + dy, was.y[1] + dy]};
+            } else this.box = {x: fx ? [Math.min(u0, u1), Math.max(u0, u1)] : [0, 1], y: fy ? [Math.min(v0, v1), Math.max(v0, v1)] : [0, 1]};
+            draw(); commit();
+          };
+          const up = () => {
+            window.removeEventListener("pointermove", move, true); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
+            svg.removeAttribute("data-brushing");
+            if (!moved) { this.box = null; draw(); commit(); }   // a click: the brush goes away
+          };
+          window.addEventListener("pointermove", move, true); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+        }, true);   // capture: before the handlers of Plot's tooltip on the same chart
+      });
+      draw();
+      return g;
+    }
+  }
+  const brush = (co, o = {}) => {
+    if (!co?.isCoordinator) throw new Error("Lop.brush(co, {x, y}): the first argument must be a Coordinator, made with Coordinator(data)");
+    if (o.x == null && o.y == null) throw new Error("Lop.brush(co, {x, y}): give x, y or both (a column name or a function)");
+    return new Brush(co, o);
+  };
 
   function plot(options = {}) {
     const target = findRebuild(options.marks);
@@ -811,5 +925,5 @@ export function createLop(Plot, d3) {
     Plot.plot = hand;
   } catch {}
 
-  return {splom, paracoords, pcp: paracoords, parasets, plot, Coordinator};
+  return {splom, paracoords, pcp: paracoords, parasets, highlight, brush, plot, Coordinator};
 }

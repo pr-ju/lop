@@ -237,7 +237,7 @@ const CSS = `
 .dt .cats.dim .seg:not(.hl){background:var(--dim)}.dt .cats.dim .seg.oth:not(.hl){background:var(--c-dfe3ee, #dfe3ee)}.dt .cats.dim .seg.nl:not(.hl){background:var(--c-f0dcb4, #f0dcb4)}
 .dt .cats.hasel .seg.sel{background:var(--bar-hl);box-shadow:inset 0 3px 0 var(--c-222222, #222)}
 .dt .cats.hasel .seg:not(.sel){background:var(--c-d5d9e6, #d5d9e6)}
-.dt .cats .seg.rowhl{box-shadow:inset 0 -4px 0 var(--blue)}.dt .cats.hasel .seg.sel.rowhl{box-shadow:inset 0 3px 0 var(--c-222222, #222),inset 0 -6px 0 var(--c-ffffff, #fff)}
+.dt .cats .seg.rowhl{box-shadow:inset 0 -4px 0 var(--blue)}.dt .cats:not(.fl) .seg.rowdk{background:var(--bar-hl)}.dt .cats .seg.rowdk{box-shadow:inset 0 0 0 2px var(--c-1f2f7a, #1f2f7a)}.dt .cats.hasel .seg.sel.rowhl{box-shadow:inset 0 3px 0 var(--c-222222, #222),inset 0 -6px 0 var(--c-ffffff, #fff)}
 /* linked charts: while something is selected, every bar shows how much of it is in the result (a fill rising from the bottom) */
 .dt .cats.fl .seg,.dt .cats.fl.hasel .seg:not(.sel),.dt .cats.fl.hasel .seg.sel{background:var(--dim);color:var(--c-333333, #333);position:relative}
 .dt .cats.fl .seg.oth{background:var(--c-dfe3ee, #dfe3ee)}.dt .cats.fl .seg.nl{background:var(--c-f0dcb4, #f0dcb4)}
@@ -749,10 +749,10 @@ export function mountDataTable(host, input, opts) {
       defaultCap = () => { cap.replaceChildren(sel ? h("span", {class: "v"}, [...(sel.cats ?? [])].concat(sel.nulls ? ["∅"] : []).join(", ")) : h("span", {}, `${s.distinct.toLocaleString("en-US")} ${s.distinct === 1 ? "category" : "categories"}`)); };
       api.rowMark = (ri) => { const v = colVals(c)[ri]; if (!isValid(v, t)) return {m: nl ? "null" : null, label: ""}; const i = s.cats.findIndex((k) => k.key === v); return i >= 0 ? {m: "c" + i, label: v === "" ? "(empty)" : String(v)} : {m: s.others ? "o" : null, label: String(v)}; };
       api.rowHighlight = (r) => {
-        Object.values(api.marks).forEach((e) => e.classList.remove("rowhl"));
+        Object.values(api.marks).forEach((e) => e.classList.remove("rowhl", "rowdk"));
         if (!r || !r.m) { hover(null); if (sel) defaultCap(); return; }
         if (sel) { api.marks[r.m]?.classList.add("rowhl"); return; }   // a selection keeps its own look and caption: the row's value is only underlined
-        cats.classList.add("dim"); Object.entries(api.marks).forEach(([k, e]) => e.classList.toggle("hl", k === r.m)); cap.replaceChildren(h("span", {class: "blue"}, r.label));
+        api.marks[r.m]?.classList.add("rowdk"); cap.replaceChildren(h("span", {class: "blue"}, r.label));   // the others stay as they are (fading them flickers while the pointer moves over a chart)
       };
     } else if (s.kind === "hist") {
       const fc = Object.keys(selections).length ? fillCounts(c, s) : null;   // something is selected: the bars show their share in the result
