@@ -555,7 +555,7 @@ export function mountDataTable(host, input, opts) {
   document.addEventListener("mousedown", outside); cleanups.push(() => document.removeEventListener("mousedown", outside));
 
   // ---- table
-  let ths = {}, charts = {}, rowH = Math.max(1, parseFloat(getComputedStyle(root).getPropertyValue("--row-h")) || 20) + 1, winRender = () => {};
+  let ths = {}, charts = {}, parts = {}, rowH = Math.max(1, parseFloat(getComputedStyle(root).getPropertyValue("--row-h")) || 20) + 1, winRender = () => {};
   const WIN_BUF = 25;   // rows drawn above and below the visible ones
   scroll.addEventListener("scroll", () => winRender(false), {passive: true});
   { const ro = new ResizeObserver(() => { if (co && !unsub && root.isConnected) unsub = co.subscribe(onCo, root); winRender(false); }); ro.observe(scroll); cleanups.push(() => ro.disconnect(), () => unsub?.()); }
@@ -572,11 +572,25 @@ export function mountDataTable(host, input, opts) {
     const prof = Object.keys(selections).length ? new Set(view) : null, chosen = picked.size ? picked : null;
     co.select(root, prof && chosen ? new Set([...chosen].filter((i) => prof.has(i))) : prof ?? chosen, {replace: !!chosen});   // picking rows replaces the brushes of the charts (a brush AND one row is mostly nothing)
   }
+  // a selection made in another chart changes the shares in the summary charts: they are drawn again (once per frame, a brush that is dragged tells it often)
+  let chartsQueued = false;
+  function refreshCharts() {
+    if (chartsQueued) return; chartsQueued = true;
+    requestAnimationFrame(() => {
+      chartsQueued = false;
+      for (const c of visible()) {
+        const p = parts[c]; if (!p || !p.th.isConnected) continue;
+        p.chartBox.replaceChildren(); p.cap.replaceChildren(); p.line2.replaceChildren(...(p.catlike ? [] : [p.typeSel, h("span", {class: "caret"}, "▾")]));
+        charts[c] = buildChart(c, p.th, p.line2, p.typeSel, p.chartBox, p.cap, p.catlike);
+      }
+    });
+  }
   const rowClass = (ri) => { const sel = co.selection, hov = co.hover; return [sel ? (sel.has(ri) ? "co-sel" : "co-dim") : "", hov?.has(ri) ? "co-hov" : ""].filter(Boolean).join(" "); };
   const paintRows = () => { if (co && curBody) for (const tr of curBody.querySelectorAll("tr[data-r]")) tr.className = rowClass(+tr.dataset.r); };
   const onCo = (what) => {
     if (!co.hasClause(root) && picked.size) picked.clear();   // another chart took the selection over, or it was cleared
     if (what === "selection" && onlySel) refresh(); else paintRows();
+    if (what === "selection") refreshCharts();
     if (what === "hover") rowHover(co.hover?.size === 1 ? [...co.hover][0] : null);
   };
   function widthOf(c) { return Math.min(maxW, Math.max(minW, cfg.widths[c] ?? defW)); }
@@ -590,7 +604,7 @@ export function mountDataTable(host, input, opts) {
     }
     foot.style.display = "";
     const colgroup = h("colgroup", {}, h("col", {style: `width:${idxW}px`}), cols.map((c) => h("col", {style: `width:${widthOf(c)}px`, ...(selections[c] ? {"data-sel": ""} : {})})));
-    charts = {}; ths = {};
+    charts = {}; ths = {}; parts = {};
     const corner = h("th", {class: "idx"}, h("button", {title: "Show / hide the toolbar", html: SVG.chevron, onclick: () => { root.classList.toggle("nobar"); cfg.hideBar = root.classList.contains("nobar") || undefined; emitCfg(); }}));
     const thead = h("thead", {}, h("tr", {}, corner, cols.map(headerCell)));
     const tbody = h("tbody"); curBody = tbody;
@@ -687,19 +701,22 @@ export function mountDataTable(host, input, opts) {
     });
     th.append(h("div", {class: "hn", title: c}, sortBtn, h("span", {class: "grow"}, c), catlike ? h("span", {class: "tsel"}, typeSel, h("span", {class: "caret"}, "▾")) : null), line2, chartBox, cap, rz);
     charts[c] = buildChart(c, th, line2, typeSel, chartBox, cap, catlike);
+    parts[c] = {th, line2, typeSel, chartBox, cap, catlike};
     return th;
   }
 
   // Rows of the current result (every selection applied) per bar of the chart of column c: the fill of the linked charts.
+  // the rows whose share the summary charts show: the selection of all coordinated charts (it contains this table's own), else this table's selections
+  const fillRows = () => (co?.selection ? [...co.selection] : view), hasFill = () => Object.keys(selections).length || !!co?.selection;
   function fillCounts(c, s) {
-    const v = colVals(c), t = typeOf(c); let nulls = 0;
+    const v = colVals(c), t = typeOf(c), rowsIn = fillRows(); let nulls = 0;
     if (s.kind === "cats") {
       const top = new Map(s.cats.map((k) => [k.key, 0])); let others = 0;
-      for (const i of view) { const x = v[i]; if (!isValid(x, t)) nulls++; else if (top.has(x)) top.set(x, top.get(x) + 1); else others++; }
+      for (const i of rowsIn) { const x = v[i]; if (!isValid(x, t)) nulls++; else if (top.has(x)) top.set(x, top.get(x) + 1); else others++; }
       return {cats: top, others, nulls};
     }
     const bins = new Array(s.nb).fill(0);
-    for (const i of view) { const x = v[i]; if (!isValid(x, t)) nulls++; else bins[Math.min(s.nb - 1, Math.max(0, Math.floor((Number(x) - s.start) / s.step + 1e-9)))]++; }
+    for (const i of rowsIn) { const x = v[i]; if (!isValid(x, t)) nulls++; else bins[Math.min(s.nb - 1, Math.max(0, Math.floor((Number(x) - s.start) / s.step + 1e-9)))]++; }
     return {bins, nulls};
   }
   const fillEl = (n, total) => h("i", {class: "fill", style: `height:${total ? Math.round((n / total) * 100) : 0}%`});
@@ -721,7 +738,7 @@ export function mountDataTable(host, input, opts) {
     else if (s.kind === "unique") { box.append(h("div", {class: "box"}, h("span", {class: "bt"}, `${s.distinct.toLocaleString("en-US")} unique values`))); }
     else if (s.kind === "single") { box.append(h("div", {class: "box one"}, h("span", {class: "bt"}, `all values: ${t === "string" ? JSON.stringify(s.value) : t === "date" ? fmtDate(s.value) : t === "boolean" ? String(s.value).toUpperCase() : String(s.value)}`))); }
     else if (s.kind === "cats") {
-      const fc = Object.keys(selections).length ? fillCounts(c, s) : null;   // something is selected: the bars show their share in the result
+      const fc = hasFill() ? fillCounts(c, s) : null;   // something is selected (here or in another chart): the bars show their share in the result
       const cats = h("div", {class: "cats" + (sel ? " hasel" : "") + (fc ? " fl" : "")}), totalValid = s.valid;
       const of = (n, tot) => (fc ? ` (${n.toLocaleString("en-US")} in the selection)` : "");
       const segs = s.cats.map((k, i) => { const e = h("div", {class: "seg" + (sel?.cats?.has(k.key) ? " sel" : ""), style: `flex:${k.n} 1 0;min-width:2px`, title: `${k.key === "" ? "(empty)" : k.key}: ${k.n}${of(fc?.cats.get(k.key))}`}, fc ? fillEl(fc.cats.get(k.key), k.n) : null, h("span", {class: "sl"}, k.key === "" ? "(empty)" : String(k.key))); e.dataset.m = "c" + i; api.marks["c" + i] = e; return e; });
@@ -756,7 +773,7 @@ export function mountDataTable(host, input, opts) {
         api.marks[r.m]?.classList.add("rowdk"); cap.replaceChildren(h("span", {class: "blue"}, r.label));   // the others stay as they are (fading them flickers while the pointer moves over a chart)
       };
     } else if (s.kind === "hist") {
-      const fc = Object.keys(selections).length ? fillCounts(c, s) : null;   // something is selected: the bars show their share in the result
+      const fc = hasFill() ? fillCounts(c, s) : null;   // something is selected (here or in another chart): the bars show their share in the result
       const bars = h("div", {class: "bars" + (sel ? " hasel" : "") + (fc ? " fl" : "")}), hits = h("div", {class: "hits"});
       const fmtV = (x) => (t === "date" ? fmtAxisDate(x, s.end - s.start) : fmtNum(clean(x)));
       const bi = (i) => [s.start + i * s.step, s.start + (i + 1) * s.step];
