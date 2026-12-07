@@ -731,7 +731,6 @@ export function mountDataTable(host, input, opts) {
       const wrap = h("div", {style: "display:flex;height:100%"}, h("div", {style: "flex:1;min-width:0;height:100%"}, cats), nl);
       box.append(wrap);
       const hover = (m) => {
-        if (!m && !sel && s.cats.length) m = "c0";            // default state: the most common category
         if (!m) { cats.classList.remove("dim"); Object.values(api.marks).forEach((e) => e.classList.remove("hl")); return resetHover(); }
         cats.classList.add("dim"); Object.entries(api.marks).forEach(([k, e]) => e.classList.toggle("hl", k === m));
         if (m === "null") showHover(s.nulls, "missing values"); else if (m === "o") showHover(s.others.n, `${s.others.count} other categories`); else { const k = s.cats[+m.slice(1)]; showHover(k.n, k.key === "" ? "(empty)" : String(k.key)); }
