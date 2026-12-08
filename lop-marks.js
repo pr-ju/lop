@@ -753,6 +753,7 @@ export function createLop(Plot, d3) {
         });
       }
       const countsOf = (set) => {
+        const ribbonVals = ribbons.map(() => new Set()), barVals = barList.map(() => new Set());   // the colour values of the selected rows in every ribbon / bar
         const ribbon = new Array(ribbons.length).fill(0), barCount = new Array(barList.length).fill(0), offset = [], places = tree ? ribbons.map(() => []) : null, barPlaces = tree ? barList.map(() => []) : null;
         bar.forEach((list, i) => { offset[i] = barList.indexOf(list[0]); });
         for (const r of set) {
@@ -760,31 +761,38 @@ export function createLop(Plot, d3) {
           const p = cols.map((c, k) => catIndex[k].get(key(cat(rows[r], c))));
           for (let i = 0; i < n; i++) {
             const bi = offset[i] + p[i]; barCount[bi]++;
+            if (fillCol) barVals[bi].add(key(cat(rows[r], fillCol)));
             if (tree) {   // the place of the row in the bar: the ribbon of its path that arrives here (the first layer: leaves), then its place in that ribbon's band
               const k = ribbonId.get(i === 0 ? "0:" + p.slice(0, 2).join("|") : (i - 1) + ":" + p.slice(0, i + 1).join("|"));
               if (k !== undefined) barPlaces[bi].push((barList[bi].top - (i === 0 ? ribbons[k].y2a : ribbons[k].y2b)) / unit + rankOf[k].get(r));
             }
           }
-          for (let i = 0; i < n - 1; i++) { const k = ribbonId.get(i + ":" + (tree ? p.slice(0, i + 2).join("|") : p[i] + "|" + p[i + 1])); if (k !== undefined) { ribbon[k]++; if (tree) places[k].push(rankOf[k].get(r)); } }
+          for (let i = 0; i < n - 1; i++) { const k = ribbonId.get(i + ":" + (tree ? p.slice(0, i + 2).join("|") : p[i] + "|" + p[i + 1])); if (k !== undefined) { ribbon[k]++; if (fillCol) ribbonVals[k].add(key(cat(rows[r], fillCol))); if (tree) places[k].push(rankOf[k].get(r)); } }
         }
         const toRuns = (list) => { const out = []; for (const j of list.sort((a, b) => a - b)) { const last = out[out.length - 1]; if (last && Math.abs(last[1] - j) < 1e-6) last[1] = j + 1; else out.push([j, j + 1]); } return out; };
         const runs = ribbons.map((g, k) => (!ribbon[k] ? [] : tree ? toRuns(places[k]) : [[0, ribbon[k]]]));   // the parts of every ribbon that hold selected rows: [from, to) in rows
         const barRuns = barList.map((b, k) => (!barCount[k] ? [] : tree ? toRuns(barPlaces[k]) : [[0, barCount[k]]]));
-        return {ribbon, barCount, runs, barRuns};
+        return {ribbon, barCount, runs, barRuns, ribbonVals, barVals};
       };
       const own = (el, fallback) => { const c = fillCol && el?.getAttribute("fill"); return c && c !== "none" ? c : fallback; };
-      const soft = (el, fallback) => (own(el, fallback) === "currentColor" ? 0.6 : 1);   // the neutral (dark) selected share is lighter, so it does not dominate the coloured ones   // coloured by a column: the selected share has the colour of its ribbon / bar
+      const colourOfValue = new Map();   // the colour of every value of the colour column (read from the coloured ribbons and bars)
+      if (fillCol) { ribbons.forEach((g, k) => { if (g.fv != null && ribbonPaths[k]) colourOfValue.set(key(g.fv), ribbonPaths[k].getAttribute("fill")); }); barList.forEach((b, k) => { if (b.fv != null && barPaths[k]) colourOfValue.set(key(b.fv), barPaths[k].getAttribute("fill")); }); }
+      // the colour of a selected share: its own ribbon / bar's colour; a neutral one takes the colour of the selected rows if they all share one value (nothing else flows through it)
+      const shade = (el, vals, fallback) => { const c = own(el, fallback); return c === fallback && vals?.size === 1 ? colourOfValue.get([...vals][0]) ?? c : c; };
+      const soft = (colour) => (colour === "currentColor" ? 0.6 : 1);   // the neutral (dark) selected share is lighter, so it does not dominate the coloured ones   // coloured by a column: the selected share has the colour of its ribbon / bar
       const paint = (set, strength) => {
-        const {ribbon, barCount, runs, barRuns} = countsOf(set), mk = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); layer.append(e); return e; };
+        const {ribbon, barCount, runs, barRuns, ribbonVals, barVals} = countsOf(set), mk = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); layer.append(e); return e; };
         ribbons.forEach((g, k) => {
           if (!ribbon[k]) return;
-          for (const [from, to] of runs[k]) mk("path", {d: sh.part(g, from, to), fill: own(ribbonPaths[k], ribbonSelectionBaseColor), "fill-opacity": strength * soft(ribbonPaths[k], ribbonSelectionBaseColor)});
+          const colour = shade(ribbonPaths[k], ribbonVals[k], ribbonSelectionBaseColor);
+          for (const [from, to] of runs[k]) mk("path", {d: sh.part(g, from, to), fill: colour, "fill-opacity": strength * soft(colour)});
         });
         barList.forEach((b, k) => {
           if (!barCount[k]) return;
+          const colour = shade(barPaths[k], barVals[k], categorySelectionBaseColor);
           for (const [from, to] of barRuns[k]) {
             const [x1, y1] = down ? PX(along(b.top - from * unit), n - 1 - b.i + hw) : PX(b.i - hw, b.top - from * unit), [x2, y2] = down ? PX(along(b.top - to * unit), n - 1 - b.i - hw) : PX(b.i + hw, b.top - to * unit);
-            mk("rect", {x: Math.min(x1, x2), y: Math.min(y1, y2), width: Math.abs(x2 - x1), height: Math.abs(y2 - y1), fill: own(barPaths[k], categorySelectionBaseColor), "fill-opacity": (strength === 1 ? 1 : 0.9) * soft(barPaths[k], categorySelectionBaseColor)});
+            mk("rect", {x: Math.min(x1, x2), y: Math.min(y1, y2), width: Math.abs(x2 - x1), height: Math.abs(y2 - y1), fill: colour, "fill-opacity": (strength === 1 ? 1 : 0.9) * soft(colour)});
           }
         });
       };
