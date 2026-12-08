@@ -56,7 +56,7 @@ export async function buildExport(nb, {compileCell, embed, dtSource, readData, a
   }
 
   const client = await fs.readFile(path.join(assetsDir, "exportclient.js"), "utf8");
-  const data = {cells: compiled, files, datatable: dtSource};
+  const data = {cells: compiled, files, datatable: dtSource, lopmarks: await fs.readFile(path.join(assetsDir, "lop-marks.js"), "utf8"), lopdata: await fs.readFile(path.join(assetsDir, "lop-data.js"), "utf8")};
   return `<!doctype html>
 <html lang="en">
 <head>

@@ -314,6 +314,8 @@ body.vs a,body.vs a:hover{color:-webkit-link}
 import {Runtime, Inspector, Library} from "https://cdn.jsdelivr.net/npm/@observablehq/runtime@5.9.9/dist/runtime.js";
 import {highlight, sourceItems, filterItems, scanDecl, esc, OJS, TS, isCode} from "./editor.js";
 import {mountDataTable, DataTable, Stats} from "./datatable.js";
+import {createLop, Coordinator} from "./lop-marks.js";
+import {titanic} from "./lop-data.js";   // sample data that the Notebook Kit does not have
 import {patchDataTable, dataArgOf} from "./dtcode.js";
 
 const DT = "application/x-datatable"; // Data table cell: its "code" is a small JSON settings object (source, filters, sort, …)
@@ -482,6 +484,18 @@ function registerDT(c, host) {
   paintAll();
 }
 const dtCellOf = (e) => cells.find((x) => x.el === e.target.closest?.(".cell"));
+// The array of names in the code (["class", "sex", …]) that holds the old order: the same names in the new order, written the way the code had them (quotes, spaces)
+function reorderAttr(code, from, to) {
+  const lit = /"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g;
+  for (const m of code.matchAll(/\[[^\[\]]*\]/g)) {
+    const items = [...m[0].matchAll(lit)].map((x) => ({raw: x[0], at: x.index, name: x[0].slice(1, -1)}));
+    if (items.length !== from.length || items.some((x, i) => x.name !== from[i])) continue;
+    let out = "", pos = 0;
+    items.forEach((x, i) => { out += m[0].slice(pos, x.at) + items.find((y) => y.name === to[i]).raw; pos = x.at + x.raw.length; });
+    return code.slice(0, m.index) + out + m[0].slice(pos) + code.slice(m.index + m[0].length);
+  }
+  return null;
+}
 const dtIndex = (c, e) => Math.max(0, [...c.out.querySelectorAll(".dt")].filter((d) => d.parentElement?.closest(".dt") == null).indexOf(e.target.closest(".dt")));
 document.addEventListener("datatable-sources", (e) => { const c = dtCellOf(e); if (c) e.detail.respond(listSources(c.dtName)); });
 document.addEventListener("datatable-info", (e) => {
@@ -503,9 +517,10 @@ document.addEventListener("datatable-save", (e) => {
   if (r === c.value) return;
   c.ta.value = r; c.value = r; grow(c.ta); paint(c); save(); run(c); status("Settings saved into the cell's options");
 });
-const runtime = new Runtime({...lib, Mutable: () => Mutable, DataTable: () => DataTable, Stats: () => Stats, FileAttachment: () => FileAttachment, width});
+let lopLib;   // Lop (lop-marks.js): charts built from Plot marks; made when a cell first asks for it, with the Plot and d3 of the notebook
+const runtime = new Runtime({...lib, Mutable: () => Mutable, DataTable: () => DataTable, Stats: () => Stats, titanic: () => titanic, Coordinator: () => Coordinator, Lop: () => (lopLib ??= Promise.all([builtinValue("Plot"), builtinValue("d3")]).then(([P, d3]) => createLop(P, d3))), FileAttachment: () => FileAttachment, width});
 const main = runtime.module();
-const builtinSet = new Set([...Object.keys(lib), "DataTable", "Stats", "display", "view", "invalidation"]);
+const builtinSet = new Set([...Object.keys(lib), "DataTable", "Stats", "Lop", "Coordinator", "titanic", "display", "view", "invalidation"]);
 const values = new Map(); // last value of every top-level name, for member completion
 
 const render = (v) => { const d = el("div"); new Inspector(d).fulfilled(v); return d; };
@@ -1302,6 +1317,11 @@ function makeCell(spec, before) {
     <div class="out"></div><div class="editor"><pre class="hl"><code></code></pre><textarea spellcheck="false" rows="1" autocapitalize="off" autocomplete="off"></textarea></div><div class="peek"></div>`;
   Object.assign(c, {ta: c.el.querySelector("textarea"), code: c.el.querySelector("code"), out: c.el.querySelector(".out"), num: c.el.querySelector(".cellnum"), peek: c.el.querySelector(".peek"), typeBtn: c.el.querySelector(".typebtn"), hidBtn: c.el.querySelector(".hid"), layBtn: c.el.querySelector(".lay"), consBtn: c.el.querySelector(".cons")});
   c.ta.value = c.value; c.ta.readOnly = readonlyNb;
+  c.out.addEventListener("input", (e) => {   // a Lop chart whose attributes were put in a new order (drag, arrows): the order in the code follows
+    const d = e.detail; if (!d?.lopAttr || readonlyNb) return;
+    const next = reorderAttr(c.value, d.from, d.lopAttr); if (next == null) return;
+    c.ta.value = next; c.value = next; grow(c.ta); paint(c); save();
+  });
   c.add = makeBar(() => cells.indexOf(c) + 1);
   paint(c); syncUI(c);
 
@@ -1875,7 +1895,7 @@ function kindOf(c) {          // what a cell is, judged from its type and, for c
   if (c.type === OJS) return "ojs";            // classic Observable JavaScript cells say so, whatever they contain
   if (/\b(DataTable|Stats)\s*\(/.test(v)) return "table";
   if (/\bview\s*\(|\bInputs\.[a-z]/i.test(v)) return "input";
-  if (/\bPlot\.|\bd3\.|\bsvg`|getContext\(|\bmermaid`|\bhtl\.svg/.test(v)) return "chart";
+  if (/\bPlot\.|\bLop\.|\bd3\.|\bsvg`|getContext\(|\bmermaid`|\bhtl\.svg/.test(v)) return "chart";
   if (/FileAttachment\(|\bfetch\(|\bd3\.(csv|tsv|json)\(|\bsql`/.test(v)) return "data";
   if (/^\s*import\b|\brequire\(/m.test(v)) return "import";
   return "js";
