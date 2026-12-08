@@ -94,7 +94,7 @@ Charts and the Data table of one dataset can work together. One **Coordinator** 
 
 ### Stage and Edit Stage
 
-Press **Space** over a cell and its output opens on the **Stage**, a big frame over the page: charts use the full width, tall ones scroll. Open the code with **‹›** and the Stage becomes the **Edit Stage**: the cell's code and, if you like, its console appear below the output, and every run (▶ or Shift+Enter) updates the output above. The code you type is the cell's own code, so it is in the cell when you close the Edit Stage with **✕** (the only way to close it while you edit). The toolbar of the frame also has the cell type and, for Markdown cells, the text layout. See [Cells and their gutter](#cells-and-their-gutter).
+Press **Space** over a cell and its output opens on the **Stage**, a big frame over the page: charts use the full width, tall ones scroll. The output is the real one, not a picture: charts, tables and inputs stay interactive, so you can brush a Lop Chart on the Stage and the other charts and the Data table follow. Open the code with **‹›** and the Stage becomes the **Edit Stage**: the cell's code and, if you like, its console appear below the output, and every run (▶ or Shift+Enter) updates the output above. The code you type is the cell's own code, so it is in the cell when you close the Edit Stage with **✕** (the only way to close it while you edit). The toolbar of the frame also has the cell type and, for Markdown cells, the text layout. See [Cells and their gutter](#cells-and-their-gutter).
 
 <img src="docs/screenshots/quick-look-code.png" alt="The Edit Stage: a chart with the code area and the console open below it" width="100%">
 

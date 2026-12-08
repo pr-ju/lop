@@ -173,7 +173,7 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 #qlook .qpanel{flex:none;max-height:45%;overflow:auto;border-top:1px solid var(--c-e8e8e8, #e8e8e8);padding:0 12px 8px}#qlook .qpanel:empty,#qlook .qmain:has(.qpanel:empty) .qsplit{display:none}#qlook .qsplit{flex:none;height:7px;margin:-3px 0;cursor:row-resize;position:relative;z-index:2;touch-action:none}#qlook .qsplit:hover,#qlook .qsplit.drag{background:var(--blue);opacity:.35}#qlook .qpanel .editor{display:block;margin:8px 0 0;border-radius:6px;overflow:hidden}
 #qlook .qx{border:0;background:none;font-size:18px;line-height:1;cursor:pointer;color:inherit;padding:2px 6px;border-radius:5px}#qlook .qx:hover{background:var(--c-e8eefc, #e8eefc)}
 #qlook .qmain{flex:1;min-height:0;display:flex;flex-direction:column}#qlook .qmain.side{flex-direction:row}#qlook .qmain.side .qpanel{max-height:none;width:42%;border-top:0;border-left:1px solid var(--c-e8e8e8, #e8e8e8)}#qlook .qmain.side .qsplit{width:7px;height:auto;margin:0 -3px;cursor:col-resize}#qlook .qmain.side .qbody{min-width:0}
-#qlook .qbody{flex:1;min-height:0;overflow:auto;padding:16px 24px;display:flex;flex-direction:column;align-items:stretch}#qlook .qbody>*{max-width:100%}
+#qlook .qbody{flex:1;min-height:0;overflow:auto;padding:16px 24px;display:flex;flex-direction:column;align-items:stretch}#qlook .qbody>*{max-width:100%}#qlook .qbody>.out{display:contents}   /* the cell's own output element: its content takes part in the layout of the Stage as before */
 #qlook .qbody.fith{align-items:center}#qlook .qbody.fith svg.qfit{width:auto!important;max-width:100%;flex:none}
 #qlook .qbody svg.qfit{overflow:visible;width:100%!important;height:auto!important;flex:none}
 /* project panel (the app): the folder of notebooks and data files as a tree, docked at the left; the page makes room for it */
@@ -1520,7 +1520,7 @@ addEventListener("keydown", (e) => {
   if (used) e.preventDefault();
 });
 
-// Stage: the output of a cell in a big frame over the page (a copy of it; Esc, Space or a click outside closes it). With the code area open it is the Edit Stage: only the ✕ closes it
+// Stage: the output of a cell in a big frame over the page (the output itself moves in: charts, tables and inputs stay live; Esc, Space or a click outside closes it). With the code area open it is the Edit Stage: only the ✕ closes it
 const qlook = document.createElement("div"); qlook.id = "qlook";
 qlook.innerHTML = '<div class="qframe"><div class="qbar"><button class="qt qrun" title="Run the cell (Shift-Enter)">▶</button><button class="qt qcode" title="Code: edit the cell here (Edit Stage). The Stage then stays open until you close it with ✕" aria-pressed="false">‹›</button><button class="qt qcons" title="Console: show what the cell logs (turning it on runs the cell again)" aria-pressed="false"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M4.5 6.3l2.2 1.7-2.2 1.7M8.4 10h3"/></svg></button><button class="qt qtype" title="Cell type (click to change)"></button><button class="qt qlay" title="Text layout: width of the text and columns"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M8 2.5v11M3.8 5.5h2.5M3.8 8h2.5M9.7 5.5h2.5M9.7 8h2.5"/></svg></button><span class="qgrp"><button class="qt qfw on" title="Fit width: the output fills the width, scroll down if it is taller" aria-pressed="true"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 3v10M14.5 3v10M4 8h8M6 5.8L3.8 8 6 10.2M10 5.8L12.2 8 10 10.2"/></svg></button><button class="qt qfh" title="Fit height: the whole output stays visible above the code" aria-pressed="false"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 1.5h10M3 14.5h10M8 4v8M5.8 6L8 3.8 10.2 6M5.8 10L8 12.2 10.2 10"/></svg></button></span><span class="qgrp qgside" hidden><button class="qt qst on" title="Top and bottom: the code below the output" aria-pressed="true"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2" width="13" height="12" rx="1.5"/><path d="M1.5 8h13"/></svg></button><button class="qt qsd" title="Side by side: the code to the right of the output" aria-pressed="false"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2" width="13" height="12" rx="1.5"/><path d="M8 2v12"/></svg></button></span><b></b><button class="qx" title="Close (Esc)">✕</button></div><div class="qmain"><div class="qbody"></div><div class="qsplit" title="Drag to resize (double-click to reset)"></div><div class="qpanel"></div></div></div>';
 document.body.appendChild(qlook);
@@ -1563,20 +1563,19 @@ function qSide(on) {   // code and output: top and bottom, or side by side
 }
 qST.onclick = () => qSide(false); qSD.onclick = () => qSide(true);
 const qPanel = qlook.querySelector(".qpanel"), qRun = qlook.querySelector(".qrun"), qCodeBtn = qlook.querySelector(".qcode"), qConsBtn = qlook.querySelector(".qcons");
-let qCell = null, qCode = false, qObs = null, qTimer = 0;   // the cell shown, programming mode (code area open: only ✕ closes), watcher that copies a new output
-function qFill(c) {   // a copy of the cell's output
+let qCell = null, qCode = false, qObs = null, qTimer = 0, qHome = null;   // the cell shown, programming mode (code area open: only ✕ closes), watcher that fits a new output, the place of the cell's output on the page
+function qFill(c) {   // charts grow to the width of the frame (the output itself is in the Stage, it is not a copy)
   const top = qBody.scrollTop;
-  qBody.replaceChildren(...[...c.out.childNodes].map((n) => n.cloneNode(true)));
-  const src = c.out.querySelectorAll("canvas"), dst = qBody.querySelectorAll("canvas");   // a cloned canvas is blank: paint it again
-  src.forEach((cv, i) => { try { dst[i].getContext("2d").drawImage(cv, 0, 0); } catch {} });
-  qBody.querySelectorAll('[aria-label="tip"]').forEach((t) => t.remove());   // a tooltip that was showing at that moment
-  qBody.querySelectorAll("svg").forEach((v) => {   // charts grow to the width of the frame (small icons and svgs inside tables stay as they are)
-    if (v.parentElement.closest("svg, table, button, label")) return;
+  qBody.querySelectorAll("svg").forEach((v) => {   // small icons and svgs inside tables stay as they are
+    if (v.classList.contains("qfit") || v.parentElement.closest("svg, table, button, label")) return;
     const w = parseFloat(v.getAttribute("width")), h = parseFloat(v.getAttribute("height")); if (!(w >= 200 && h >= 100)) return;
-    if (!v.getAttribute("viewBox")) v.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    if (!v.getAttribute("viewBox")) { v.setAttribute("viewBox", `0 0 ${w} ${h}`); v.dataset.qvb = "1"; }   // added here, taken away again when the Stage closes
     v.classList.add("qfit");
   });
   qBody.scrollTop = top; qSize(); qSync(c);
+}
+function qUnfill() {   // the cell gets its output back as it was
+  qBody.querySelectorAll("svg.qfit").forEach((v) => { v.classList.remove("qfit"); v.style.removeProperty("height"); if (v.dataset.qvb) { v.removeAttribute("viewBox"); delete v.dataset.qvb; } });
 }
 function qSync(c) {   // the toolbar follows the cell (its type can change in here)
   qCodeBtn.hidden = c.type === DT; qConsBtn.hidden = !isJs(c.type); qType.hidden = c.type === DT; qLay.hidden = c.type !== "text/markdown";
@@ -1587,9 +1586,10 @@ const qTitle = () => { if (qCell) qlook.querySelector("b").textContent = `${qCod
 function quickLook(c) {
   if (!c?.out || !c.out.childNodes.length) return;
   if (qCell) quickClose();
-  qCell = c; qCode = false; qFill(c); qBody.scrollTop = 0;
-  qObs = new MutationObserver(() => { clearTimeout(qTimer); qTimer = setTimeout(() => qCell && qFill(qCell), 80); });   // the cell ran again (Run button, Shift-Enter): show the new output
-  qObs.observe(c.out, {childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["style"]});
+  qCell = c; qCode = false;
+  qHome = document.createComment("Stage"); c.out.before(qHome); qBody.replaceChildren(c.out); qFill(c); qBody.scrollTop = 0;   // the output itself moves into the Stage: it stays live (brushing, hovering, inputs, the Coordinator)
+  qObs = new MutationObserver(() => { clearTimeout(qTimer); qTimer = setTimeout(() => qCell && qFill(qCell), 80); });   // the cell ran again (Run button, Shift-Enter): fit the new output
+  qObs.observe(c.out, {childList: true, subtree: true});
   qRun.hidden = false;
   qCodeBtn.classList.remove("on"); qCodeBtn.setAttribute("aria-pressed", "false");
   qSync(c);
@@ -1601,9 +1601,10 @@ function quickClose() {
   if (!qCell) return;
   closeTypeMenu(); closeLayMenu();
   const c = qCell; qCell = null; qObs?.disconnect(); clearTimeout(qTimer);
+  qUnfill(); qHome.replaceWith(c.out); qHome = null;   // the output goes back where it was
   if (qCode) c.peek.before(c.ta.closest(".editor"));   // the code goes back into the cell (it was edited in place, so the cell already has it)
   if (c.cons) c.out.after(c.cons.box);
-  qCode = false; qFit(false); qSide(false); qlook.classList.remove("open"); qBody.replaceChildren(); grow(c.ta);
+  qCode = false; qFit(false); qSide(false); qlook.classList.remove("open"); grow(c.ta);
 }
 qlook.addEventListener("mousedown", (e) => { if (!qCode && !e.target.closest(".qframe")) quickClose(); });
 qlook.querySelector(".qx").onclick = quickClose;
