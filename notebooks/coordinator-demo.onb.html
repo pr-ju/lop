@@ -1,0 +1,138 @@
+<!doctype html>
+<notebook theme="air">
+  <title>Coordinator demo</title>
+  <script id="1" type="text/markdown">
+    # Coordinator demo
+
+    Several charts and a Data table of the same dataset share one **Coordinator**: select rows in one of them and they show in all the others. The charts are the **Lop** charts (built from Plot's own marks, so the colour scale, legend and tooltips work as usual); plain `Plot.plot` charts can join in too.
+
+    - **Hover:** move over a line, a dot, a ribbon or a table row: those rows are drawn strong in every chart. Nothing else fades.
+    - **Parallel coordinates:** drag on an axis to brush it. Drag the band to move it, its edges to resize it, click on the axis to remove it. With several axes a row must be in all brushes (intersect).
+    - **Scatterplot matrix:** drag a rectangle in a cell, drag inside it to move it, click to take it away. The rows inside are selected in all cells and in the other charts.
+    - **Parallel sets:** click a ribbon (a path of categories) or a bar (a category); Shift / Ctrl / Cmd adds or takes away, a click on the background clears. The share of selected rows shows inside every ribbon and bar, in the colour of the selected rows. `fill: "species"` colours the ribbons by a column (best with that column first and `layout: "tree"`); ribbons that mix several values stay grey.
+    - **Data table:** click a row to select it. The summary charts in the column headers show the share of the selected rows in every bin and category; **Selected only** in the toolbar shows just the selection.
+    - **Plain Plot charts:** the two charts after the table are ordinary `Plot.plot` charts made interactive with `Lop.highlight` (shows selection and hover) and `Lop.brush` (draws the brush).
+    - **Reorder:** drag an attribute name (or use its arrows). The brushes stay.
+    - **Combining the charts (AND / OR):** the second argument of `Coordinator` sets how the selections of different charts combine: `Coordinator(penguins, {resolve: "intersect"})` (default, AND: a row must be in every chart's selection), `{resolve: "union"}` (OR: a row in any chart's selection counts) or `{resolve: "single"}` (the latest selection replaces the others). Change it in the first code cell and run it. Picking a row in the table always replaces the other selections.
+    - **Tiers:** `Coordinator(penguins, {highlight: true, select: true})`: switch a tier off with `false`. `highlight` is the row under the pointer, `select` is brushing and picking rows. With a tier off the charts do not offer it. A third tier, `filter`, is planned and not built yet.
+  </script>
+  <script id="2" type="module" pinned>
+    // resolve: "intersect" (AND, default), "union" (OR) or "single" (the latest selection wins)
+    // tiers: highlight (hover) and select (brushing, picking) are on by default; {highlight: false} switches one off
+    const co = Coordinator(penguins, {resolve: "intersect"});
+  </script>
+  <script id="3" type="module" width="51">
+    display(Plot.plot({
+      title: "All attributes",
+      color: {legend: true},
+       height: 800,
+      marks: [Lop.paracoords(co, {attr: ["flipper_length_mm", "culmen_length_mm", "culmen_depth_mm", "body_mass_g"], stroke: "species"})]
+    }));
+  </script>
+  <script id="4" type="module" width="49">
+    display(Plot.plot({
+      title: "Scatterplot matrix of the same penguins",
+      color: {legend: true},
+      marks: [Lop.splom(co, {attr: ["culmen_length_mm", "culmen_depth_mm", "flipper_length_mm", "body_mass_g"], fill: "species", parts: ["lower", "diagonal"], diagonal: "dot"})]
+    }));
+  </script>
+  <script id="5" type="module">
+    // Data table — Filter, sort and summarize tabular data
+    display(DataTable(
+      // 1st argument: the data, an array of objects (here: `penguins`, the Notebook Kit's built-in sample dataset;
+      // use your own variable or `await FileAttachment("data.csv").csv({typed: true})`).
+      co,
+      // 2nd argument: options. Everything is optional; remove or add lines as you like.
+      // The Save button of the table writes filters, sort, columns, slice, types and widths into this object,
+      // the "+" button adds new columns to `derive`, and the name field writes `name`.
+      {
+        // ---- data -------------------------------------------------------------------------------
+        // name: "pens",                 // other cells can use the shown rows (with derived columns, filters,
+        //                               // sort, search...) as the variable `pens`
+        // derive: {                     // extra columns: (row, index) => value, or an expression string
+        //   difference: (row) => row.column_a - row.column_b,    // column_a, column_b: replace with columns of your data
+        //   ratio: "row.column_a / row.column_b"                 // `row` (or `d`), `index`; other cells' names work too
+        // },                            // (the "+" button in the table adds columns here by itself)
+
+        // ---- starting state (also what Save writes) -------------------------------------------
+        // filters: [{col: "species", op: "is", value: "Adelie"}],   // ops: string "is", "is not", "contains", "does not contain",
+        //                                                    //   "is in", "is not in", "is null", "is not null"
+        //                                                    // number: "=", "≠", "<", ">", "<=", ">=", "is in", ...
+        //                                                    // date: "is before", "is after", "is on or before", "is on or after"
+        //                                                    // boolean: "=", "≠", "is null", "is not null"
+        // sort: [{col: "body_mass_g", dir: "desc"}],            // dir: "asc" | "desc"; several entries = tie-breakers
+        // columns: ["species", "island", "body_mass_g"],      // show only these columns (in the data order)
+        // slice: [0, 100],                                   // show rows from (included) to (excluded); null = to the end
+        // types: {species: "string", island: "string"},            // override the detected type: "string", "number", "integer",
+        //                                                    //   "date", "boolean", "object"
+        // widths: {island: 200},                              // column widths in px (columns you resized)
+
+        // ---- appearance (all sizes in px) -------------------------------------------------------
+        height: 400,                     // maximum height of the table body, it scrolls beyond that (default 620)
+        // profileHeight: 30,            // height of the summary charts in the column headers
+        // rowHeight: 20,                // height of a table row
+        // lineHeight: 1.2,              // line-height factor of the cell text (default: the row height)
+        // columnWidth: 150,             // default width of a column
+        // minColumnWidth: 70,           // narrowest / widest a column may be (also when dragging)
+        // maxColumnWidth: 400,
+        // indexColumnWidth: 44,         // width of the row-number column
+        // rootFontSize: 13,             // font size of the cells and headers
+        // columnLabelFontSize: 13,      // font size of the column names
+        // color: "#333",                // text colour of the cells
+        // fontFamily: "Inter, sans-serif",
+        // toolbar: false,               // hide the Filter / Columns / Sort / Slice bar
+      }
+    ));
+  </script>
+  <script id="6" type="text/markdown">
+    ## A plain Plot chart in the same coordinator
+
+    An ordinary `Plot.plot` chart takes part with two helpers. `Lop.highlight(co, mark)` wraps a mark that draws one element per row of `co.data`: it shows the selection (the rest fades), the row under the pointer, and tells the other charts about the hover. `Lop.brush(co, {x, y})` is a mark that goes last in the chart: drag a rectangle (or only `x` / only `y`: a band), drag inside it to move it, click to take it away.
+  </script>
+  <script id="7" type="module" width="50">
+    display(Plot.plot({
+      title: "Plot.dot with Lop.highlight and Lop.brush (x and y)",
+      color: {legend: true},
+      grid: true,
+      marks: [
+        Lop.highlight(co, Plot.dot(co.data, {x: "culmen_length_mm", y: "flipper_length_mm", fill: "species", r: 3})),
+        Lop.brush(co, {x: "culmen_length_mm", y: "flipper_length_mm"})
+      ]
+    }));
+  </script>
+  <script id="8" type="module" width="50">
+    display(Plot.plot({
+      title: "Plot.tickX with a brush along x only (body mass)",
+      color: {legend: true},
+      height: 200,
+      marginLeft: 70,
+      marks: [
+        Lop.highlight(co, Plot.tickX(co.data, {x: "body_mass_g", y: "species", stroke: "species"})),
+        Lop.brush(co, {x: "body_mass_g"})
+      ]
+    }));
+  </script>
+  <script id="9" type="module" pinned>
+    display(Plot.plot({
+      title: "Parallel sets of the same penguins",
+      marks: [Lop.parasets(co, {attr: ["species", "island", "sex"], fill:"species", tip: true, layout:"tree", curve:"linear"})]
+    }));
+  </script>
+  <script id="10" type="text/markdown">
+    ## Other cells see the selection
+
+    `co.selected` holds the selected rows. The next cell listens to the coordinator and runs again whenever the selection changes (not on hover).
+  </script>
+  <script id="11" type="module">
+    const selectedRows = Generators.observe((notify) => {
+      notify(co.selected);
+      const f = (e) => { if (e.detail === "selection") notify(co.selected); };
+      co.addEventListener("input", f);
+      return () => co.removeEventListener("input", f);
+    });
+  </script>
+  <script id="12" type="module">
+    display(html`<p><b>${selectedRows.length}</b> of ${co.data.length} rows selected</p>`);
+    display(Inputs.table(selectedRows, {rows: 8}));
+  </script>
+</notebook>
