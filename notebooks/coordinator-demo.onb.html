@@ -21,7 +21,7 @@
     // tiers: highlight (hover) and select (brushing, picking) are on by default; {highlight: false} switches one off
     const co = Coordinator(penguins, {resolve: "intersect"});
   </script>
-  <script id="3" type="module" width="51">
+  <script id="3" type="module" width="50">
     display(Plot.plot({
       title: "All attributes",
       color: {legend: true},
@@ -29,7 +29,7 @@
       marks: [Lop.paracoords(co, {attr: ["flipper_length_mm", "culmen_length_mm", "culmen_depth_mm", "body_mass_g"], stroke: "species"})]
     }));
   </script>
-  <script id="4" type="module" width="49">
+  <script id="4" type="module" width="50">
     display(Plot.plot({
       title: "Scatterplot matrix of the same penguins",
       color: {legend: true},
@@ -100,7 +100,7 @@
       ]
     }));
   </script>
-  <script id="8" type="module" width="50">
+  <script id="8" type="module" pinned width="50">
     display(Plot.plot({
       title: "Plot.tickX with a brush along x only (body mass)",
       color: {legend: true},
@@ -112,18 +112,12 @@
       ]
     }));
   </script>
-  <script id="9" type="module" pinned>
-    display(Plot.plot({
-      title: "Parallel sets of the same penguins",
-      marks: [Lop.parasets(co, {attr: ["species", "island", "sex"], fill:"species", tip: true, layout:"tree", curve:"linear"})]
-    }));
-  </script>
-  <script id="10" type="text/markdown">
+  <script id="9" type="text/markdown">
     ## Other cells see the selection
 
     `co.selected` holds the selected rows. The next cell listens to the coordinator and runs again whenever the selection changes (not on hover).
   </script>
-  <script id="11" type="module">
+  <script id="10" type="module">
     const selectedRows = Generators.observe((notify) => {
       notify(co.selected);
       const f = (e) => { if (e.detail === "selection") notify(co.selected); };
@@ -131,7 +125,7 @@
       return () => co.removeEventListener("input", f);
     });
   </script>
-  <script id="12" type="module">
+  <script id="11" type="module">
     display(html`<p><b>${selectedRows.length}</b> of ${co.data.length} rows selected</p>`);
     display(Inputs.table(selectedRows, {rows: 8}));
   </script>
