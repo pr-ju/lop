@@ -76,7 +76,7 @@ Unlike many visual table tools, DataTable has no hidden state. Changes can be wr
 
 ### Lop: charts as an extension of Plot
 
-**Lop** (`Lop.splom`, `Lop.paracoords`, `Lop.parasets`) extends [Observable Plot](https://observablehq.com/plot/) with chart types that Plot does not have: a scatterplot matrix, parallel coordinates and parallel sets. They are not separate drawings; each one is a **mark**, like `Plot.dot` or `Plot.line`, that goes into the `marks` of an ordinary `Plot.plot`. So the colour scale and legend, tooltips, `fill` and `stroke` channels, titles and the other plot options work as in any Plot chart, and a Lop chart can sit in the same notebook, theme and layout as the rest.
+**Lop** (`Lop.splom`, `Lop.paracoords`, `Lop.parasets`) extends [Observable Plot](https://observablehq.com/plot/) with chart types that Plot does not provide directly, but are essential both for teaching and visual analytics : a scatterplot matrix, parallel coordinates and parallel sets. They are not separate drawings; each one is a **mark**, like `Plot.dot` or `Plot.line`, that goes into the `marks` of an ordinary `Plot.plot`. So the colour scale and legend, tooltips, `fill` and `stroke` channels, titles and the other plot options work as in any Plot chart, and a Lop chart can sit in the same notebook, theme and layout as the rest.
 
 ```js
 Plot.plot({color: {legend: true}, marks: [Lop.paracoords(penguins, {attr: ["flipper_length_mm", "body_mass_g"], stroke: "species"})]})
