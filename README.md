@@ -25,7 +25,7 @@ It is compatible with the Observable ecosystem. Notebooks are stored in the stan
 > LOP treats the cells above as JavaScript, so they fail with an error or do nothing when run. In the file they stay exactly as they are, so a notebook that uses them can still be opened here, edited elsewhere and opened again. See [Known limitations](#12-known-limitations).
 
 
-<img src="docs/screenshots/overview.png" alt="A notebook in LOP: an input, two charts side by side and a Data table" width="720">
+<img src="docs/screenshots/overview.png" alt="A notebook in LOP: an input, two charts side by side and a Data table" width="100%">
 
 ### Designed for exploration
 
@@ -58,7 +58,7 @@ Templates are designed to be self-contained, editable and educational. They serv
 
 The **Chart Collection** is a wide panel across the window that sorts all the examples **by topic**, in several columns: *Basic Plots*, *Statistics*, *Multi-Attribute*, *Set-Based*, *Trees and Hierarchies*, *Node-Link and Graphs*, *Map-Based*, *Time Series*, *Glyph-Based* and more, next to the tables, inputs and data tools. Where the Add cell menu is a long list, the collection is for browsing: you see at a glance which charts exist for which kind of data. Click an example to insert it, filter by words, open and close topics, and change the topics in `templates/menu.json`. See [The Chart Collection](#the-chart-collection).
 
-<img src="docs/screenshots/chart-collection.png" alt="The Chart Collection: topics in several columns, each with its examples and their icons" width="720">
+<img src="docs/screenshots/chart-collection.png" alt="The Chart Collection: topics in several columns, each with its examples and their icons" width="100%">
 
 ### Data Table
 
@@ -90,13 +90,13 @@ Lop is also the base for the coordination below: hand a Coordinator instead of t
 
 Charts and the Data table of one dataset can work together. One **Coordinator** holds the shared state: brush rows in parallel coordinates or a scatterplot matrix, click a ribbon or category in parallel sets, or click a row in the table, and the selection shows in every chart and in the summary charts of the table. The row under the pointer is highlighted everywhere, and the charts can be coloured by a column. Plain `Plot.plot` charts can join in with two helpers, `Lop.highlight` and `Lop.brush`. How selections combine (AND, OR, latest wins) and which interactions are on are options of the Coordinator. See [Linked Charts and Coordinated Interactions](#linked-charts-and-coordinated-interactions-the-coordinator).
 
-<img src="docs/screenshots/linked-charts.png" alt="Parallel coordinates, a scatterplot matrix and a Data table sharing one selection made with a Coordinator, whose code cell is shown: a brush on an axis selects rows in all of them" width="720">
+<img src="docs/screenshots/linked-charts.png" alt="Parallel coordinates, a scatterplot matrix and a Data table sharing one selection made with a Coordinator, whose code cell is shown: a brush on an axis selects rows in all of them" width="100%">
 
 ### Stage and Edit Stage
 
 Press **Space** over a cell and its output opens on the **Stage**, a big frame over the page: charts use the full width, tall ones scroll. Open the code with **‹›** and the Stage becomes the **Edit Stage**: the cell's code and, if you like, its console appear below the output, and every run (▶ or Shift+Enter) updates the output above. The code you type is the cell's own code, so it is in the cell when you close the Edit Stage with **✕** (the only way to close it while you edit). The toolbar of the frame also has the cell type and, for Markdown cells, the text layout. See [Cells and their gutter](#cells-and-their-gutter).
 
-<img src="docs/screenshots/quick-look-code.png" alt="The Edit Stage: a chart with the code area and the console open below it" width="720">
+<img src="docs/screenshots/quick-look-code.png" alt="The Edit Stage: a chart with the code area and the console open below it" width="100%">
 
 ### Basic statistics
 
@@ -177,7 +177,7 @@ At the very end of a notebook, below a thin line, are the **Deleted cells** butt
 
 **Search.** When you type into the search field, every cell whose code contains the text gets an **orange left border** while its code is closed, and the number of matching cells is shown beside the field. Open a matching cell (its border turns blue as usual) and the matched words are highlighted in orange inside the code. Searching never opens or closes a cell for you and never changes what is saved. Press **Esc** in the field, or empty it, to clear everything.
 
-<img src="docs/screenshots/search.png" alt="Searching for “bins”: matching cells get an orange border, the matches in an open cell are highlighted" width="720">
+<img src="docs/screenshots/search.png" alt="Searching for “bins”: matching cells get an orange border, the matches in an open cell are highlighted" width="100%">
 
 #### Header controls in action
 
@@ -193,7 +193,7 @@ At the very end of a notebook, below a thin line, are the **Deleted cells** butt
 
 Move the mouse into the left margin of a cell and a column of small buttons appears, the first one 15 px from the window's edge. Next to the cell are the everyday buttons. Two more buttons open a **second level**, to the left of them: **⋯** opens the *cell tools*, the four-way arrow below it opens the *layout tools*. Only one second level is open at a time, and they share the same space: clicking the button of the other level closes the open one and opens the other, clicking the same button closes it.
 
-<img src="docs/screenshots/cell-gutter.png" alt="The gutter of a cell with the cell tools open (left) and with the layout tools open (right)" width="720">
+<img src="docs/screenshots/cell-gutter.png" alt="The gutter of a cell with the cell tools open (left) and with the layout tools open (right)" width="100%">
 
 | Button | Where | Action |
 |---|---|---|
@@ -224,19 +224,19 @@ The title bar of the frame says **Stage**, or **Edit Stage** while the code area
 | **Type** (`JS`, `MD`, …) | The cell type menu, as in the gutter. The toolbar follows the new type. Not shown for Data tables. |
 | **Text layout** | For Markdown cells only: the width and columns menu (see *Text layout* below); the text in the frame changes while you drag the slider. |
 
-<img src="docs/screenshots/quick-look-code.png" alt="The Edit Stage with the code area and the console open below the chart" width="720">
+<img src="docs/screenshots/quick-look-code.png" alt="The Edit Stage with the code area and the console open below the chart" width="100%">
 
-<img src="docs/screenshots/quick-look.png" alt="The Stage: the output of a cell in a big frame over the page" width="720">
+<img src="docs/screenshots/quick-look.png" alt="The Stage: the output of a cell in a big frame over the page" width="100%">
 
 **Console of a cell.** `console.log` and its relatives normally only write to the browser's developer tools, which a notebook user rarely has open (and in VS Code they are hidden). Turn the console button on for a cell and a **Console** strip appears under its output; the cell is run again, with a `console` of its own. The strip shows what *this* cell logs, one row per call: `log`, `info`, `debug` (grey), `warn` (yellow) and `error` (red), objects and arrays as expandable trees, `%s %d %f` placeholders, `count`, `time` / `timeEnd`, `group` / `groupEnd` (indented), `assert`, `table` (as a tree) and `clear`. An error of the cell is added as a line as well. The messages are still sent to the browser's console too. Each run starts with an empty strip, and **Clear** empties it by hand. Turning the button off removes the strip from the page; the cell keeps running as before and is not run again. The state is not saved in the file. Cells that use `import.meta` cannot get their own console; their messages reach the browser's console only (the strip says so).
 
-<img src="docs/screenshots/cell-console.png" alt="A cell with the console turned on: the Console strip with three messages sits under the chart, the console button is highlighted in the cell tools of the gutter" width="720">
+<img src="docs/screenshots/cell-console.png" alt="A cell with the console turned on: the Console strip with three messages sits under the chart, the console button is highlighted in the cell tools of the gutter" width="100%">
 
 **Undo a deletion.** After a cell is deleted a message "Cell N deleted · **Undo**" appears at the bottom left for 12 seconds. Besides its button, **Cmd/Ctrl+Z** (when the cursor is not inside a text field) restores the most recently deleted cell at its old position, and again for the one before, up to 50 cells. The Undo button and Cmd/Ctrl+Z know the cells deleted since the page was opened; older deletions are in **Deleted cells** (the button at the end of the notebook, see above), which also survives reloads. In the VS Code version the editor's own **Edit ▸ Undo** (Cmd+Z) brings a deleted cell back as well, because deleting a cell is an ordinary edit of the file.
 
 **Cells side by side.** A cell can have a **width** (a percentage, the `width` attribute in the file: `<script id="2" type="module" width="50">`). A cell without a width, or with 100, has a row of its own, as always. Cells with a width are placed next to each other, left to right, until their widths add up to 100; a cell that does not fit starts the next row. A row of 100 is full.
 
-<img src="docs/screenshots/side-by-side.png" alt="Three cells side by side (34 / 33 / 33), with the layout tools of the middle cell open in the gap" width="720">
+<img src="docs/screenshots/side-by-side.png" alt="Three cells side by side (34 / 33 / 33), with the layout tools of the middle cell open in the gap" width="100%">
 
 - **Merge:** the merge buttons of the layout tools move the cell into the row above (or, with the other button, into the row below), and all cells of that row get the same width: two cells 50 / 50, three 34 / 33 / 33, then 25 each, up to six per row. If the cell was in the middle of its own row it jumps to the end of the row above; the cells it leaves share its width.
 - **Resize:** hover a cell's left border where it touches the cell before it: the pointer becomes ↔. Drag it to move the line between the two cells; their total stays the same (minimum 10% each). A click on that border without dragging still shows or hides the code.
@@ -271,7 +271,7 @@ A cell's code is **open** or **closed**. A closed cell shows only its output. If
 
 ### Light and dark
 
-<img src="docs/screenshots/overview-dark.png" alt="The same notebook in the dark theme" width="720">
+<img src="docs/screenshots/overview-dark.png" alt="The same notebook in the dark theme" width="100%">
 
 The page follows the **browser's setting** (`prefers-color-scheme`): with a dark system theme the whole editor is dark, and it switches live when the system does, without a reload. In **VS Code** it follows the VS Code theme instead: the page takes the editor's own background and text colours, so it matches any theme (dark, light, high contrast), and it changes when you switch themes.
 
@@ -452,7 +452,7 @@ The new cell is inserted exactly where the **+** was clicked, and its type is se
 
 The **Chart Collection** button in the header (next to **Add Example Chart**) opens a second kind of menu for the same examples: a wide panel across the window, with the examples sorted **by topic** in several columns. Where the Add cell menu is a long list in the order of the catalogue, the Chart Collection is meant for browsing: you see at a glance which charts exist for which kind of data.
 
-<img src="docs/screenshots/chart-collection.png" alt="The Chart Collection: topics in several columns, each with its examples and their icons" width="720">
+<img src="docs/screenshots/chart-collection.png" alt="The Chart Collection: topics in several columns, each with its examples and their icons" width="100%">
 
 - **Topics:** *Add Data*, *Sample Data*, *Tables*, *Basic Graphics*, *UI Elements*, *Text Elements*, *Basic Plots*, *Statistics*, *Multi-Attribute*, *Set-Based*, *Trees and Hierarchies*, *Node-Link and Graphs*, *Map-Based*, *Time Series*, *Glyph-Based* and *Misc*. One example can stand under several topics: the Chord diagram is under *Set-Based* and under *Node-Link and Graphs*, for example. Entries drawn with D3 instead of Plot carry the grey **D3** badge.
 - **Insert an example** by clicking it. It is inserted after the cell you last worked in, or at the end of the notebook, exactly like with **Add Example Chart**, and the menu closes. What a choice does is described above.
@@ -702,7 +702,7 @@ display(DataTable(
 
 ### What you see
 
-<img src="docs/screenshots/data-table.png" alt="The Data table with profile charts, a filter and the toolbar" width="720">
+<img src="docs/screenshots/data-table.png" alt="The Data table with profile charts, a filter and the toolbar" width="100%">
 
 The table is laid out like the original, from top to bottom:
 
@@ -750,7 +750,7 @@ The charts are interactive:
 
 A selection narrows the table right away, but it is *pending*: it is not part of the filters yet. A small ✕ in the column header clears it. Press **Save** to turn all pending selections into real filters (`is in …` for categories, a pair of `>=` / `<` conditions for ranges, `is null` for missing values); the Filter tab opens so you can see them.
 
-<img src="docs/screenshots/data-table-selection.png" alt="Gentoo selected in the species chart: the table is narrowed, the hovered row is marked in every chart, and Save is ready" width="720">
+<img src="docs/screenshots/data-table-selection.png" alt="Gentoo selected in the species chart: the table is narrowed, the hovered row is marked in every chart, and Save is ready" width="100%">
 
 ### The toolbar
 
@@ -806,7 +806,7 @@ The **+** button (in the toolbar of a `DataTable(…)` cell) adds a new column c
 - **Done** adds the column. It is stored in your code in the `derive` option as an expression string.
 - Expression columns have a `{}` button in their header that reopens the editor. There you can change the expression or rename and **Delete** the column.
 
-<img src="docs/screenshots/derived-column.png" alt="The derived-column editor with the examples list" width="720">
+<img src="docs/screenshots/derived-column.png" alt="The derived-column editor with the examples list" width="100%">
 
 The same columns can be written by hand. `derive` accepts both forms:
 
@@ -1088,9 +1088,9 @@ The page talks to the server through a small JSON API. You do not need it for no
 
 The editor also exists as a VS Code extension (folder `vscode/`). It opens files that end in **`.onb.html`** or **`.onb`** in the same notebook editor, inside an editor tab; every other `.html` file opens as usual. There is no server: the page and the extension talk by messages, and the extension answers them with the same code (`core.js`) that `server.js` uses.
 
-<img src="docs/screenshots/vscode_extension_light.png" alt="The LOP notebook editor inside VS Code, light theme" width="720">
+<img src="docs/screenshots/vscode_extension_light.png" alt="The LOP notebook editor inside VS Code, light theme" width="100%">
 
-<img src="docs/screenshots/vscode_extension_dark.png" alt="The same notebook in VS Code with a dark theme" width="720">
+<img src="docs/screenshots/vscode_extension_dark.png" alt="The same notebook in VS Code with a dark theme" width="100%">
 
 **Build and install**
 
