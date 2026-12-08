@@ -514,17 +514,24 @@ export function createLop(Plot, d3) {
   // ribbons between the bars of neighbouring attributes (as wide as the number of rows that have both categories). Like Lop.splom: Plot marks in an internal
   // coordinate system (the attributes at x = 0, 1, 2, …; the height 0…1). No colour: the ribbons are grey (colour is kept for interaction).
   // layout: "tree" (default; a ribbon for every path of categories so far) or "layer" (a ribbon for every pair of neighbouring categories).
+  // curve: "bump" (S-shaped ribbons, default) or "linear" (straight edges, as in Plot's curve option).
   // ribbonBaseColor, categoryBaseColor (the ribbons, the category rectangles; a CSS colour, default "currentColor"), ribbonSelectionBaseColor, categorySelectionBaseColor
-  // (the selected share in them; default: the base colour). A column name is not a colour: colouring by an attribute is not built yet.
+  // (the selected share in them; default: the base colour).
+  // fill: "species" (a column) colours by it, as in the other Lop charts (scale, legend). A ribbon or bar whose rows share one value gets its colour (tree layout with the colour
+  // attribute first: all ribbons and the top bars); the mixed ones are drawn in the base colours. The selected share has the colour of its ribbon. fill: "steelblue" = a plain colour.
   function parasets(data, o = {}) {
     const co = o.coordinator ?? (data?.isCoordinator ? data : null) ?? Coordinator(data);   // without a coordinator the chart is its own: selecting works in it alone
     const rows = Array.from(o.coordinator?.data ?? (data?.isCoordinator ? data.data : data) ?? []);
-    const {x: _x, y: _y, coordinator: _co, attr, layout = "tree", reorder = true, fillOpacity = 0.4, tip, labels = {}, order = {}, gap = 0.03, aspect = 0.6, axes = false, labelSize = 10, direction = "down", ribbonBaseColor = "currentColor", categoryBaseColor = "currentColor"} = o;
+    // fill: a column name colours the ribbons and category rectangles by it (a ribbon or bar whose rows have more than one value of it stays neutral); a CSS colour is a plain colour
+    const fillCol = typeof o.fill === "string" && rows.some((r) => r && typeof r === "object" && o.fill in r) ? o.fill : null, plainFill = o.fill != null && !fillCol ? o.fill : "currentColor";
+    const {x: _x, y: _y, coordinator: _co, fill: _fill, attr, layout = "tree", reorder = true, fillOpacity = 0.25, tip, labels = {}, order = {}, gap = 0.03, aspect = 0.6, axes = false, labelSize = 10, direction = "down", ribbonBaseColor = plainFill, categoryBaseColor = plainFill, curve = "bump"} = o;   // curve: "bump" (an S-shaped ribbon, default) or "linear" (straight edges: a parallelogram between the two bars)
     const {ribbonSelectionBaseColor = ribbonBaseColor, categorySelectionBaseColor = categoryBaseColor} = o;   // the selected share is drawn in the base colour unless it gets its own
+    if (curve !== "bump" && curve !== "linear") throw new Error(`Lop.parasets: curve is "bump" (default) or "linear", not ${JSON.stringify(curve)}`);
     for (const [k, v] of Object.entries({ribbonBaseColor, categoryBaseColor, ribbonSelectionBaseColor, categorySelectionBaseColor})) {
-      if (typeof v !== "string" || (typeof CSS !== "undefined" && CSS.supports && !CSS.supports("color", v))) throw new Error(`Lop.parasets: ${k} takes a colour (a CSS colour such as "steelblue", "#4269d0" or "currentColor"), not ${JSON.stringify(v)}. Colouring by an attribute is not built yet.`);
+      if (typeof v !== "string" || (typeof CSS !== "undefined" && CSS.supports && !CSS.supports("color", v))) throw new Error(`Lop.parasets: ${k} takes a colour (a CSS colour such as "steelblue", "#4269d0" or "currentColor"), not ${JSON.stringify(v)}. Colour by a column with fill: "column".`);
     }
     const has = (key) => rows.some((r) => r && typeof r === "object" && key in r);
+    if (o.fill != null && !fillCol && (typeof o.fill !== "string" || (typeof CSS !== "undefined" && CSS.supports && !CSS.supports("color", o.fill)))) throw new Error(`Lop.parasets: fill takes a column of the data or a CSS colour, not ${JSON.stringify(o.fill)}.`);
     if (layout !== "tree" && layout !== "layer") throw new Error(`Lop.parasets: layout "${layout}" is unknown. Use "tree" (ribbons follow the whole path, the default) or "layer" (ribbons only between neighbouring attributes).`);
     if (direction !== "down" && direction !== "right") throw new Error(`Lop.parasets: direction "${direction}" is unknown. Use "down" (top down, the default) or "right" (left to right).`);
     const cols = attr;
@@ -554,31 +561,46 @@ export function createLop(Plot, d3) {
     });
 
     // the ribbons between attribute i and i + 1: tree: one for every path of categories so far; layer: one for every pair (category, next category)
-    const ribbons = [], tree = layout === "tree";
+    const ribbons = [], tree = layout === "tree", byId = new Map();
     for (let i = 0; i < n - 1; i++) {
       const groups = new Map();
       for (const r of rows) {
         const path = cols.slice(0, i + 2).map((c, k) => catIndex[k].get(key(cat(r, c))));   // categories of the attributes up to i + 1
         const a = path[i], b = path[i + 1], f = tree ? path.slice(0, i).reduce((t, v) => t * maxCats + v, 0) : 0, id = tree ? path.join("|") : a + "|" + b;   // tree: one ribbon for every path; layer: for every pair
-        if (!groups.has(id)) groups.set(id, {i, a, b, f, count: 0, path, id: i + ":" + id});
-        groups.get(id).count++;
+        if (!groups.has(id)) groups.set(id, {i, a, b, f, count: 0, path, id: i + ":" + id, vals: new Map()});
+        const grp = groups.get(id); grp.count++;
+        if (fillCol) grp.vals.set(key(cat(r, fillCol)), cat(r, fillCol));
       }
       const list = [...groups.values()];
       const out = list.slice().sort((p, q) => p.b - q.b || p.f - q.f), inn = list.slice().sort((p, q) => p.a - q.a || p.f - q.f);
       const used = {out: new Map(), inn: new Map()};   // how much of a bar is taken on the way out / on the way in
-      for (const g of out) { const t = used.out.get(g.a) ?? 0; g.y2a = bar[i][g.a].top - t; g.y1a = g.y2a - g.count * unit; used.out.set(g.a, t + g.count * unit); }
+      if (tree && i > 0) {
+        // a path goes on without an offset: the ribbons that leave a bar for the next category divide the slice of the ribbon that arrived (the same path so far) between them
+        const taken = new Map();
+        for (const g of list.slice().sort((p, q) => p.b - q.b)) {
+          const parent = byId.get(i - 1 + ":" + g.path.slice(0, i + 1).join("|")), t = taken.get(parent) ?? 0;
+          g.y2a = parent.y2b - t; g.y1a = g.y2a - g.count * unit; taken.set(parent, t + g.count * unit);
+        }
+      } else for (const g of out) { const t = used.out.get(g.a) ?? 0; g.y2a = bar[i][g.a].top - t; g.y1a = g.y2a - g.count * unit; used.out.set(g.a, t + g.count * unit); }
       for (const g of inn) { const t = used.inn.get(g.b) ?? 0; g.y2b = bar[i + 1][g.b].top - t; g.y1b = g.y2b - g.count * unit; used.inn.set(g.b, t + g.count * unit); }
-      ribbons.push(...list);
+      ribbons.push(...list); for (const g of list) byId.set(g.id, g);
+    }
+    for (const g of ribbons) g.fv = fillCol && g.vals.size === 1 ? [...g.vals.values()][0] : null;   // the colour value of a ribbon: its rows' value if they all share one
+    for (const list of bar) for (const b of list) {
+      const vs = new Map(); if (fillCol) for (const r of rows) if (key(cat(r, cols[b.i])) === key(b.v)) vs.set(key(cat(r, fillCol)), cat(r, fillCol));
+      b.fv = vs.size === 1 ? [...vs.values()][0] : null;
     }
     const down = direction !== "right";   // top down (the attributes are rows, the categories run from left to right) or left to right (the attributes are columns)
     const hw = 0.01 * (n - 1), along = (y) => (down ? 1 - y : y);   // half the thickness of a bar; position along a bar (first category at the left when the attributes are rows)
-    const pts = [];
+    // coloured by a column: ribbons and bars with one value get the colour channel, the mixed ones are drawn neutral by their own mark (so the scale and legend have no extra entry)
+    const mixed = (g) => fillCol && g.fv == null, ptsC = [], ptsG = [];
     ribbons.forEach((g, k) => {
+      const pts = mixed(g) ? ptsG : ptsC;
       const text = tree ? `${g.path.map((v, k) => `${name(cols[k])}: ${cats[k][v]}`).join("  →  ")}\n${g.count} of ${N} (${((100 * g.count) / N).toFixed(1)}%)`
         : `${name(cols[g.i])}: ${cats[g.i][g.a]}  →  ${name(cols[g.i + 1])}: ${cats[g.i + 1][g.b]}${tree ? "" : ""}\n${g.count} of ${N} (${((100 * g.count) / N).toFixed(1)}%)`;
       const at = (i, y1, y2, side) => (down
-        ? {z: k, x1: along(y2), x2: along(y1), y: n - 1 - i + side * hw, text}
-        : {z: k, x: i - side * hw, y1, y2, text});
+        ? {z: k, x1: along(y2), x2: along(y1), y: n - 1 - i + side * hw, text, fv: ribbons[k].fv}
+        : {z: k, x: i - side * hw, y1, y2, text, fv: ribbons[k].fv});
       // down: from the bar of attribute i + 1 (below) up to the bar of attribute i (above), so that the points run upwards
       if (down) pts.push(at(g.i + 1, g.y1b, g.y2b, 1), at(g.i, g.y1a, g.y2a, -1));
       else pts.push(at(g.i, g.y1a, g.y2a, -1), at(g.i + 1, g.y1b, g.y2b, 1));
@@ -587,13 +609,26 @@ export function createLop(Plot, d3) {
     const marks = [];
     marks.push(down ? Plot.rect([{x1: 0, x2: 1, y1: 0, y2: n - 1}], {x1: "x1", x2: "x2", y1: "y1", y2: "y2", fill: "none", stroke: "none"})
       : Plot.rect([{x1: 0, x2: n - 1, y1: 0, y2: 1}], {x1: "x1", x2: "x2", y1: "y1", y2: "y2", fill: "none", stroke: "none"}));
-    const area = {z: "z", fill: ribbonBaseColor, fillOpacity, stroke: "var(--c-ffffff, white)", strokeWidth: 0.5, ...(down ? {x1: "x1", x2: "x2", y: "y", curve: "bump-y"} : {x: "x", y1: "y1", y2: "y2", curve: "bump-x"})};
+    const area = {z: "z", fill: fillCol ? "fv" : ribbonBaseColor, fillOpacity, stroke: "var(--c-ffffff, white)", strokeWidth: 0.5, ...(down ? {x1: "x1", x2: "x2", y: "y", curve: "bump-y"} : {x: "x", y1: "y1", y2: "y2", curve: "bump-x"})};
     if (tip) { area.title = "text"; area.tip = plain(tip) ? tip : true; }
-    if (pts.length) marks.push(down ? Plot.areaX(pts, area) : Plot.areaY(pts, area));
+    for (const [list, cls, fillOf] of [[ptsC, "lop-ribbons", area.fill], [ptsG, "lop-ribbons", ribbonBaseColor]]) {
+      if (list.length) { const a = {...area, fill: fillOf, className: cls}; marks.push(down ? Plot.areaX(list, a) : Plot.areaY(list, a)); }
+    }
     const bars = bar.flat().map((b) => (down
-      ? {x1: along(b.top), x2: along(b.bottom), y1: n - 1 - b.i - hw, y2: n - 1 - b.i + hw}
-      : {x1: b.i - hw, x2: b.i + hw, y1: b.bottom, y2: b.top}));
-    marks.push(Plot.rect(bars, {x1: "x1", x2: "x2", y1: "y1", y2: "y2", fill: categoryBaseColor, fillOpacity: 0.75}));
+      ? {x1: along(b.top), x2: along(b.bottom), y1: n - 1 - b.i - hw, y2: n - 1 - b.i + hw, fv: b.fv}
+      : {x1: b.i - hw, x2: b.i + hw, y1: b.bottom, y2: b.top, fv: b.fv}));
+    const barItems = bar.flat().map((b, k) => ({...bars[k], mixed: mixed(b)}));
+    for (const [list, fillOf, opacity] of [[barItems.filter((b) => !b.mixed), fillCol ? "fv" : categoryBaseColor, fillCol ? 0.75 : fillOpacity], [barItems.filter((b) => b.mixed), categoryBaseColor, fillOpacity]]) {   // neutral rectangles are as light as the ribbons
+      if (list.length) marks.push(Plot.rect(list, {x1: "x1", x2: "x2", y1: "y1", y2: "y2", fill: fillOf, fillOpacity: opacity, className: "lop-cats"}));
+    }
+    const ribbonOrder = [...ribbons.keys()].sort((p, q) => mixed(ribbons[p]) - mixed(ribbons[q]) || p - q), barOrder = [...barItems.keys()].sort((p, q) => barItems[p].mixed - barItems[q].mixed || p - q);   // the order the marks draw them in
+    const grab = (svg) => {   // the drawn ribbons and bars, in the order of `ribbons` and of bar.flat()
+      const areaGs = [...svg.querySelectorAll("g.lop-ribbons")], barGs = [...svg.querySelectorAll("g.lop-cats")];
+      const ps = areaGs.flatMap((g) => [...g.querySelectorAll("path")]), rs = barGs.flatMap((g) => [...g.querySelectorAll("rect")]), ribbonPaths = [], barPaths = [];
+      if (ps.length === ribbons.length) ribbonOrder.forEach((k, q) => { ribbonPaths[k] = ps[q]; });
+      if (rs.length === barItems.length) barOrder.forEach((k, q) => { barPaths[k] = rs[q]; });
+      return {areaGs, barGs, ribbonPaths, barPaths};
+    };
     // the names of the categories (with a halo in the background colour of the page: LOP's variable for it, white elsewhere)
     const tag = (list, o) => Plot.text(list, {x: "x", y: "y", text: "t", fontSize: labelSize, fill: "currentColor", stroke: "var(--c-ffffff, white)", strokeWidth: 3, ...o});
     const mid = (b) => (b.top + b.bottom) / 2;
@@ -642,9 +677,17 @@ export function createLop(Plot, d3) {
         }
         return "M" + left.map((q) => q[0].toFixed(2) + "," + q[1].toFixed(2)).join("L") + "L" + right.reverse().map((q) => q[0].toFixed(2) + "," + q[1].toFixed(2)).join("L") + "Z";
       };
+      // straight edges: a parallelogram from the slice on one bar to the slice on the other (the part of the slice from y2 - h to y2 for a share)
+      const straight = (g, from, to) => {
+        const fa = down ? PX(0, n - 1 - g.i - hw)[1] : PX(g.i + hw, 0)[0], fb = down ? PX(0, n - 1 - (g.i + 1) + hw)[1] : PX(g.i + 1 - hw, 0)[0];
+        const a0 = pos(from == null ? g.y1a : g.y2a - to), a1 = pos(from == null ? g.y2a : g.y2a - from), b0 = pos(from == null ? g.y1b : g.y2b - to), b1 = pos(from == null ? g.y2b : g.y2b - from);
+        const q = down ? [[a0, fa], [a1, fa], [b1, fb], [b0, fb]] : [[fa, a0], [fa, a1], [fb, b1], [fb, b0]];
+        return "M" + q.map((v) => v[0].toFixed(2) + "," + v[1].toFixed(2)).join("L") + "Z";
+      };
       return {
-        full: (g) => { const {P, w} = geom(g); return band(P, -w / 2, w / 2); },
-        part: (g, count) => { const {P, ca} = geom(g), h = count * unit; return band(P, offOf(pos(g.y2a), ca), offOf(pos(g.y2a - h), ca)); }   // the share is at the start of the slice
+        full: (g) => { if (curve === "linear") return straight(g); const {P, w} = geom(g); return band(P, -w / 2, w / 2); },
+        // a part of the ribbon: the rows from place `from` to place `to` of its band (counted in rows from the start of the slice)
+        part: (g, from, to) => { if (curve === "linear") return straight(g, from * unit, to * unit); const {P, ca} = geom(g); return band(P, offOf(pos(g.y2a - from * unit), ca), offOf(pos(g.y2a - to * unit), ca)); }
       };
     };
     const frame = (svg) => {
@@ -653,10 +696,10 @@ export function createLop(Plot, d3) {
       return {W, H, iw, ih, PX};
     };
     marks.refine = (svg) => {   // a chart that is not drawn by Lop.plot (it has a width of its own): only the shape of the ribbons
-      const {iw, ih, PX} = frame(svg), areaG = svg.querySelector('g[aria-label="area"]');
-      if (!(iw > 0 && ih > 0) || !areaG) return;
-      const sh = shaper(PX), paths = [...areaG.querySelectorAll("path")];
-      if (paths.length === ribbons.length) paths.forEach((p, k) => p.setAttribute("d", sh.full(ribbons[k])));
+      const {iw, ih, PX} = frame(svg), {ribbonPaths} = grab(svg);
+      if (!(iw > 0 && ih > 0)) return;
+      const sh = shaper(PX);
+      ribbonPaths.forEach((p, k) => p.setAttribute("d", sh.full(ribbons[k])));
     };
     marks.interact = (svg, st, {source}) => {
       const {W, H, iw, ih, PX} = frame(svg);
@@ -664,11 +707,10 @@ export function createLop(Plot, d3) {
       st.items ??= new Map();   // the clicked ribbons and bars, as conditions {attribute: category}: they stay when the order of the attributes changes
       const NS = "http://www.w3.org/2000/svg", layer = document.createElementNS(NS, "g");
       layer.style.pointerEvents = "none";
-      const areaG = svg.querySelector('g[aria-label="area"]'), barG = [...svg.querySelectorAll('g[aria-label="rect"]')].pop();
-      (barG ?? svg).after(layer);
-      const ribbonPaths = areaG ? [...areaG.querySelectorAll("path")] : [], barPaths = barG ? [...barG.querySelectorAll("rect")] : [];
+      const {areaGs, barGs, ribbonPaths, barPaths} = grab(svg);
+      (barGs[barGs.length - 1] ?? svg).after(layer);
       const sh = shaper(PX);
-      if (ribbonPaths.length === ribbons.length) ribbonPaths.forEach((p, k) => p.setAttribute("d", sh.full(ribbons[k])));
+      ribbonPaths.forEach((p, k) => p.setAttribute("d", sh.full(ribbons[k])));
       const rowKey = (r, c) => key(cat(rows[r], c));
       const matches = (r, cond) => Object.entries(cond).every(([c, v]) => rowKey(r, c) === v);
       const rowsOf = (cond) => { const out = []; for (let r = 0; r < rows.length; r++) if (matches(r, cond)) out.push(r); return out; };
@@ -694,41 +736,64 @@ export function createLop(Plot, d3) {
         el.addEventListener("pointerenter", () => co.setHover(rowsOf(cond)));
         el.addEventListener("pointerleave", () => co.setHover(null));
       };
-      if (ribbonPaths.length === ribbons.length) ribbonPaths.forEach((p, k) => wire(p, "r" + k, ribbonCond(ribbons[k])));
-      if (barPaths.length === barList.length) barPaths.forEach((p, k) => wire(p, "b" + k, {[cols[barList[k].i]]: key(barList[k].v)}));
+      ribbonPaths.forEach((p, k) => wire(p, "r" + k, ribbonCond(ribbons[k])));
+      barPaths.forEach((p, k) => wire(p, "b" + k, {[cols[barList[k].i]]: key(barList[k].v)}));
       svg.addEventListener("click", (e) => { const g = e.target.parentNode; if (co.tiers.select && st.items.size && (e.target === svg || (g?.getAttribute?.("aria-label") === "rect" && g.getAttribute("fill") === "none"))) { st.items.clear(); commit(); } });
       // how many of the rows in a set are in every ribbon and every bar
+      // tree: the rows of a ribbon keep their place in its band, in the order of the categories they go on to (the same order in which the ribbons that follow divide
+      // the band between them), so a part of a band (the selected rows) lines up with the ribbons before and after it. layer: the selected share is the start of the band.
+      let rankOf = null;
+      if (tree) {
+        const pathOf = rows.map((r) => cols.map((c, k) => catIndex[k].get(key(cat(r, c))))), lists = ribbons.map(() => []);
+        pathOf.forEach((p, r) => { for (let i = 0; i < n - 1; i++) { const k = ribbonId.get(i + ":" + p.slice(0, i + 2).join("|")); if (k !== undefined) lists[k].push(r); } });
+        rankOf = lists.map((list, k) => {
+          const i = ribbons[k].i;
+          list.sort((a, b) => { for (let q = i + 2; q < n; q++) if (pathOf[a][q] !== pathOf[b][q]) return pathOf[a][q] - pathOf[b][q]; return a - b; });
+          return new Map(list.map((r, j) => [r, j]));
+        });
+      }
       const countsOf = (set) => {
-        const ribbon = new Array(ribbons.length).fill(0), barCount = new Array(barList.length).fill(0), offset = [];
+        const ribbon = new Array(ribbons.length).fill(0), barCount = new Array(barList.length).fill(0), offset = [], places = tree ? ribbons.map(() => []) : null, barPlaces = tree ? barList.map(() => []) : null;
         bar.forEach((list, i) => { offset[i] = barList.indexOf(list[0]); });
         for (const r of set) {
           if (!rows[r]) continue;
           const p = cols.map((c, k) => catIndex[k].get(key(cat(rows[r], c))));
-          for (let i = 0; i < n; i++) barCount[offset[i] + p[i]]++;
-          for (let i = 0; i < n - 1; i++) { const k = ribbonId.get(i + ":" + (tree ? p.slice(0, i + 2).join("|") : p[i] + "|" + p[i + 1])); if (k !== undefined) ribbon[k]++; }
+          for (let i = 0; i < n; i++) {
+            const bi = offset[i] + p[i]; barCount[bi]++;
+            if (tree) {   // the place of the row in the bar: the ribbon of its path that arrives here (the first layer: leaves), then its place in that ribbon's band
+              const k = ribbonId.get(i === 0 ? "0:" + p.slice(0, 2).join("|") : (i - 1) + ":" + p.slice(0, i + 1).join("|"));
+              if (k !== undefined) barPlaces[bi].push((barList[bi].top - (i === 0 ? ribbons[k].y2a : ribbons[k].y2b)) / unit + rankOf[k].get(r));
+            }
+          }
+          for (let i = 0; i < n - 1; i++) { const k = ribbonId.get(i + ":" + (tree ? p.slice(0, i + 2).join("|") : p[i] + "|" + p[i + 1])); if (k !== undefined) { ribbon[k]++; if (tree) places[k].push(rankOf[k].get(r)); } }
         }
-        return {ribbon, barCount};
+        const toRuns = (list) => { const out = []; for (const j of list.sort((a, b) => a - b)) { const last = out[out.length - 1]; if (last && Math.abs(last[1] - j) < 1e-6) last[1] = j + 1; else out.push([j, j + 1]); } return out; };
+        const runs = ribbons.map((g, k) => (!ribbon[k] ? [] : tree ? toRuns(places[k]) : [[0, ribbon[k]]]));   // the parts of every ribbon that hold selected rows: [from, to) in rows
+        const barRuns = barList.map((b, k) => (!barCount[k] ? [] : tree ? toRuns(barPlaces[k]) : [[0, barCount[k]]]));
+        return {ribbon, barCount, runs, barRuns};
       };
+      const own = (el, fallback) => { const c = fillCol && el?.getAttribute("fill"); return c && c !== "none" ? c : fallback; };
+      const soft = (el, fallback) => (own(el, fallback) === "currentColor" ? 0.6 : 1);   // the neutral (dark) selected share is lighter, so it does not dominate the coloured ones   // coloured by a column: the selected share has the colour of its ribbon / bar
       const paint = (set, strength) => {
-        const {ribbon, barCount} = countsOf(set), mk = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); layer.append(e); return e; };
+        const {ribbon, barCount, runs, barRuns} = countsOf(set), mk = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); layer.append(e); return e; };
         ribbons.forEach((g, k) => {
           if (!ribbon[k]) return;
-          const d = sh.part(g, ribbon[k]);
-          mk("path", {d, fill: ribbonSelectionBaseColor, "fill-opacity": strength});
+          for (const [from, to] of runs[k]) mk("path", {d: sh.part(g, from, to), fill: own(ribbonPaths[k], ribbonSelectionBaseColor), "fill-opacity": strength * soft(ribbonPaths[k], ribbonSelectionBaseColor)});
         });
         barList.forEach((b, k) => {
           if (!barCount[k]) return;
-          const h = barCount[k] * unit;
-          const [x1, y1] = down ? PX(along(b.top), n - 1 - b.i + hw) : PX(b.i - hw, b.top), [x2, y2] = down ? PX(along(b.top - h), n - 1 - b.i - hw) : PX(b.i + hw, b.top - h);
-          mk("rect", {x: Math.min(x1, x2), y: Math.min(y1, y2), width: Math.abs(x2 - x1), height: Math.abs(y2 - y1), fill: categorySelectionBaseColor, "fill-opacity": strength === 1 ? 1 : 0.9});
+          for (const [from, to] of barRuns[k]) {
+            const [x1, y1] = down ? PX(along(b.top - from * unit), n - 1 - b.i + hw) : PX(b.i - hw, b.top - from * unit), [x2, y2] = down ? PX(along(b.top - to * unit), n - 1 - b.i - hw) : PX(b.i + hw, b.top - to * unit);
+            mk("rect", {x: Math.min(x1, x2), y: Math.min(y1, y2), width: Math.abs(x2 - x1), height: Math.abs(y2 - y1), fill: own(barPaths[k], categorySelectionBaseColor), "fill-opacity": (strength === 1 ? 1 : 0.9) * soft(barPaths[k], categorySelectionBaseColor)});
+          }
         });
       };
       const restyle = () => {
         if (st.items.size && !co.hasClause(source)) st.items.clear();   // another chart took the selection over, or it was cleared
         const sel = co.selection, hov = co.hover;
         layer.replaceChildren();
-        if (areaG) areaG.style.fillOpacity = sel ? 0.12 : "";   // a hover alone leaves the ribbons and bars as they are, its rows are drawn over them
-        if (barG) barG.style.fillOpacity = sel ? 0.25 : "";
+        for (const g of areaGs) g.style.fillOpacity = sel ? 0.12 : "";   // a hover alone leaves the ribbons and bars as they are, its rows are drawn over them
+        for (const g of barGs) g.style.fillOpacity = sel ? 0.25 : "";
         if (sel) paint(sel, 0.6);
         if (hov) paint(hov, 1);
       };
