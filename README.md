@@ -74,9 +74,9 @@ A large part of analytical work happens before the final visualization exists. L
 
 Unlike many visual table tools, DataTable has no hidden state. Changes can be written back into notebook code, allowing the notebook itself to remain the complete and readable representation of the analysis.
 
-### Lop: charts as an extension of Plot
+### Lop Charts
 
-**Lop** (`Lop.splom`, `Lop.paracoords`, `Lop.parasets`) extends [Observable Plot](https://observablehq.com/plot/) with chart types that Plot does not provide directly, but are essential both for teaching and visual analytics : a scatterplot matrix, parallel coordinates and parallel sets. They are not separate drawings; each one is a **mark**, like `Plot.dot` or `Plot.line`, that goes into the `marks` of an ordinary `Plot.plot`. So the colour scale and legend, tooltips, `fill` and `stroke` channels, titles and the other plot options work as in any Plot chart, and a Lop chart can sit in the same notebook, theme and layout as the rest.
+**Lop** (`Lop.splom`, `Lop.paracoords`, `Lop.parasets`) extends [Observable Plot](https://observablehq.com/plot/) with chart types that Plot does not provide directly, but are essential both for teaching and visual analytics : a scatterplot matrix, parallel coordinates and parallel sets. They are not separate drawings; each one is a **mark**, like `Plot.dot` or `Plot.line`, that goes into the `marks` of an ordinary `Plot.plot`. So the colour scale and legend, tooltips, `fill` and `stroke` channels, titles and the other plot options work as in any Plot chart, and a Lop Chart can sit in the same notebook, theme and layout as the rest.
 
 ```js
 Plot.plot({color: {legend: true}, marks: [Lop.paracoords(penguins, {attr: ["flipper_length_mm", "body_mass_g"], stroke: "species"})]})
@@ -84,7 +84,7 @@ Plot.plot({color: {legend: true}, marks: [Lop.paracoords(penguins, {attr: ["flip
 
 The marks bring along the plot settings they need (no axes, the size of a matrix; `Lop.plot` is `Plot.plot` with those settings) and let you reorder the attributes by dragging their names. Add cell → *More examples* has a ready-to-run entry for each (*Scatterplot matrix (Lop)*, *Parallel coordinates (Lop)*, *Parallel sets (Lop)*). The code is in `lop-marks.js`; `createLop(Plot, d3)` gives it the libraries of the notebook.
 
-Lop is also the base for the coordination below: hand a Coordinator instead of the data to a Lop mark and the chart takes part in the shared selection.
+Lop is also the base for the coordination below: hand a Coordinator instead of the data to a Lop mark and the chart takes part in the shared selection. The Lop Charts, their options and how to interact with them are described in [Linked Charts and Coordinated Interactions (the Coordinator)](#linked-charts-and-coordinated-interactions-the-coordinator) in the chapter on the Data table.
 
 ### Linked Charts and Coordinated Interactions
 
@@ -895,7 +895,7 @@ Several charts and a Data table of the same dataset can work together: select ro
 const co = Coordinator(penguins);        // one Coordinator for one dataset
 ```
 
-Give `co` instead of the data to the charts and to the table. The charts are the **Lop** charts (Add cell → *More examples* → *Multivariate and flow*: *Parallel coordinates (Lop)*, *Parallel sets (Lop)*, and *Scatterplot matrix (Lop)* under *Basic charts*). They are built from Plot's own marks, so the colour scale, legend and tooltips work as in any Plot chart.
+Give `co` instead of the data to the charts and to the table. The charts are the **Lop Charts** (Add cell → *More examples* → *Multivariate and flow*: *Parallel coordinates (Lop)*, *Parallel sets (Lop)*, and *Scatterplot matrix (Lop)* under *Basic charts*). They are built from Plot's own marks, so the colour scale, legend and tooltips work as in any Plot chart.
 
 ```js
 display(Plot.plot({color: {legend: true}, marks: [Lop.paracoords(co, {attr: ["flipper_length_mm", "body_mass_g"], stroke: "species"})]}));
@@ -943,7 +943,7 @@ const selectedRows = Generators.observe((notify) => {
 
 Other members: `co.data` (the rows), `co.selection` (the selected row indices as a `Set`, or `null`), `co.hover`, `co.select(source, indices)`, `co.setHover(indices)` and `co.clear()`.
 
-The Coordinator and the Lop charts are part of the web app. The VS Code extension does not have them yet.
+The Coordinator and the Lop Charts are part of the web app. The VS Code extension does not have them yet.
 
 ## 6. Customising the template catalogue
 
