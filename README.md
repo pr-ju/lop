@@ -74,6 +74,10 @@ A large part of analytical work happens before the final visualization exists. L
 
 Unlike many visual table tools, DataTable has no hidden state. Changes can be written back into notebook code, allowing the notebook itself to remain the complete and readable representation of the analysis.
 
+### Linked Charts and Coordinated Interactions
+
+Charts and the Data table of one dataset can work together. One **Coordinator** holds the shared state: brush rows in parallel coordinates or a scatterplot matrix, click a ribbon or category in parallel sets, or click a row in the table, and the selection shows in every chart and in the summary charts of the table. The row under the pointer is highlighted everywhere, and the charts can be coloured by a column. Plain `Plot.plot` charts can join in with two helpers, `Lop.highlight` and `Lop.brush`. How selections combine (AND, OR, latest wins) and which interactions are on are options of the Coordinator. See [Linked Charts and Coordinated Interactions](#linked-charts-and-coordinated-interactions-the-coordinator).
+
 ### Stage and Edit Stage
 
 Press **Space** over a cell and its output opens on the **Stage**, a big frame over the page: charts use the full width, tall ones scroll. Open the code with **‹›** and the Stage becomes the **Edit Stage**: the cell's code and, if you like, its console appear below the output, and every run (▶ or Shift+Enter) updates the output above. The code you type is the cell's own code, so it is in the cell when you close the Edit Stage with **✕** (the only way to close it while you edit). The toolbar of the frame also has the cell type and, for Markdown cells, the text layout. See [Cells and their gutter](#cells-and-their-gutter).
@@ -870,6 +874,64 @@ display(Stats(penguins, {
 Measures: `n` (values that count), `missing`, `unique`, `sum`, `mean`, `se` (standard error), `sd` and `variance` (n − 1), `cv` (sd / mean), `min`, `q1`, `median`, `q3`, `max`, `range`, `iqr`. The default is `n, missing, mean, sd, min, median, max`. Missing values (`null`, `NaN`, empty text) are left out of every measure and counted under `missing`. For a text column only `n`, `missing` and `unique` have a value. The element's value (and the variable given by `name`) is the plain array of result rows, so other cells can use it, for example in a Plot.
 
 Below the table is a toolbar like the Data table's: the **name** field (`name`), the **data** button (choose a cell with rows or a file from `files/`; this writes the data argument into the code), and the buttons **Columns**, **Group by** and **Measures**, which open lists to tick. The table recalculates at once; **Save** writes `columns`, `by` and `measures` into the options in your code (comments and everything else you wrote stay). Choosing other data clears `columns` and `by`, since those columns may not exist there.
+
+### Linked Charts and Coordinated Interactions (the Coordinator)
+
+Several charts and a Data table of the same dataset can work together: select rows in one, and they show in all the others. This is done by a **Coordinator**, an object that holds the shared state: which rows are selected and which row is under the pointer. It is available in every cell, next to `DataTable` and `Stats`.
+
+```js
+const co = Coordinator(penguins);        // one Coordinator for one dataset
+```
+
+Give `co` instead of the data to the charts and to the table. The charts are the **Lop** charts (Add cell → *More examples* → *Multivariate and flow*: *Parallel coordinates (Lop)*, *Parallel sets (Lop)*, and *Scatterplot matrix (Lop)* under *Basic charts*). They are built from Plot's own marks, so the colour scale, legend and tooltips work as in any Plot chart.
+
+```js
+display(Plot.plot({color: {legend: true}, marks: [Lop.paracoords(co, {attr: ["flipper_length_mm", "body_mass_g"], stroke: "species"})]}));
+display(Plot.plot({color: {legend: true}, marks: [Lop.splom(co, {attr: ["culmen_length_mm", "flipper_length_mm"], fill: "species"})]}));
+display(Plot.plot({marks: [Lop.parasets(co, {attr: ["species", "island", "sex"], fill: "species"})]}));
+display(DataTable(co));
+```
+
+**What you can do**
+
+- **Hover:** the row under the pointer is drawn strong in every chart and marked in the table. Nothing else fades; only the hovered rows change.
+- **Brush** (parallel coordinates and scatterplot matrix): drag on an axis or draw a rectangle in a cell. Drag the band or rectangle to move it, drag its edges to resize it (axes), click to remove it. Rows outside the selection fade in every chart; the table marks the selected rows and its summary charts show the selected share of every bin and category.
+- **Pick** (parallel sets): click a ribbon (a path of categories) or a category bar; Shift, Ctrl or Cmd adds or removes it, a click on the background clears. The selected share is drawn inside every ribbon and bar it touches.
+- **Table:** click a row to select it; *Selected only* in the toolbar shows just the selected rows.
+- **Reorder:** drag an attribute name or use its arrows; the selections stay.
+
+**Combining the selections.** When several charts hold a selection, the option `resolve` decides how they combine: `Coordinator(penguins, {resolve: "intersect"})` (the default, AND: a row must be in every selection), `"union"` (OR: a row in any selection counts) or `"single"` (the latest selection replaces the others). Picking a row in the table always replaces the other selections.
+
+**Tiers.** Coordination has two tiers that can be switched off: `highlight` (the row under the pointer) and `select` (brushing and picking). Both are on by default: `Coordinator(penguins, {highlight: false})`. With a tier off, the charts do not offer it. A third tier, `filter`, is planned and not built yet.
+
+**Plain Plot charts.** Any chart made with `Plot.plot` can join in. `Lop.highlight(co, mark)` wraps a mark that draws one element per row of `co.data` (dot, tick, text, rule, bar, cell, …): it shows the selection, the hovered row, and tells the other charts about the hover. `Lop.brush(co, {x, y})` is a mark that goes last in the chart: drag a rectangle (or give only `x` or only `y` for a band).
+
+```js
+display(Plot.plot({
+  grid: true,
+  marks: [
+    Lop.highlight(co, Plot.dot(co.data, {x: "culmen_length_mm", y: "flipper_length_mm", fill: "species"})),
+    Lop.brush(co, {x: "culmen_length_mm", y: "flipper_length_mm"})
+  ]
+}));
+```
+
+**Parallel sets options.** `attr` (the categorical columns, top to bottom), `layout` (`"tree"`, default: a ribbon for every path of categories so far; `"layer"`: a ribbon for every pair of neighbouring categories), `direction` (`"down"` or `"right"`), `curve` (`"bump"`, S-shaped ribbons, default, or `"linear"`, straight ones), `gap`, `aspect`, `labels`, `order`, `fillOpacity`, `tip`. **Colour:** `fill: "species"` colours the ribbons and category bars by a column, as in the other charts. A ribbon or bar has a colour when all its rows share one value of the column (with `layout: "tree"` and the colour column first, that is every ribbon); the others stay neutral. `fill: "steelblue"` gives one plain colour. The base colours can also be set with `ribbonBaseColor` and `categoryBaseColor`, the colours of the selected share with `ribbonSelectionBaseColor` and `categorySelectionBaseColor`. Without a column to colour by, a selected share takes the colour of the selected rows if they all share one value.
+
+**Using the selection in other cells.** `co.selected` holds the selected rows (an empty array when nothing is selected). Listen to the Coordinator to react to changes (the detail is `"selection"` or `"hover"`):
+
+```js
+const selectedRows = Generators.observe((notify) => {
+  notify(co.selected);
+  const f = (e) => { if (e.detail === "selection") notify(co.selected); };
+  co.addEventListener("input", f);
+  return () => co.removeEventListener("input", f);
+});
+```
+
+Other members: `co.data` (the rows), `co.selection` (the selected row indices as a `Set`, or `null`), `co.hover`, `co.select(source, indices)`, `co.setHover(indices)` and `co.clear()`.
+
+The Coordinator and the Lop charts are part of the web app. The VS Code extension does not have them yet.
 
 ## 6. Customising the template catalogue
 
