@@ -90,6 +90,8 @@ Lop is also the base for the coordination below: hand a Coordinator instead of t
 
 Charts and the Data table of one dataset can work together. One **Coordinator** holds the shared state: brush rows in parallel coordinates or a scatterplot matrix, click a ribbon or category in parallel sets, or click a row in the table, and the selection shows in every chart and in the summary charts of the table. The row under the pointer is highlighted everywhere, and the charts can be coloured by a column. Plain `Plot.plot` charts can join in with two helpers, `Lop.highlight` and `Lop.brush`. How selections combine (AND, OR, latest wins) and which interactions are on are options of the Coordinator. See [Linked Charts and Coordinated Interactions](#linked-charts-and-coordinated-interactions-the-coordinator).
 
+<img src="docs/screenshots/linked-charts.png" alt="Parallel coordinates, a scatterplot matrix, parallel sets and a Data table sharing one selection: a brush on an axis selects rows in all four" width="720">
+
 ### Stage and Edit Stage
 
 Press **Space** over a cell and its output opens on the **Stage**, a big frame over the page: charts use the full width, tall ones scroll. Open the code with **‹›** and the Stage becomes the **Edit Stage**: the cell's code and, if you like, its console appear below the output, and every run (▶ or Shift+Enter) updates the output above. The code you type is the cell's own code, so it is in the cell when you close the Edit Stage with **✕** (the only way to close it while you edit). The toolbar of the frame also has the cell type and, for Markdown cells, the text layout. See [Cells and their gutter](#cells-and-their-gutter).
