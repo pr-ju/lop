@@ -132,7 +132,7 @@ async function pageHtml(webview, mediaUri, name) {
   const swap = (from, to) => { if (!html.includes(from)) throw new Error(`index.html changed: cannot find ${from}`); html = html.split(from).join(to); };
   swap("https://cdn.jsdelivr.net/npm/@observablehq/runtime@5.9.9/dist/runtime.js", uri("runtime.js"));
   swap("https://cdn.jsdelivr.net/npm/@observablehq/inspector@5/dist/inspector.css", uri("inspector.css"));
-  for (const f of ["editor.js", "datatable.js", "dtcode.js"]) swap(`"./${f}"`, `"${uri(f)}"`);
+  for (const f of ["editor.js", "datatable.js", "dtcode.js", "lop-marks.js", "lop-data.js"]) swap(`"./${f}"`, `"${uri(f)}"`);
   // the page's font and the standard library's packages are files of the extension (see build.mjs); without them (an old build) the page falls back to the CDNs
   if (fs.existsSync(path.join(mediaUri.fsPath, "fonts", "poppins.css"))) {
     swap(`<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n`, "");

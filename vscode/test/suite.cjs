@@ -263,6 +263,31 @@ exports.run = async () => {
   const dsShown = (sel) => until("datasets: " + sel, () => api.evalIn(dsUri, `document.querySelector(${JSON.stringify(sel)})?.textContent`), 60000);
   assert.strictEqual(await dsShown("#penguins"), "344"); assert.strictEqual(await dsShown("#pizza"), "29853");
   console.log("ok  built-in sample datasets (penguins, pizza)");
+  // ---- Lop Charts and the Coordinator: the charts render, a selection in one reaches the others and the Data table; Stats and the Titanic data
+  const lopFile = path.join(nbDir, "lop.onb.html"), lopUri = vscode.Uri.file(lopFile);
+  const lopCells = [
+    'const co = Coordinator(penguins);',
+    'display(Plot.plot({marks: [Lop.paracoords(co, {attr: ["flipper_length_mm", "body_mass_g"], stroke: "species"})]}));',
+    'display(Plot.plot({marks: [Lop.splom(co, {attr: ["culmen_length_mm", "body_mass_g"], fill: "species"})]}));',
+    'display(Plot.plot({marks: [Lop.parasets(co, {attr: ["species", "island"], fill: "species"})]}));',
+    'display(DataTable(co));',
+    'display(html`<b id="stats">${Stats(penguins, {by: "species"}).value.length}</b>`);',
+    'display(html`<b id="titanic">${titanic.length}</b>`);',
+    'co.select("test", [0, 1, 2]); display(html`<b id="sel">${co.selected.length}</b>`);'
+  ];
+  fs.writeFileSync(lopFile, `<!doctype html>\n<notebook theme="air">\n  <title>Lop</title>\n${lopCells.map((c, i) => cell("module", c, " pinned").replace('id="X"', `id="${i + 1}"`)).join("\n")}\n</notebook>\n`);
+  await vscode.commands.executeCommand("vscode.openWith", lopUri, "lop.notebook");
+  await api.whenReady(lopUri);
+  const lp = (code) => api.evalIn(lopUri, code);
+  await until("paracoords lines", async () => (await lp("document.querySelectorAll('#nb g[aria-label=\"line\"] path').length")) > 300, 60000);
+  await until("splom dots", async () => (await lp("document.querySelectorAll('#nb g[aria-label=\"dot\"] circle').length")) > 300, 60000);
+  await until("parasets ribbons", async () => (await lp("document.querySelectorAll('#nb g.lop-ribbons path').length")) > 0, 60000);
+  assert.strictEqual(await until("selection", () => lp("document.querySelector('#sel')?.textContent")), "3");
+  await until("selected rows in the Data table", async () => (await lp("document.querySelectorAll('#nb .dt tbody tr.co-sel').length")) === 3);
+  assert.strictEqual(await until("Stats", () => lp("document.querySelector('#stats')?.textContent")), "12");
+  assert.strictEqual(await until("titanic", () => lp("document.querySelector('#titanic')?.textContent")), "2201");
+  assert.strictEqual(await lp("document.querySelectorAll('#nb .out.error').length"), 0, "no Lop cell shows an error");
+  console.log("ok  Lop Charts, Coordinator (selection reaches the Data table), Stats, Titanic data");
   // ---- the console of a cell: on demand, shown under the output, removed again when it is turned off; an error shows where it happens
   const consFile = path.join(nbDir, "console.onb.html"), consUri = vscode.Uri.file(consFile);
   fs.writeFileSync(consFile, `<!doctype html>\n<notebook theme="air">\n  <title>Console</title>\n${[

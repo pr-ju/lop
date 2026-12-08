@@ -945,8 +945,6 @@ const selectedRows = Generators.observe((notify) => {
 
 Other members: `co.data` (the rows), `co.selection` (the selected row indices as a `Set`, or `null`), `co.hover`, `co.select(source, indices)`, `co.setHover(indices)` and `co.clear()`.
 
-The Coordinator and the Lop Charts are part of the web app. The VS Code extension does not have them yet.
-
 ## 6. Customising the template catalogue
 
 The Add cell menu is data, not code. Everything lives in the `templates/` folder, and the server reads it again every time the menu opens, so you can edit, add and remove entries while the server is running. Just close and reopen the menu.
