@@ -217,6 +217,8 @@ Move the mouse into the left margin of a cell and a column of small buttons appe
 
 **Stage and Edit Stage.** Press **Space** while the mouse is over a cell (and you are not typing in a field), or **Alt+Space** while you edit its code, or click the Stage button, and the output of that cell opens on the **Stage**, a big frame over the page, about 95% of the width and height. Charts always use the full width of the frame, however tall they are; a tall chart scrolls vertically instead of shrinking. Tables and other HTML scroll inside it too. **Esc**, **Space**, a click outside the frame or the ✕ closes it. The frame shows a *copy* of the output, so inputs, sliders and other controls in it do not work, and a tooltip that was showing is left out; cells without output do nothing.
 
+<img src="docs/screenshots/quick-look-code.png" alt="The Edit Stage with the code area and the console open below the chart" width="100%">
+
 The title bar of the frame says **Stage**, or **Edit Stage** while the code area is open, followed by the cell number. Left of it is a small toolbar, left of the cell's name, with the same kind of buttons as the cell gutter:
 
 | Button | What it does |
@@ -227,9 +229,6 @@ The title bar of the frame says **Stage**, or **Edit Stage** while the code area
 | **Type** (`JS`, `MD`, …) | The cell type menu, as in the gutter. The toolbar follows the new type. Not shown for Data tables. |
 | **Text layout** | For Markdown cells only: the width and columns menu (see *Text layout* below); the text in the frame changes while you drag the slider. |
 
-<img src="docs/screenshots/quick-look-code.png" alt="The Edit Stage with the code area and the console open below the chart" width="100%">
-
-<img src="docs/screenshots/quick-look.png" alt="The Stage: the output of a cell in a big frame over the page" width="100%">
 
 **Console of a cell.** `console.log` and its relatives normally only write to the browser's developer tools, which a notebook user rarely has open (and in VS Code they are hidden). Turn the console button on for a cell and a **Console** strip appears under its output; the cell is run again, with a `console` of its own. The strip shows what *this* cell logs, one row per call: `log`, `info`, `debug` (grey), `warn` (yellow) and `error` (red), objects and arrays as expandable trees, `%s %d %f` placeholders, `count`, `time` / `timeEnd`, `group` / `groupEnd` (indented), `assert`, `table` (as a tree) and `clear`. An error of the cell is added as a line as well. The messages are still sent to the browser's console too. Each run starts with an empty strip, and **Clear** empties it by hand. Turning the button off removes the strip from the page; the cell keeps running as before and is not run again. The state is not saved in the file. Cells that use `import.meta` cannot get their own console; their messages reach the browser's console only (the strip says so).
 
