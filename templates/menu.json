@@ -533,11 +533,23 @@
               "type": "module"
             },
             {
+              "id": "burger-chart-lop",
+              "name": "Burger chart (Lop)",
+              "description": "Lop.burger: set combinations as layered columns, with sets or attr, Plot's colour and the Coordinator",
+              "type": "module"
+            },
+            {
               "id": "burger-chart",
               "name": "Burger chart",
               "description": "Set intersections as stacked layers, width = size",
               "type": "module",
               "d3": true
+            },
+            {
+              "id": "upset-plot-lop",
+              "name": "UpSet plot (Lop)",
+              "description": "Lop.upset: set combinations as a matrix with bars, with Plot's tooltip and the Coordinator",
+              "type": "module"
             },
             {
               "id": "upset-plot",
@@ -1022,10 +1034,12 @@
       "items": [
         "venn-diagram",
         "euler-diagram",
+        "upset-plot-lop",
         "upset-plot",
         "parallel-sets-lop",
         "parallel-sets",
         "mosaic-plot",
+        "burger-chart-lop",
         "burger-chart",
         "linear-diagram",
         "waffle-chart",

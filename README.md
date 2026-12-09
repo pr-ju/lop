@@ -76,13 +76,29 @@ Unlike many visual table tools, DataTable has no hidden state. Changes can be wr
 
 ### Lop Charts
 
-**Lop** (`Lop.splom`, `Lop.paracoords`, `Lop.parasets`) extends [Observable Plot](https://observablehq.com/plot/) with chart types that Plot does not provide directly, but are essential both for teaching and visual analytics : a scatterplot matrix, parallel coordinates and parallel sets. They are not separate drawings; each one is a **mark**, like `Plot.dot` or `Plot.line`, that goes into the `marks` of an ordinary `Plot.plot`. So the colour scale and legend, tooltips, `fill` and `stroke` channels, titles and the other plot options work as in any Plot chart, and a Lop Chart can sit in the same notebook, theme and layout as the rest.
+**Lop** (`Lop.splom`, `Lop.paracoords`, `Lop.parasets`, `Lop.upset`, `Lop.burger`) extends [Observable Plot](https://observablehq.com/plot/) with chart types that Plot does not provide directly, but are essential both for teaching and visual analytics : a scatterplot matrix, parallel coordinates, parallel sets, an UpSet plot and a burger chart. They are not separate drawings; each one is a **mark**, like `Plot.dot` or `Plot.line`, that goes into the `marks` of an ordinary `Plot.plot`. So the colour scale and legend, tooltips, `fill` and `stroke` channels, titles and the other plot options work as in any Plot chart, and a Lop Chart can sit in the same notebook, theme and layout as the rest.
 
 ```js
 Plot.plot({color: {legend: true}, marks: [Lop.paracoords(penguins, {attr: ["flipper_length_mm", "body_mass_g"], stroke: "species"})]})
 ```
 
-The marks bring along the plot settings they need (no axes, the size of a matrix; `Lop.plot` is `Plot.plot` with those settings) and let you reorder the attributes by dragging their names. Add cell → *More examples* has a ready-to-run entry for each (*Scatterplot matrix (Lop)*, *Parallel coordinates (Lop)*, *Parallel sets (Lop)*). The code is in `lop-marks.js`; `createLop(Plot, d3)` gives it the libraries of the notebook.
+The marks bring along the plot settings they need (no axes, the size of a matrix; `Lop.plot` is `Plot.plot` with those settings) and let you reorder the attributes by dragging their names. Add cell → *More examples* has a ready-to-run entry for each (*Scatterplot matrix (Lop)*, *Parallel coordinates (Lop)*, *Parallel sets (Lop)*, *UpSet plot (Lop)*, *Burger chart (Lop)*). The code is in `lop-marks.js`; `createLop(Plot, d3)` gives it the libraries of the notebook.
+
+**Set charts.** `Lop.upset` and `Lop.burger` show which combinations of sets the rows belong to: the UpSet plot as a matrix of dots with bars, the burger chart as columns as wide as the combination is big, with one layer for every set in it. Both take the sets in one of two ways (never both in the same chart):
+
+```js
+// sets: every set is a test (or a true / false column, or a column that lists the sets of a row)
+Lop.upset(days, {sets: {rainy: (d) => d.precipitation > 0, windy: (d) => d.wind >= 4, warm: (d) => d.temp_max >= 20}})
+
+// attr: categorical columns; every value is a set, every column a group of sets
+Lop.burger(penguins, {attr: ["species", "island", "sex"], fill: "species"})
+```
+
+With `attr` the sets are grouped by column, so the combinations are the paths through the columns. `fill` colours by a column: the bars of the UpSet plot are stacked by its values, and the sets whose rows all share one value (here the species) get that colour in the dots and the layers, while the others stay light grey; without `fill` the burger layers are coloured by their set. `order` ("size", "degree" or "sets"), `minSize`, `limit` and `tip` work in both. Click a combination or a set (Shift / Ctrl / Cmd adds or takes away): with a Coordinator, the whole column of every combination that holds selected or hovered rows lights up, the others fade, and the share of selected rows shows inside the bars and layers.
+
+<img src="docs/screenshots/lop-upset.png" alt="An UpSet plot of the penguins' species, island and sex, coloured by species; one combination is selected: its column lights up and the others fade" width="100%">
+
+<img src="docs/screenshots/lop-burger.png" alt="A burger chart of the same penguins with the same combination selected: its layers are dark, the others pale" width="100%">
 
 Lop is also the base for the coordination below: hand a Coordinator instead of the data to a Lop mark and the chart takes part in the shared selection. The Lop Charts, their options and how to interact with them are described in [Linked Charts and Coordinated Interactions (the Coordinator)](#linked-charts-and-coordinated-interactions-the-coordinator) in the chapter on the Data table.
 
@@ -433,7 +449,7 @@ The **+** button on the bar between two cells opens the Add cell menu. It is mod
 
 - **Open it** with the **+** button of the bar where the new cell should go. A second click on the same **+** closes it again. The menu opens below the button, or above it when there is more room there.
 - **Add an example chart type** with the blue text button **+ Example Chart** in the bar (next to **+ Code**). It opens the same menu, already scrolled down to the *Plot* section; every other entry is one scroll away. Filtering, keyboard use and what happens on a choice are identical. While it is open the button is highlighted.
-- **More examples:** the entry *More examples* (before *Inputs*) opens a second menu to the right of the main one, with 36 further chart types in five groups: *Basic charts* (grouped and stacked bars, heatmap, pie/donut, lollipop, bubble, scatterplot matrix, KPI cards), *Distribution and statistics* (violin, ridgeline, strip, ECDF, Q–Q, error bars), *Time and sequence* (calendar heatmap, slope chart, streamgraph, rose chart, candlestick, Gantt), *Multivariate and flow* (parallel coordinates, parallel sets, mosaic plot, linear diagram, burger chart, UpSet plot, Venn and Euler diagram, dendrogram, radar, Sankey, chord, adjacency matrix, waffle) and *Maps* (choropleth, symbol map). Hover the entry, click it, or press **→** or **Enter** on it to open the second menu; **↑ / ↓** move in it, **←** or **Esc** go back. Entries drawn with D3 instead of Plot carry an grey **D3** badge (in both menus). While you filter, the matching entries of the second menu are listed in the main menu under *More examples: …*. The Sankey diagram and the two maps load d3-sankey, topojson-client and the world-atlas map data from the internet (jsDelivr) when they run.
+- **More examples:** the entry *More examples* (before *Inputs*) opens a second menu to the right of the main one, with 41 further chart types in five groups: *Basic charts* (grouped and stacked bars, heatmap, pie/donut, lollipop, bubble, scatterplot matrix (D3 and Lop), KPI cards), *Distribution and statistics* (violin, ridgeline, strip, ECDF, Q–Q, error bars), *Time and sequence* (calendar heatmap, slope chart, streamgraph, rose chart, candlestick, Gantt), *Multivariate and flow* (parallel coordinates and parallel sets (each D3 and Lop), mosaic plot, linear diagram, burger chart and UpSet plot (each D3 and Lop), Venn and Euler diagram, dendrogram, radar, Sankey, chord, adjacency matrix, waffle) and *Maps* (choropleth, symbol map). Hover the entry, click it, or press **→** or **Enter** on it to open the second menu; **↑ / ↓** move in it, **←** or **Esc** go back. Entries drawn with D3 instead of Plot carry an grey **D3** badge (in both menus). While you filter, the matching entries of the second menu are listed in the main menu under *More examples: …*. The Sankey diagram and the two maps load d3-sankey, topojson-client and the world-atlas map data from the internet (jsDelivr) when they run.
 - **Filter it** by typing. Every word you type must appear somewhere in an entry's name, description, section title or id, so `bar` finds all the bar charts and `time line` finds the line charts that mention time. The first match is selected automatically.
 - **Choose an entry** with the mouse, or move the selection with **↑ / ↓** and press **Enter**.
 - **Close it** with **Esc**, by clicking outside, by scrolling the page, or by resizing the window.
@@ -558,6 +574,7 @@ One entry, *More examples*, which opens a second menu with 36 further chart type
 | Pie / donut chart (D3) | Penguins per species as a pie with a legend. Setting `innerRadius` makes it a donut. |
 | Lollipop chart | Athletes per nation (the 15 biggest), as dots on sticks. |
 | Bubble chart | Flipper and bill length with body mass as the size of the dots, colored by species. |
+| Scatterplot matrix (Lop) | The same four measurements as a Lop Chart (`Lop.splom`): a mark in an ordinary `Plot.plot`, so the colour scale, legend and tooltips work as in any Plot chart; brush a cell to select rows in the other charts (Coordinator). |
 | Scatterplot matrix (D3) | All pairs of the four measurements, colored by species. It uses the notebook's `penguins` variable (the Penguins sample cell is inserted first if there is none). The variable names stand on all four sides and the diagonal runs from bottom left to top right. A flag at the top of the cell sets what the diagonal cells show: `"scatterplot"` (default, a variable against itself) or `"histogram"` (its distribution, stacked by species). |
 | KPI cards | A row of big-number cards from the Pizza Paradise sales: the latest value, the change against the previous month (green up, red down) and a small sparkline. |
 
@@ -587,11 +604,15 @@ One entry, *More examples*, which opens a second menu with 36 further chart type
 
 | Entry | Shows |
 |---|---|
+| Parallel coordinates (Lop) | The four measurements as axes with one line per penguin (`Lop.paracoords`), coloured by species with Plot's colour scale; brush axes, drag the names to reorder them. |
 | Parallel coordinates (D3) | The four measurements as axes with one line per penguin. |
+| Parallel sets (Lop) | Island, species and sex as three bars with a ribbon for every combination (`Lop.parasets`), optionally coloured by a column (`fill: "species"`); click a ribbon or a category to select rows. |
 | Parallel sets (D3) | Island, species and sex as three bars; a ribbon for every combination, colored by the first dimension, with the first dimension ordered to avoid crossings. Uses `d3-sankey`, loaded from the internet. |
 | Mosaic plot | Species within island: column widths are the island shares, heights the species shares inside, so every rectangle's area is its count. Written in Plot. |
 | Linear diagram | Sets as lines (a *linear diagram*): the nations that sent athletes to seven sports (`olympians`). Every sport is a line, every nation a column; a line is drawn where the nation is in the set, and the nations are ordered by their pattern of memberships so that the lines are long. Written in Plot. |
+| Burger chart (Lop) | The combinations of sets as layered columns as wide as they are big (`Lop.burger`): the rainy, windy, warm, cold and sunny days in Seattle, with the sets given as tests, plus the same chart for the penguins' species, island and sex (`attr`). See *Set charts* under Lop Charts. |
 | Burger chart (D3) | Set intersections as stacked layers, after Riehmann, Kiesel, König and Froehlich, *Burger Charts: A Quantitative Display of Set Intersections* (EuroVis 2025). Every set is a horizontal row; every intersection is a column (the days of Seattle that fall in exactly the same sets: rainy, windy, warm, cold, sunny, from `weather`) whose width is its size. The layers of the contributing sets are stacked in the colors of their sets, a skewer bridges the sets that do not contribute, and the top and bottom layers are rounded like the buns. The columns are ordered by size. |
+| UpSet plot (Lop) | The same sets as a matrix of dots with bars (`Lop.upset`), for tests (`sets`) or for the values of categorical columns (`attr`), optionally coloured by a column (`fill`). See *Set charts* under Lop Charts. |
 | UpSet plot (D3) | The same sets as the burger chart (rainy, windy, warm, cold and sunny days in Seattle, `weather`) after Lex et al., *UpSet: Visualization of Intersecting Sets* (2014): the combinations of sets as a matrix of dots, the number of days in each combination as bars above it, the size of every set as a bar to the left. |
 | Venn diagram (D3) | Three sets (rainy, windy and cold days) as equal circles, with the number of days in each of the seven regions and outside the circles. |
 | Euler diagram (D3) | The same three sets as circles whose areas are proportional to the sizes of the sets. The overlap of every two circles is exact; the area where all three meet is only approximate. |
@@ -897,7 +918,7 @@ Several charts and a Data table of the same dataset can work together: select ro
 const co = Coordinator(penguins);        // one Coordinator for one dataset
 ```
 
-Give `co` instead of the data to the charts and to the table. The charts are the **Lop Charts** (Add cell → *More examples* → *Multivariate and flow*: *Parallel coordinates (Lop)*, *Parallel sets (Lop)*, and *Scatterplot matrix (Lop)* under *Basic charts*). They are built from Plot's own marks, so the colour scale, legend and tooltips work as in any Plot chart.
+Give `co` instead of the data to the charts and to the table. The charts are the **Lop Charts** (Add cell → *More examples* → *Multivariate and flow*: *Parallel coordinates (Lop)*, *Parallel sets (Lop)*, *UpSet plot (Lop)* and *Burger chart (Lop)* under *Set-Based*, and *Scatterplot matrix (Lop)* under *Basic charts*). They are built from Plot's own marks, so the colour scale, legend and tooltips work as in any Plot chart.
 
 ```js
 display(Plot.plot({color: {legend: true}, marks: [Lop.paracoords(co, {attr: ["flipper_length_mm", "body_mass_g"], stroke: "species"})]}));
