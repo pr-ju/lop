@@ -2,6 +2,8 @@
 //   Lop.splom(data, {attr, fill, tip, parts, diagonal, …})   a scatterplot matrix; goes into the marks of a Plot.plot
 //   Lop.paracoords(data, {attr, stroke, tip, …})            parallel coordinates (Lop.pcp is the short name)
 //   Lop.parasets(data, {attr, layout, tip, …})              parallel sets (categories as bars, ribbons for the combinations)
+//   Lop.upset(data, {sets | attr, order, tip, …})                 an UpSet plot (the combinations of sets that the rows are in)
+//   Lop.burger(data, {sets | attr, fill, order, tip, …})        a burger chart (the combinations of sets as layered columns, as wide as they are big)
 //   Lop.plot({…})                                           like Plot.plot, and adds the plot settings the Lop marks need (no axes, the size of the matrix)
 // createLop(Plot, d3) gets the libraries of the notebook (index.html and the exported page hand them over).
 
@@ -812,6 +814,380 @@ export function createLop(Plot, d3) {
     return marks;
   }
 
+  // Lop.upset(data, {sets, order, minSize, limit, labels, tip, …}): an UpSet plot (Lex et al. 2014): which combinations of sets the rows belong to. Bars above show how many rows
+  // are in exactly one combination of sets (the matrix below marks the sets of it), bars at the left show the size of every set. Like the other Lop charts: Plot marks in an internal
+  // coordinate system (one unit = one column = one row of the matrix), fills the width of the cell, takes part in a Coordinator.
+  // attr: or instead of sets (never both) one or more categorical columns ["species", "island", "sex"]: every value is a set, every column a group of sets (a row is in one set of each group,
+  //   a missing value in none), so the combinations are the paths through the columns. Names of the columns: labels.
+  // sets: columns with true / false (or 1 / 0, "yes" / "no") ["rainy", "windy"]; or an object of tests {rainy: (d) => d.precipitation > 0}; or [{name, test}];
+  //   or one column that holds a list of set names for every row ("genres": ["Comedy", "Drama"]).
+  // order: "size" (the biggest combination first, default), "degree" (the fewest sets first) or "sets" (as the sets are given). minSize: smallest combination shown (default 1),
+  // limit: the most combinations shown (default 30). Rows that are in no set are left out.
+  // fill: a column (or a function of the row) whose values colour the bars: every bar is stacked by the values of its rows (Plot's colour scale and legend), rows without a value stay neutral.
+  //   The dots of a set whose rows all have the same value (e.g. the species rows) get that colour too. Or a plain CSS colour for all bars. The selected share is drawn in the colour of its segment.
+  // barBaseColor, barSelectionBaseColor: the bars and the selected share in them (a CSS colour, default "currentColor"; the selected share is drawn darker).
+  // Click a bar or anywhere in a column: the rows of that combination; click a set (its name, bar or row): all rows in the set; Shift / Ctrl / Cmd adds or takes away.
+  // The sets of an UpSet plot or a burger chart, and what depends only on them (shared by Lop.upset and Lop.burger): the sets (attr: every value of some columns, or sets: tests),
+  // the fill values of the rows, the combinations (rows in exactly the same sets) and the rows of every set.
+  function analyse(rows, o, who) {
+    try {
+      const {sets: setsOpt, attr: attrOpt, fill: fillOpt, order = "size", minSize = 1, limit = 30, labels = {}} = o;
+      const fillFn = typeof fillOpt === "function" ? fillOpt : typeof fillOpt === "string" && rows.some((r) => r && typeof r === "object" && fillOpt in r) ? (r) => r?.[fillOpt] : null;
+      if (fillOpt != null && !fillFn && (typeof fillOpt !== "string" || (typeof CSS !== "undefined" && CSS.supports && !CSS.supports("color", fillOpt)))) throw new Error(`Lop.upset: fill takes a column of the data, a function of the row or a CSS colour, not ${JSON.stringify(fillOpt)}.`);
+      if (!["size", "degree", "sets"].includes(order)) throw new Error(`Lop.upset: order "${order}" is unknown. Use "size" (default), "degree" or "sets".`);
+      if (!rows.length) throw new Error("Lop.upset: the data has no rows.");
+      const has = (key) => rows.some((r) => r && typeof r === "object" && key in r);
+      const yes = (v) => v === true || v === 1 || (typeof v === "string" && ["true", "yes", "y", "1"].includes(v.trim().toLowerCase()));
+      // the sets: [{name, test(row)}]
+      let sets, groupNames = null;
+      if (attrOpt != null && setsOpt != null) throw new Error("Lop.upset: give either sets or attr, not both.");
+      if (attrOpt != null) {   // categorical columns: every value of a column is a set, every column a group of sets
+        const cols = [].concat(attrOpt);
+        if (!cols.length || cols.some((c) => typeof c !== "string")) throw new Error('Lop.upset: attr is a list of column names, for example ["species", "island", "sex"]');
+        for (const c of cols) if (!has(c)) throw new Error(`Lop.upset: the data has no column "${c}".`);
+        groupNames = cols.map((c) => labels[c] ?? label(c));
+        sets = cols.flatMap((c, g) => {
+          const vals = [...new Set(rows.map((r) => r?.[c]).filter((v) => v != null && v !== "" && !(typeof v === "number" && Number.isNaN(v))))].sort(d3.ascending);
+          return vals.map((v) => ({name: String(v), full: `${groupNames[g]}: ${v}`, group: g, test: (r) => r?.[c] === v}));
+        });
+      } else if (typeof setsOpt === "string") {   // one column with a list of set names for every row
+        if (!has(setsOpt)) throw new Error(`Lop.upset: the data has no column "${setsOpt}".`);
+        const names = [...new Set(rows.flatMap((r) => [].concat(r?.[setsOpt] ?? []).map(String)))].sort(d3.ascending);
+        sets = names.map((name) => ({name, test: (r) => [].concat(r?.[setsOpt] ?? []).map(String).includes(name)}));
+      } else if (Array.isArray(setsOpt)) {
+        sets = setsOpt.map((c) => {
+          if (typeof c === "string") { if (!has(c)) throw new Error(`Lop.upset: the data has no column "${c}".`); return {name: labels[c] ?? label(c), test: (r) => yes(r?.[c])}; }
+          if (c && typeof c.test === "function") return {name: String(c.name ?? "set"), test: c.test};
+          throw new Error("Lop.upset: sets are column names or {name, test: (row) => true / false}");
+        });
+      } else if (plain(setsOpt)) {
+        sets = Object.entries(setsOpt).map(([name, test]) => { if (typeof test !== "function") throw new Error(`Lop.upset: sets.${name} must be a function (row) => true / false`); return {name, test}; });
+      } else throw new Error('Lop.upset needs sets: columns with true / false ["rainy", "windy"], an object of tests {rainy: (d) => d.precipitation > 0}, or the column that lists the sets of every row; or attr: categorical columns ["species", "island"], every value is a set');
+      if (sets.length < 2) throw new Error("Lop.upset: at least two sets are needed.");
+      sets.forEach((s) => { s.full ??= s.name; s.group ??= 0; });
+      const k = sets.length;
+      // fill: the rows get the value of a column (or function); the bars are stacked by these values, the rows without a value stay neutral
+      const fvRaw = rows.map((r) => (fillFn ? fillFn(r) : null)).map((v) => (v == null || v === "" || (typeof v === "number" && Number.isNaN(v)) ? null : v));
+      const fvals = fillFn ? [...new Set(fvRaw.filter((v) => v != null))].sort(d3.ascending) : [], nv = fvals.length, fvIdx = fvRaw.map((v) => (v == null ? nv : fvals.indexOf(v)));   // nv = no value
+      const fillLabel = typeof fillOpt === "string" && fillFn ? labels[fillOpt] ?? label(fillOpt) : "fill";
+      // every row: the sets it is in; the combinations (rows that are in exactly the same sets)
+      const bits = rows.map((r) => sets.map((s) => (s.test(r) ? 1 : 0)));
+      const groups = new Map();
+      bits.forEach((b, r) => { const key = b.join(""); if (!key.includes("1")) return; if (!groups.has(key)) groups.set(key, {key, in: b.map((v, i) => (v ? i : -1)).filter((i) => i >= 0), rows: []}); groups.get(key).rows.push(r); });
+      let combos = [...groups.values()].filter((g) => g.rows.length >= minSize);
+      combos.sort((a, b) => (order === "degree" ? a.in.length - b.in.length : order === "sets" ? a.in[0] - b.in[0] || a.in.length - b.in.length : 0) || b.rows.length - a.rows.length || (a.key < b.key ? -1 : 1));
+      combos = combos.slice(0, Math.max(1, limit));
+      if (!combos.length) throw new Error("Lop.upset: no combination of sets has at least " + minSize + " row(s).");
+      const m = combos.length, comboOf = new Map(combos.map((g, i) => [g.key, i]));
+      const setRows = sets.map((_, i) => rows.map((_, r) => r).filter((r) => bits[r][i]));
+      return {fillFn, sets, groupNames, k, fvals, nv, fvIdx, fillLabel, bits, combos, m, comboOf, setRows};
+    } catch (e) { if (e?.message) e.message = e.message.replace(/^Lop\.upset/, who); throw e; }
+  }
+
+  function upset(data, o = {}) {
+    const co = o.coordinator ?? (data?.isCoordinator ? data : null) ?? Coordinator(data);
+    const rows = Array.from(o.coordinator?.data ?? (data?.isCoordinator ? data.data : data) ?? []);
+    const {x: _x, y: _y, coordinator: _co, sets: setsOpt, attr: attrOpt, fill: fillOpt, order = "size", minSize = 1, limit = 30, labels = {}, tip, axes = false, barBaseColor = typeof fillOpt === "string" && !rows.some((r) => r && typeof r === "object" && fillOpt in r) ? fillOpt : "currentColor", barSelectionBaseColor = barBaseColor, fillOpacity = 0.3} = o;
+    for (const [k, v] of Object.entries({barBaseColor, barSelectionBaseColor})) {
+      if (typeof v !== "string" || (typeof CSS !== "undefined" && CSS.supports && !CSS.supports("color", v))) throw new Error(`Lop.upset: ${k} takes a colour (a CSS colour such as "steelblue" or "currentColor"), not ${JSON.stringify(v)}.`);
+    }
+    const {fillFn, sets, groupNames, k, fvals, nv, fvIdx, fillLabel, bits, combos, m, comboOf, setRows} = analyse(rows, o, "Lop.upset");
+    const maxSize = d3.max(combos, (g) => g.rows.length), maxSet = d3.max(setRows, (l) => l.length) || 1;
+    // the unit system: columns 0 … m, the matrix rows below 0 (row j between -j - 1 and -j), the bars above 0; the bars of the sets at the left, between -LS and -0.4
+    const LS = 4, B = 6, BH = B - 1, x0 = -LS, y0 = -k, wu = LS + m, hu = B + k;
+    const text = (g) => `${g.in.map((i) => sets[i].full).join(" + ")}\n${g.rows.length} of ${rows.length} rows (${((100 * g.rows.length) / rows.length).toFixed(1)}%)`;
+    const stext = (i) => `${sets[i].full}\n${setRows[i].length} of ${rows.length} rows in the set`;
+    const marks = [];
+    marks.push(Plot.rect([{x1: x0, x2: m, y1: y0, y2: B}], {x1: "x1", x2: "x2", y1: "y1", y2: "y2", fill: "none", stroke: "none"}));
+    marks.push(Plot.rect(sets.map((_, j) => j).filter((j) => (groupNames ? sets[j].group : j) % 2 === 0).map((j) => ({y1: -j - 1, y2: -j})), {x1: x0, x2: m, y1: "y1", y2: "y2", fill: "currentColor", fillOpacity: 0.06}));   // every other row of the matrix
+    const per = (list) => { const c = new Array(nv + 1).fill(0); for (const r of list) c[fvIdx[r]]++; return c; };   // rows per fill value (the last: no value)
+    const comboCnt = combos.map((g) => per(g.rows)), setCnt = setRows.map(per), comboStart = comboCnt.map((c) => d3.cumsum([0, ...c])), setStart = setCnt.map((c) => d3.cumsum([0, ...c]));
+    const sc = (LS - 0.6) / maxSet, vtext = (c, v, total) => (fillFn ? `\n${fillLabel}: ${v < nv ? fvals[v] : "(no value)"}: ${c} of ${total} rows` : "");
+    const comboSeg = [], setSeg = [];
+    combos.forEach((g, i) => comboCnt[i].forEach((c, v) => { if (c) comboSeg.push({x1: i + 0.2, x2: i + 0.8, y1: (comboStart[i][v] / maxSize) * BH, y2: (comboStart[i][v + 1] / maxSize) * BH, text: text(g) + vtext(c, v, g.rows.length), v: v < nv ? fvals[v] : null}); }));
+    sets.forEach((_, j) => setCnt[j].forEach((c, v) => { if (c) setSeg.push({x1: -0.4 - setStart[j][v + 1] * sc, x2: -0.4 - setStart[j][v] * sc, y1: -j - 0.8, y2: -j - 0.2, text: stext(j) + vtext(c, v, setRows[j].length), v: v < nv ? fvals[v] : null}); }));
+    const barMarks = (list, cls) => {   // coloured segments first (Plot's colour scale and legend), the rest in the base colour
+      const base = {x1: "x1", x2: "x2", y1: "y1", y2: "y2", className: cls};
+      if (tip) { base.title = "text"; base.tip = plain(tip) ? tip : true; }
+      const col = list.filter((d) => d.v != null), neu = list.filter((d) => d.v == null);
+      if (col.length) marks.push(Plot.rect(col, {...base, fill: "v", fillOpacity: 0.6}));
+      if (neu.length) marks.push(Plot.rect(neu, {...base, fill: barBaseColor, fillOpacity}));
+    };
+    barMarks(setSeg, "lop-usets"); barMarks(comboSeg, "lop-ubars");
+    marks.push(Plot.text(combos.map((g, i) => ({x: i + 0.5, y: (g.rows.length / maxSize) * BH, t: String(g.rows.length)})), {x: "x", y: "y", text: "t", lineAnchor: "bottom", dy: -2, fontSize: 10, fill: "currentColor", fillOpacity: 0.8}));
+    // the matrix: a line through the sets of a combination, a filled circle for every set that is in it, a light one for the others
+    const lines = combos.filter((g) => g.in.length > 1).map((g) => ({x1: combos.indexOf(g) + 0.44, x2: combos.indexOf(g) + 0.56, y1: -g.in.at(-1) - 0.5, y2: -g.in[0] - 0.5}));
+    if (lines.length) marks.push(Plot.rect(lines, {x1: "x1", x2: "x2", y1: "y1", y2: "y2", fill: "currentColor", fillOpacity: 0.85, className: "lop-ulines"}));
+    const dots = (list, op, fill = "currentColor", cls = "lop-udots") => list.length && Plot.rect(list, {x1: "x1", x2: "x2", y1: "y1", y2: "y2", rx: "50%", fill, fillOpacity: op, className: cls});
+    // with fill: the dots of a set whose rows all have the same fill value (the species rows when species is a column to show) get that colour
+    const pure = sets.map((_, j) => { const c = setCnt[j], v = c.findIndex((n) => n > 0); return nv && v >= 0 && v < nv && c.every((n, u) => u === v || !n) ? fvals[v] : null; });
+    const all = combos.flatMap((g, i) => sets.map((_, j) => ({x1: i + 0.15, x2: i + 0.85, y1: -j - 0.85, y2: -j - 0.15, inSet: g.in.includes(j), v: pure[j]})));
+    for (const d of [dots(all.filter((d) => !d.inSet), 0.1, "currentColor", "lop-uoff"), dots(all.filter((d) => d.inSet && d.v == null), 0.85), dots(all.filter((d) => d.inSet && d.v != null), 0.85, "v")]) if (d) marks.push(d);
+    marks.push(Plot.text(sets.map((s, j) => ({x: x0, y: -j - 0.5, t: s.name})), {x: "x", y: "y", text: "t", textAnchor: "end", dx: -8, fontSize: 11, fontWeight: "bold", fill: "currentColor", fillOpacity: 0.75, className: "lop-uattr"}));
+    const nameW = d3.max(sets, (s) => s.name.length) * 6.6 + 22, gl = groupNames ? 16 : 0;
+    if (groupNames) {   // attr: a thin line between the groups and the name of the column, turned, at the left of the names
+      const cuts = sets.map((s, j) => j).filter((j) => j > 0 && sets[j].group !== sets[j - 1].group).map((j) => ({y1: -j - 0.01, y2: -j + 0.01}));
+      if (cuts.length) marks.push(Plot.rect(cuts, {x1: x0, x2: m, y1: "y1", y2: "y2", fill: "currentColor", fillOpacity: 0.35}));
+      const spans = groupNames.map((t, g) => { const js = sets.map((s, j) => (s.group === g ? j : -1)).filter((j) => j >= 0); return js.length ? {x: x0, y: -(js[0] + js.at(-1) + 1) / 2, t} : null; }).filter(Boolean);
+      marks.push(Plot.text(spans, {x: "x", y: "y", text: "t", rotate: -90, textAnchor: "middle", dx: -(nameW + 8), fontSize: 10, fill: "currentColor", fillOpacity: 0.55, className: "lop-ugroup"}));
+    }
+    marks.push(Plot.text([{x: 0, y: B, t: "↑ rows in exactly this combination of sets"}], {x: "x", y: "y", text: "t", textAnchor: "start", lineAnchor: "top", fontSize: 10, fill: "currentColor", fillOpacity: 0.55}));
+    const mm = {marginTop: 8, marginRight: 10, marginBottom: 8, marginLeft: Math.min(180, nameW) + gl};
+    if (!axes) marks.push(new TakeAxesAway(mm));
+    marks.margins = mm; marks.aspect = hu / wu; marks.coordinator = co;
+    // Selecting and highlighting. The pointer position gives the combination (a column) or the set (a row of the matrix, to the left); the selected share is drawn inside the bars.
+    marks.interact = (svg, st, {source}) => {
+      const W = +svg.getAttribute("width"), H = +svg.getAttribute("height"), iw = W - mm.marginLeft - mm.marginRight, ih = H - mm.marginTop - mm.marginBottom;
+      if (!(iw > 0 && ih > 0)) return null;
+      st.items ??= new Map();   // the picked combinations and sets: id -> rows
+      const NS = "http://www.w3.org/2000/svg", layer = document.createElementNS(NS, "g");
+      layer.style.pointerEvents = "none";
+      const ibars = [...svg.querySelectorAll("g.lop-ubars")], sbars = [...svg.querySelectorAll("g.lop-usets")];
+      const matrix = [...svg.querySelectorAll("g.lop-udots, g.lop-ulines")];   // the dots and lines that fade when a selection exists
+      ([...svg.querySelectorAll("g.lop-ubars, g.lop-udots, g.lop-uoff, g.lop-ulines")].at(-1) ?? svg).after(layer);
+      const colourOf = [];   // the colour of every fill value, read from the coloured bars
+      if (nv) { const cs = [...svg.querySelectorAll("g.lop-ubars")].find((g) => g.querySelector("rect[fill]")?.getAttribute("fill") !== barBaseColor), segs = comboSeg.filter((d) => d.v != null); if (cs) [...cs.querySelectorAll(":scope > rect")].forEach((e, n) => { if (segs[n]) colourOf[fvals.indexOf(segs[n].v)] = e.getAttribute("fill"); }); }
+      const PX = (x, y) => [mm.marginLeft + ((x - x0) / wu) * iw, mm.marginTop + ((B - y) / hu) * ih];
+      const toSvg = (e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+      const at = (e) => {
+        const p = toSvg(e);
+        if (p.y < mm.marginTop || p.y > H - mm.marginBottom || p.x < 0 || p.x > W) return null;
+        const u = x0 + ((p.x - mm.marginLeft) / iw) * wu, v = B - ((p.y - mm.marginTop) / ih) * hu;
+        if (u >= 0 && u < m) return {i: Math.floor(u)};
+        if (u < 0 && v < 0 && v >= -k) return {j: Math.floor(-v)};
+        return null;
+      };
+      const commit = () => {
+        if (!st.items.size) return co.select(source, null);
+        const picked = new Set(); for (const list of st.items.values()) for (const r of list) picked.add(r);
+        co.select(source, picked);
+      };
+      const choose = (id, list, e) => {
+        if (!co.tiers.select) return;
+        const add = e.shiftKey || e.ctrlKey || e.metaKey;
+        if (add) { if (st.items.has(id)) st.items.delete(id); else st.items.set(id, list); }
+        else if (st.items.size === 1 && st.items.has(id)) st.items.clear();
+        else { st.items.clear(); st.items.set(id, list); }
+        commit();
+      };
+      svg.style.cursor = "default";
+      svg.addEventListener("click", (e) => {
+        const h = at(e);
+        if (h?.i != null) choose("i" + h.i, combos[h.i].rows, e);
+        else if (h?.j != null) choose("s" + h.j, setRows[h.j], e);
+        else if (co.tiers.select && st.items.size && !e.target.closest('g[aria-label="tip"]')) { st.items.clear(); commit(); }
+      });
+      let last = "";
+      svg.addEventListener("pointermove", (e) => {
+        if (e.buttons) return;
+        const h = at(e), id = h?.i != null ? "i" + h.i : h?.j != null ? "s" + h.j : "";
+        svg.style.cursor = id ? "pointer" : "default";
+        if (id === last) return; last = id;
+        co.setHover(h?.i != null ? combos[h.i].rows : h?.j != null ? setRows[h.j] : null);
+      });
+      svg.addEventListener("pointerleave", () => { if (last) { last = ""; co.setHover(null); } });
+      // how many of the rows in a set are in every combination and every set
+      const paint = (set, strength) => {
+        const ic = combos.map(() => new Array(nv + 1).fill(0)), sc2 = sets.map(() => new Array(nv + 1).fill(0));
+        for (const r of set) { if (!bits[r]) continue; const i = comboOf.get(bits[r].join("")), v = fvIdx[r]; if (i !== undefined) ic[i][v]++; bits[r].forEach((x, j) => { if (x) sc2[j][v]++; }); }
+        const mk = (attrs) => { const e = document.createElementNS(NS, "rect"); for (const [a, v] of Object.entries(attrs)) e.setAttribute(a, v); layer.append(e); };
+        for (let v = 0; v <= nv; v++) {
+          const coloured = v < nv && colourOf[v], colour = coloured || barSelectionBaseColor, soft = coloured || colour !== "currentColor" ? 1 : 0.6;   // the neutral (dark) selected share is lighter
+          combos.forEach((g, i) => {
+            if (!ic[i][v]) return;
+            const [xa, ya] = PX(i + 0.2, ((comboStart[i][v] + ic[i][v]) / maxSize) * BH), [xb, yb] = PX(i + 0.8, (comboStart[i][v] / maxSize) * BH);
+            mk({x: xa, y: ya, width: xb - xa, height: yb - ya, fill: colour, "fill-opacity": strength * soft});
+          });
+          sets.forEach((_, j) => {
+            if (!sc2[j][v]) return;
+            const [xa, ya] = PX(-0.4 - (setStart[j][v] + sc2[j][v]) * sc, -j - 0.2), [xb, yb] = PX(-0.4 - setStart[j][v] * sc, -j - 0.8);
+            mk({x: xa, y: ya, width: xb - xa, height: yb - ya, fill: colour, "fill-opacity": strength * soft});
+          });
+        }
+      };
+      // the whole column of a combination that holds selected or hovered rows lights up: its line and its dots at full strength, the others fade
+      const light = (sets_) => {
+        const cols = new Set();
+        for (const set of sets_) for (const r of set) { if (!bits[r]) continue; const i = comboOf.get(bits[r].join("")); if (i !== undefined) cols.add(i); }
+        const mk = (name, attrs) => { const e = document.createElementNS(NS, name); for (const [a, v] of Object.entries(attrs)) e.setAttribute(a, v); layer.append(e); };
+        for (const i of cols) {
+          const g = combos[i];
+          if (g.in.length > 1) { const [xa, ya] = PX(i + 0.44, -g.in[0] - 0.5), [xb, yb] = PX(i + 0.56, -g.in.at(-1) - 0.5); mk("rect", {x: xa, y: ya, width: xb - xa, height: yb - ya, fill: "currentColor", "fill-opacity": 0.85}); }
+          for (const j of g.in) {
+            const [xa, ya] = PX(i + 0.15, -j - 0.15), [xb, yb] = PX(i + 0.85, -j - 0.85), c = pure[j] != null ? colourOf[fvals.indexOf(pure[j])] : null;
+            mk("rect", {x: xa, y: ya, width: xb - xa, height: yb - ya, rx: (xb - xa) / 2, fill: c ?? "currentColor", "fill-opacity": 0.85});
+          }
+        }
+      };
+      const restyle = () => {
+        if (st.items.size && !co.hasClause(source)) st.items.clear();   // another chart took the selection over, or it was cleared
+        const sel = co.selection, hov = co.hover;
+        layer.replaceChildren();
+        for (const g of matrix) g.style.fillOpacity = sel ? 0.12 : hov ? 0.3 : "";
+        if (sel || hov) light([sel, hov].filter(Boolean));
+        for (const g of [...ibars, ...sbars]) g.style.fillOpacity = sel ? 0.12 : "";
+        if (sel) paint(sel, 0.6);
+        if (hov) paint(hov, 1);
+      };
+      return {restyle};
+    };
+    const w = Math.max(360, 22 * wu);
+    marks.plotOptions = {x: {axis: null, domain: [x0, m]}, y: {axis: null, domain: [y0, B]}, width: w + mm.marginLeft + mm.marginRight, height: (w * hu) / wu + mm.marginTop + mm.marginBottom, ...mm};
+    return marks;
+  }
+
+  // Lop.burger(data, {sets | attr, fill, order, minSize, limit, labels, tip, …}): a burger chart (Riehmann et al. 2025): which combinations of sets the rows belong to. Every column is a
+  // combination (the rows that are in exactly these sets), as wide as the number of its rows; its layers, one for every set it contains, are joined by a skewer and rounded at the top
+  // and the bottom like the buns of a burger. The sets are rows, as in an UpSet plot, and the same options define them (and the same code):
+  // sets: columns with true / false, an object of tests {rainy: (d) => d.precipitation > 0}, [{name, test}] or one column that lists the sets of every row; or instead (never both)
+  // attr: categorical columns ["species", "island", "sex"]: every value is a set, every column a group of sets. order, minSize, limit, labels as in Lop.upset.
+  // The layers are coloured by their set (Plot's colour scale and legend). fill: a column (or function of the row): the layers of a set whose rows all have the same value (the species sets) get that colour, the others stay light grey (the same as the dots in Lop.upset).
+  // Or a plain CSS colour for all layers. Click a column: the rows of that combination; click a set (its name): all rows in the set; Shift / Ctrl / Cmd adds or takes away.
+  // The selected share is drawn from the left edge of every layer, in its colour.
+  let clipCount = 0;
+  function burger(data, o = {}) {
+    const co = o.coordinator ?? (data?.isCoordinator ? data : null) ?? Coordinator(data);
+    const rows = Array.from(o.coordinator?.data ?? (data?.isCoordinator ? data.data : data) ?? []);
+    const {tip, axes = false, fillOpacity = 0.85, fill: fillOpt} = o;
+    const {fillFn, sets, groupNames, k, fvals, nv, fvIdx, fillLabel, combos, m, comboOf, bits, setRows} = analyse(rows, o, "Lop.burger");
+    const plainFill = fillOpt != null && !fillFn ? fillOpt : null, bySet = !fillFn && !plainFill;
+    // the unit system (one unit is the same on screen in x and y): column widths add up to T, the sets are rows RH high, the counts above
+    const T = 100, GAP = 0.8, WMIN = 1, RH = 5, PAD = 0.5, Bt = 3.6, x0 = 0, hu = k * RH + Bt;
+    const total = d3.sum(combos, (g) => g.rows.length), ws = combos.map((g) => Math.max(WMIN, (T * g.rows.length) / total)), xs = [];
+    let X = 0; ws.forEach((w) => { xs.push(X); X += w + GAP; }); X -= GAP;
+    const wu = X, rowTop = (j) => -j * RH, y1Of = (j) => -(j + 1) * RH + PAD, y2Of = (j) => -j * RH - PAD;
+    const text = (g) => `${g.in.map((i) => sets[i].full).join(" + ")}\n${g.rows.length} of ${rows.length} rows (${((100 * g.rows.length) / rows.length).toFixed(1)}%)`;
+    const per = (list) => { const c = new Array(nv + 1).fill(0); for (const r of list) c[fvIdx[r]]++; return c; };   // rows per fill value (the last: no value)
+    const comboCnt = combos.map((g) => per(g.rows));
+    // with fill: only the layers of a set whose rows all have the same fill value (e.g. the species sets) get that colour, as the dots in Lop.upset; the others stay light grey
+    const pure = setRows.map((list) => { const c = per(list), v = c.findIndex((n) => n > 0); return nv && v >= 0 && v < nv && c.every((n, u) => u === v || !n) ? fvals[v] : null; });
+    // the layers: one shape for every (combination, set in it, fill value), rounded at the outer corners
+    const series = [];
+    combos.forEach((g, i) => g.in.forEach((j) => {
+      const vs = comboCnt[i].map((c, v) => (c ? v : -1)).filter((v) => v >= 0);
+      let xa = xs[i];
+      vs.forEach((v, n) => {
+        const w = (ws[i] * comboCnt[i][v]) / g.rows.length, up = j === g.in[0], down = j === g.in.at(-1);
+        const colour = plainFill ? null : fillFn ? pure[j] : sets[j].name;
+        series.push({id: series.length, i, j, v, x: xa, w, y1: y1Of(j), y2: y2Of(j), tl: up && n === 0, tr: up && n === vs.length - 1, bl: down && n === 0, br: down && n === vs.length - 1, c: colour, cnt: comboCnt[i][v],
+          text: text(g) + (fillFn ? `\n${sets[j].full}\n${fillLabel}: ${v < nv ? fvals[v] : "(no value)"}: ${comboCnt[i][v]} of ${g.rows.length} rows` : `\n${sets[j].full}`)});
+        xa += w;
+      });
+    }));
+    const outline = (d) => {   // the corners of a layer as points: quarter circles (units are square), clockwise from the top left
+      const r = Math.min(1.8, d.w / 2, (d.y2 - d.y1) / 2), x1 = d.x, x2 = d.x + d.w, pts = [], P = Math.PI;
+      const corner = (on, cx, cy, a0, a1, px, py) => { if (!on) return pts.push([px, py]); for (let t = 0; t <= 4; t++) { const a = a0 + (a1 - a0) * (t / 4); pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } };
+      corner(d.tl, x1 + r, d.y2 - r, P, P / 2, x1, d.y2);
+      corner(d.tr, x2 - r, d.y2 - r, P / 2, 0, x2, d.y2);
+      corner(d.br, x2 - r, d.y1 + r, 0, -P / 2, x2, d.y1);
+      corner(d.bl, x1 + r, d.y1 + r, -P / 2, -P, x1, d.y1);
+      return pts;
+    };
+    const shapes = (list) => list.flatMap((d) => outline(d).map(([x, y]) => ({x, y, id: d.id, c: d.c})));
+    const marks = [];
+    marks.push(Plot.rect([{x1: x0, x2: X, y1: -k * RH, y2: Bt}], {x1: "x1", x2: "x2", y1: "y1", y2: "y2", fill: "none", stroke: "none"}));
+    const bands = sets.map((s, j) => ({y1: y1Of(j) - PAD + 0.1, y2: y2Of(j) + PAD - 0.1, c: bySet ? s.name : null, g: groupNames ? s.group : j}));   // a toned-down row for every set
+    if (bySet) marks.push(Plot.rect(bands, {x1: x0, x2: X, y1: "y1", y2: "y2", fill: "c", fillOpacity: 0.12, rx: 3}));
+    else marks.push(Plot.rect(bands.filter((b) => b.g % 2 === 0), {x1: x0, x2: X, y1: "y1", y2: "y2", fill: "currentColor", fillOpacity: 0.06, rx: 3}));
+    const line = (list, fill, op) => list.length && Plot.line(shapes(list), {x: "x", y: "y", z: "id", fill, stroke: "none", fillOpacity: op, className: "lop-bl"});
+    const col = series.filter((d) => d.c != null), neu = series.filter((d) => d.c == null);
+    for (const d of [line(col, "c", fillOpacity), line(neu, plainFill ?? "currentColor", plainFill ? fillOpacity : 0.18)]) if (d) marks.push(d);
+    const skew = combos.map((g, i) => ({x1: xs[i] + ws[i] / 2 - 0.14, x2: xs[i] + ws[i] / 2 + 0.14, y1: y1Of(g.in.at(-1)) + (RH - 2 * PAD) / 2, y2: y2Of(g.in[0]) - (RH - 2 * PAD) / 2, n: g.in.length})).filter((d) => d.n > 1);
+    if (skew.length) marks.push(Plot.rect(skew, {x1: "x1", x2: "x2", y1: "y1", y2: "y2", fill: "currentColor", fillOpacity: 0.7}));
+    marks.push(Plot.text(combos.map((g, i) => ({x: xs[i] + ws[i] / 2, y: 0.2, t: String(g.rows.length)})).filter((d, i) => ws[i] >= 3.2), {x: "x", y: "y", text: "t", lineAnchor: "bottom", fontSize: 10, fill: "currentColor", fillOpacity: 0.7}));
+    if (tip) marks.push(Plot.rect(series.map((d) => ({x1: d.x, x2: d.x + d.w, y1: d.y1, y2: d.y2, text: d.text})), {x1: "x1", x2: "x2", y1: "y1", y2: "y2", fill: "currentColor", fillOpacity: 0, title: "text", tip: plain(tip) ? tip : true}));
+    const nameW = d3.max(sets, (s) => s.name.length) * 6.6 + 22, gl = groupNames ? 16 : 0;
+    if (groupNames) {   // attr: a thin line between the groups and the name of the column, turned, at the left of the names
+      const cuts = sets.map((s, j) => j).filter((j) => j > 0 && sets[j].group !== sets[j - 1].group).map((j) => ({y1: rowTop(j) - 0.05, y2: rowTop(j) + 0.05}));
+      if (cuts.length) marks.push(Plot.rect(cuts, {x1: x0, x2: X, y1: "y1", y2: "y2", fill: "currentColor", fillOpacity: 0.35}));
+      const spans = groupNames.map((t, g) => { const js = sets.map((s, j) => (s.group === g ? j : -1)).filter((j) => j >= 0); return js.length ? {x: x0, y: (rowTop(js[0]) + rowTop(js.at(-1)) - RH) / 2, t} : null; }).filter(Boolean);
+      marks.push(Plot.text(spans, {x: "x", y: "y", text: "t", rotate: -90, textAnchor: "middle", dx: -(nameW + 8), fontSize: 10, fill: "currentColor", fillOpacity: 0.55, className: "lop-bgroup"}));
+    }
+    marks.push(Plot.text(sets.map((s, j) => ({x: x0, y: rowTop(j) - RH / 2, t: s.name})), {x: "x", y: "y", text: "t", textAnchor: "end", dx: -8, fontSize: 11, fontWeight: "bold", fill: "currentColor", fillOpacity: 0.75, className: "lop-uattr"}));
+    const mm = {marginTop: 8, marginRight: 10, marginBottom: 8, marginLeft: Math.min(180, nameW) + gl};
+    if (!axes) marks.push(new TakeAxesAway(mm));
+    marks.margins = mm; marks.aspect = hu / wu; marks.coordinator = co;
+    marks.interact = (svg, st, {source}) => {
+      const W = +svg.getAttribute("width"), H = +svg.getAttribute("height"), iw = W - mm.marginLeft - mm.marginRight, ih = H - mm.marginTop - mm.marginBottom;
+      if (!(iw > 0 && ih > 0)) return null;
+      st.items ??= new Map();
+      const NS = "http://www.w3.org/2000/svg", layer = document.createElementNS(NS, "g");
+      layer.style.pointerEvents = "none";
+      const groups = [...svg.querySelectorAll("g.lop-bl")];
+      (groups.at(-1) ?? svg).after(layer);
+      const colourOf = new Map();   // the colour of every layer shape, read from the drawn paths (the coloured ones come first)
+      if (col.length && groups[0]) [...groups[0].querySelectorAll(":scope > path")].forEach((e, n) => { if (col[n]) colourOf.set(col[n].id, e.getAttribute("fill")); });
+      const PX = (x, y) => [mm.marginLeft + ((x - x0) / wu) * iw, mm.marginTop + ((Bt - y) / hu) * ih];
+      const toSvg = (e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+      const at = (e) => {
+        const p = toSvg(e);
+        if (p.y < mm.marginTop || p.y > H - mm.marginBottom || p.x < 0 || p.x > W) return null;
+        const u = x0 + ((p.x - mm.marginLeft) / iw) * wu, v = Bt - ((p.y - mm.marginTop) / ih) * hu;
+        if (u >= 0) { const i = xs.findIndex((x, n) => u >= x - GAP / 2 && u < x + ws[n] + GAP / 2); return i >= 0 ? {i} : null; }
+        if (v < 0 && v >= -k * RH) return {j: Math.floor(-v / RH)};
+        return null;
+      };
+      const commit = () => {
+        if (!st.items.size) return co.select(source, null);
+        const picked = new Set(); for (const list of st.items.values()) for (const r of list) picked.add(r);
+        co.select(source, picked);
+      };
+      const choose = (id, list, e) => {
+        if (!co.tiers.select) return;
+        const add = e.shiftKey || e.ctrlKey || e.metaKey;
+        if (add) { if (st.items.has(id)) st.items.delete(id); else st.items.set(id, list); }
+        else if (st.items.size === 1 && st.items.has(id)) st.items.clear();
+        else { st.items.clear(); st.items.set(id, list); }
+        commit();
+      };
+      svg.style.cursor = "default";
+      svg.addEventListener("click", (e) => {
+        const h = at(e);
+        if (h?.i != null) choose("i" + h.i, combos[h.i].rows, e);
+        else if (h?.j != null) choose("s" + h.j, setRows[h.j], e);
+        else if (co.tiers.select && st.items.size && !e.target.closest('g[aria-label="tip"]')) { st.items.clear(); commit(); }
+      });
+      let last = "";
+      svg.addEventListener("pointermove", (e) => {
+        if (e.buttons) return;
+        const h = at(e), id = h?.i != null ? "i" + h.i : h?.j != null ? "s" + h.j : "";
+        svg.style.cursor = id ? "pointer" : "default";
+        if (id === last) return; last = id;
+        co.setHover(h?.i != null ? combos[h.i].rows : h?.j != null ? setRows[h.j] : null);
+      });
+      svg.addEventListener("pointerleave", () => { if (last) { last = ""; co.setHover(null); } });
+      // the selected share of every layer shape: from its left edge, as wide as the share of its rows that are in the set of rows
+      const paint = (set, strength) => {
+        const ic = combos.map(() => new Array(nv + 1).fill(0));
+        for (const r of set) { if (!bits[r]) continue; const i = comboOf.get(bits[r].join("")); if (i !== undefined) ic[i][fvIdx[r]]++; }
+        for (const d of series) {
+          const n = ic[d.i][d.v]; if (!n) continue;
+          // the layer keeps its rounded shape: its outline, cut off at the selected share
+          const [xa, ya] = PX(d.x, d.y2), [xb, yb] = PX(d.x + (d.w * n) / d.cnt, d.y1), e = document.createElementNS(NS, "path");
+          for (const [a, v] of Object.entries({d: "M" + outline(d).map(([x, y]) => PX(x, y).join(",")).join("L") + "Z", fill: colourOf.get(d.id) ?? (plainFill ?? "currentColor"), "fill-opacity": strength * (colourOf.has(d.id) || plainFill ? 1 : 0.6)})) e.setAttribute(a, v);
+          if (n < d.cnt) {
+            const cp = document.createElementNS(NS, "clipPath"), r = document.createElementNS(NS, "rect"), cid = "lop-bclip-" + ++clipCount;
+            cp.setAttribute("id", cid); for (const [a, v] of Object.entries({x: xa, y: ya, width: xb - xa, height: yb - ya})) r.setAttribute(a, v);
+            cp.append(r); layer.append(cp); e.setAttribute("clip-path", `url(#${cid})`);
+          }
+          layer.append(e);
+        }
+      };
+      const restyle = () => {
+        if (st.items.size && !co.hasClause(source)) st.items.clear();
+        const sel = co.selection, hov = co.hover;
+        layer.replaceChildren();
+        for (const g of groups) g.style.fillOpacity = sel ? 0.12 : "";
+        if (sel) paint(sel, 0.9);
+        if (hov) paint(hov, 1);
+      };
+      return {restyle};
+    };
+    const w = 900;
+    marks.plotOptions = {x: {axis: null, domain: [x0, X]}, y: {axis: null, domain: [-k * RH, Bt]}, ...(bySet ? {color: {domain: sets.map((s) => s.name)}} : {}), width: w + mm.marginLeft + mm.marginRight, height: (w * hu) / wu + mm.marginTop + mm.marginBottom, ...mm};
+    return marks;
+  }
+
   // Plot.plot with the settings the Lop marks bring along; what you write yourself wins.
   // A matrix is square, as a whole and in every cell: from a width of your own the height follows, and without a width the plot fills the space of its cell
   // and is laid out again when that space changes.
@@ -1054,5 +1430,5 @@ export function createLop(Plot, d3) {
     Plot.plot = hand;
   } catch {}
 
-  return {splom, paracoords, pcp: paracoords, parasets, highlight, brush, plot, Coordinator};
+  return {splom, paracoords, pcp: paracoords, parasets, upset, burger, highlight, brush, plot, Coordinator};
 }
