@@ -22,7 +22,7 @@ It is compatible with the Observable ecosystem. Notebooks are stored in the stan
 >
 > The `readonly` attribute of the `<notebook>` element is **only partly supported**: the browser version hides the controls that change a notebook, but keyboard shortcuts still work and nothing stops another tool from changing the file. See [Readonly notebooks](#readonly-notebooks).
 >
-> LOP treats the cells above as JavaScript, so they fail with an error or do nothing when run. In the file they stay exactly as they are, so a notebook that uses them can still be opened here, edited elsewhere and opened again. See [Known limitations](#12-known-limitations).
+> LOP treats the cells above as JavaScript, so they fail with an error or do nothing when run. In the file they stay exactly as they are, so a notebook that uses them can still be opened here, edited elsewhere and opened again. See [Known limitations](#13-known-limitations).
 
 
 <img src="docs/screenshots/overview.png" alt="A notebook in LOP: an input, two charts side by side and a Data table" width="100%">
@@ -84,21 +84,7 @@ Plot.plot({color: {legend: true}, marks: [Lop.paracoords(penguins, {attr: ["flip
 
 The marks bring along the plot settings they need (no axes, the size of a matrix; `Lop.plot` is `Plot.plot` with those settings) and let you reorder the attributes by dragging their names. Add cell → *More examples* has a ready-to-run entry for each (*Scatterplot matrix (Lop)*, *Parallel coordinates (Lop)*, *Parallel sets (Lop)*, *UpSet plot (Lop)*, *Burger chart (Lop)*). The code is in `lop-marks.js`; `createLop(Plot, d3)` gives it the libraries of the notebook.
 
-**Set charts.** `Lop.upset` and `Lop.burger` show which combinations of sets the rows belong to: the UpSet plot as a matrix of dots with bars, the burger chart as columns as wide as the combination is big, with one layer for every set in it. Both take the sets in one of two ways (never both in the same chart):
-
-```js
-// sets: every set is a test (or a true / false column, or a column that lists the sets of a row)
-Lop.upset(days, {sets: {rainy: (d) => d.precipitation > 0, windy: (d) => d.wind >= 4, warm: (d) => d.temp_max >= 20}})
-
-// attr: categorical columns; every value is a set, every column a group of sets
-Lop.burger(penguins, {attr: ["species", "island", "sex"], fill: "species"})
-```
-
-With `attr` the sets are grouped by column, so the combinations are the paths through the columns. `fill` colours by a column: the bars of the UpSet plot are stacked by its values, and the sets whose rows all share one value (here the species) get that colour in the dots and the layers, while the others stay light grey; without `fill` the burger layers are coloured by their set. `order` ("size", "degree" or "sets"), `minSize`, `limit` and `tip` work in both. Click a combination or a set (Shift / Ctrl / Cmd adds or takes away): with a Coordinator, the whole column of every combination that holds selected or hovered rows lights up, the others fade, and the share of selected rows shows inside the bars and layers.
-
-<img src="docs/screenshots/lop-upset.png" alt="An UpSet plot of the penguins' species, island and sex, coloured by species; one combination is selected: its column lights up and the others fade" width="100%">
-
-<img src="docs/screenshots/lop-burger.png" alt="A burger chart of the same penguins with the same combination selected: its layers are dark, the others pale" width="100%">
+All five charts, their options and the two ways to give the sets of the set charts are described in [Lop Charts](#5-lop-charts) below the contents.
 
 Lop is also the base for the coordination below: hand a Coordinator instead of the data to a Lop mark and the chart takes part in the shared selection. The Lop Charts, their options and how to interact with them are described in [Linked Charts and Coordinated Interactions (the Coordinator)](#linked-charts-and-coordinated-interactions-the-coordinator) in the chapter on the Data table.
 
@@ -120,7 +106,7 @@ The **Basic statistics** cell (`Stats(data, options)`, from the Add cell menu un
 
 ### VS Code extension
 
-The project also provides code for a VS Code extension that lets you edit Notebook Kit files in VS Code (see [Using it in VS Code](#10-using-it-in-vs-code)). The extension is not yet published on the VS Code Marketplace, but it can be installed from source. Deliberately, it does not use the official VS Code notebook API, so that it can provide the new features described above.
+The project also provides code for a VS Code extension that lets you edit Notebook Kit files in VS Code (see [Using it in VS Code](#11-using-it-in-vs-code)). The extension is not yet published on the VS Code Marketplace, but it can be installed from source. Deliberately, it does not use the official VS Code notebook API, so that it can provide the new features described above.
 
 ### Status and feedback
 
@@ -134,14 +120,15 @@ LOP is open source and free for noncommercial use (see [License](#license)). It 
 2. [A tour of the editor](#2-a-tour-of-the-editor)
 3. [How cells work](#3-how-cells-work)
 4. [The Add cell menu](#4-the-add-cell-menu)
-5. [The Data table](#5-the-data-table)
-6. [Customising the template catalogue](#6-customising-the-template-catalogue)
-7. [The notebook file format](#7-the-notebook-file-format)
-8. [Configuration](#8-configuration)
-9. [HTTP API](#9-http-api)
-10. [Using it in VS Code](#10-using-it-in-vs-code)
-11. [Project layout](#11-project-layout)
-12. [Known limitations](#12-known-limitations)
+5. [Lop Charts](#5-lop-charts)
+6. [The Data table](#6-the-data-table)
+7. [Customising the template catalogue](#7-customising-the-template-catalogue)
+8. [The notebook file format](#8-the-notebook-file-format)
+9. [Configuration](#9-configuration)
+10. [HTTP API](#10-http-api)
+11. [Using it in VS Code](#11-using-it-in-vs-code)
+12. [Project layout](#12-project-layout)
+13. [Known limitations](#13-known-limitations)
 
 ---
 
@@ -403,7 +390,7 @@ This is a first version, and it only hides things:
 | `application/x-tex` | TeX | A TeX formula, typeset as a block. |
 | `text/vnd.graphviz` | DOT | A Graphviz diagram written in DOT. |
 | `text/x-typescript` | TS | TypeScript: the same as a JavaScript cell, with type annotations allowed. The types are removed, not checked. See [TypeScript cells](#typescript-cells). |
-| `application/vnd.observable.javascript` | OJS | Classic Observable JavaScript, such as `name = expression`. See [Known limitations](#12-known-limitations). |
+| `application/vnd.observable.javascript` | OJS | Classic Observable JavaScript, such as `name = expression`. See [Known limitations](#13-known-limitations). |
 | `application/x-datatable` | DT | The legacy stand-alone Data table cell. It is kept only so that older notebooks still open. New tables are made with `DataTable(…)` in a JS cell. |
 
 Markdown and HTML cells render when you leave them. Use the cell's ‹› button to show their source again.
@@ -462,7 +449,7 @@ The new cell is inserted exactly where the **+** was clicked, and its type is se
 - **Templates use the built-in sample datasets.** The Notebook Kit provides 12 sample datasets as ready-made variables (`penguins`, `cars`, `olympians`, `pizza`, `aapl`, `flare`, `miserables`, …; see *Sample data* below), so a template needs no data cell and no file: it simply uses the variable. The datasets are real data. In the browser version they are loaded from the internet the first time a cell uses one; the VS Code extension has them built in and needs no connection. Replace the variable with your own data to adapt an example. A few examples use small hand-made data, which the catalogue mentions (Gantt chart, Symbol map, Mermaid, Graphviz).
 - **No name clashes.** Input templates declare a variable such as `checkbox`. If a cell with that name already exists, the new one is called `checkbox2`, then `checkbox3`, and so on.
 - **The Data table is inserted with its code closed**, so you see the table first. Every other JavaScript template is inserted with its code open.
-- **Edits to the catalogue are picked up without a restart**: the templates are read from disk every time the menu opens (see [Customising the template catalogue](#6-customising-the-template-catalogue)).
+- **Edits to the catalogue are picked up without a restart**: the templates are read from disk every time the menu opens (see [Customising the template catalogue](#7-customising-the-template-catalogue)).
 
 ### The Chart Collection
 
@@ -475,7 +462,7 @@ The **Chart Collection** button in the header (next to **Add Example Chart**) op
 - **Open and close topics** by clicking their heading. **Expand all** and **Collapse all** in the header open or close every topic. *Text Elements* starts closed; what you open or close yourself is remembered in the browser. The number on the right of a heading is the number of its examples.
 - **Filter** with the field at the top right. Every word must appear in an example's name, description, topic or id, and while you filter every topic with a match is open. **↑ / ↓** move through the matches and **Enter** inserts the selected one.
 - **Close** the menu with the ✕, with **Esc**, or by clicking outside.
-- **Change the topics** in the `lecture` list of `templates/menu.json` (see [Customising the template catalogue](#6-customising-the-template-catalogue)): a topic has a title, a list of entry ids, and optionally `"collapsed": true` to start closed.
+- **Change the topics** in the `lecture` list of `templates/menu.json` (see [Customising the template catalogue](#7-customising-the-template-catalogue)): a topic has a title, a list of entry ids, and optionally `"collapsed": true` to start closed.
 
 ### The catalogue
 
@@ -503,7 +490,7 @@ The main menu has 87 entries in 12 sections; the entry *More examples* opens a s
 
 | Entry | Inserts |
 |---|---|
-| Data table | A `DataTable(data, options)` cell with a fully commented options object. See [The Data table](#5-the-data-table). |
+| Data table | A `DataTable(data, options)` cell with a fully commented options object. See [The Data table](#6-the-data-table). |
 | Basic statistics | A `Stats(data, options)` cell: mean, median, standard deviation… per column and group. See [Statistics](#statistics-statsdata-options). |
 | JavaScript table | `Inputs.table(cars)` with a few columns: a plain sortable table without profile charts. |
 | Table with sparklines | `Inputs.table(rows)` over the Pizza Paradise sales with a `trend` column whose `format` function draws a small Plot line per row (a sparkline with a dot on the last value). |
@@ -674,7 +661,7 @@ These insert Markdown, HTML or TeX cells.
 
 #### Sample data
 
-The Notebook Kit provides these 12 datasets as ready-made variables, in every notebook and without any import (see [its system guide](https://observablehq.github.io/notebook-kit/system-guide)). They are real data, from the npm package `@observablehq/sample-datasets`, and are loaded from the internet the first time a cell uses one. Each entry inserts a cell that shows the variable in a [Data table](#5-the-data-table); the other templates use the variables directly.
+The Notebook Kit provides these 12 datasets as ready-made variables, in every notebook and without any import (see [its system guide](https://observablehq.github.io/notebook-kit/system-guide)). They are real data, from the npm package `@observablehq/sample-datasets`, and are loaded from the internet the first time a cell uses one. Each entry inserts a cell that shows the variable in a [Data table](#6-the-data-table); the other templates use the variables directly.
 
 | Entry | Variable | Rows and columns |
 |---|---|---|
@@ -699,7 +686,60 @@ The Notebook Kit provides these 12 datasets as ready-made variables, in every no
 | Import library | `import * as d3array from "npm:d3-array"` followed by a use of it. |
 | Require library | `const stats = await require("simple-statistics@7")` for legacy libraries. |
 
-## 5. The Data table
+## 5. Lop Charts
+
+### The idea
+
+Observable Plot has marks for dots, lines, bars and areas, but not for charts that need a layout of their own: a matrix of scatterplots, lines through several parallel axes, ribbons between categories, a matrix of dots for the combinations of sets. **Lop** adds such charts, and they are built from Plot's own marks. A Lop chart is not a separate drawing but a **mark**, like `Plot.dot`: a function that takes the data and gives back a list of marks, which goes into the `marks` of an ordinary `Plot.plot`. So the colour scale and the legend, the `fill` and `stroke` channels, tooltips, titles and all other plot options work as in any other Plot chart, and a Lop chart sits in the same notebook, theme and layout as the rest.
+
+Inside the chart the marks are drawn in a coordinate system of their own (one unit is a cell of a matrix, a column of an UpSet plot), and the mark switches the axes of the plot off and sets the size the layout needs. `Lop.plot` is `Plot.plot` with those settings already applied.
+
+Because the marks are ordinary Plot marks, the charts can also *react*. Give a **Coordinator** instead of the data and the chart takes part in a shared selection and highlighting with the other Lop charts and the Data table; see [Linked Charts and Coordinated Interactions](#linked-charts-and-coordinated-interactions-the-coordinator). Without a Coordinator every chart still works alone: brushing, picking and hovering are there, but only in that chart.
+
+### Using a Lop chart
+
+```js
+display(Plot.plot({
+  color: {legend: true},
+  marks: [Lop.paracoords(penguins, {attr: ["flipper_length_mm", "culmen_length_mm", "body_mass_g"], stroke: "species"})]
+}));
+```
+
+- The first argument is the data (an array of objects), or a Coordinator made from it.
+- The second argument is an object of options. `attr` lists the columns to show. `fill` (or `stroke` for lines) colours by a column or takes a CSS colour. `tip: true` adds tooltips.
+- Everything else is plain Plot: `color: {legend: true}`, `title`, `width`, and so on. Without a width of its own the chart fills the width of its cell.
+- Attributes can be reordered by dragging their names (or with their arrows); the new order is written back into the cell's code.
+- Add cell → *More examples* has a ready-to-run entry for each chart. The code is in `lop-marks.js`; `createLop(Plot, d3)` gives it the libraries of the notebook.
+
+### The charts
+
+| Chart | Shows | Main options |
+|---|---|---|
+| `Lop.splom` (scatterplot matrix) | Every pair of numeric columns as a scatterplot; brush a cell to select rows in all cells. | `attr`, `fill`, `parts` (`"all"`, `"lower"`, `"upper"`, `"diagonal"`, `"corr"`), `diagonal` (`"none"`, `"dot"`, `"hist"`, `"density"`), `grid`, `ticks`, `tip` |
+| `Lop.paracoords` (parallel coordinates, also `Lop.pcp`) | One line per row across several numeric axes; brush an axis to select. | `attr`, `stroke`, `ticks`, `aspect`, `reorder`, `tip` |
+| `Lop.parasets` (parallel sets) | Categories as bars and ribbons for the paths of rows through them. | `attr`, `fill`, `layout` (`"tree"`, `"layer"`), `direction`, `curve`, `gap`, `order`, `tip` |
+| `Lop.upset` (UpSet plot) | The combinations of sets as a matrix of dots, with bars for the size of every combination and of every set. | `sets` or `attr`, `fill`, `order`, `minSize`, `limit`, `tip` |
+| `Lop.burger` (burger chart) | The same combinations as layered columns, as wide as the combination is big, one layer for every set in it. | `sets` or `attr`, `fill`, `order`, `minSize`, `limit`, `tip` |
+
+Besides the charts there are two helpers for plain Plot charts, `Lop.highlight(co, mark)` and `Lop.brush(co, {x, y})` (see the Coordinator below), and `Lop.plot`, which is `Plot.plot` with the settings the Lop marks need.
+
+### Set charts: UpSet plot and burger chart
+
+`Lop.upset` and `Lop.burger` show which combinations of sets the rows belong to: the UpSet plot as a matrix of dots with bars, the burger chart as columns as wide as the combination is big, with one layer for every set in it. Both take the sets in one of two ways (never both in the same chart):
+
+```js
+// sets: every set is a test (or a true / false column, or a column that lists the sets of a row)
+Lop.upset(days, {sets: {rainy: (d) => d.precipitation > 0, windy: (d) => d.wind >= 4, warm: (d) => d.temp_max >= 20}})
+
+// attr: categorical columns; every value is a set, every column a group of sets
+Lop.burger(penguins, {attr: ["species", "island", "sex"], fill: "species"})
+```
+
+With `attr` the sets are grouped by column, so the combinations are the paths through the columns. `fill` colours by a column: the bars of the UpSet plot are stacked by its values, and the sets whose rows all share one value (here the species) get that colour in the dots and the layers, while the others stay light grey; without `fill` the burger layers are coloured by their set. `order` ("size", "degree" or "sets"), `minSize`, `limit` and `tip` work in both. Click a combination or a set (Shift / Ctrl / Cmd adds or takes away): with a Coordinator, the whole column of every combination that holds selected or hovered rows lights up, the others fade, and the share of selected rows shows inside the bars and layers.
+
+<img src="docs/screenshots/lop-upset.png" alt="An UpSet plot of the penguins' species, island and sex, coloured by species; one combination is selected: its column lights up and the others fade" width="49%"> <img src="docs/screenshots/lop-burger.png" alt="A burger chart of the same penguins with the same combination selected: its layers are dark, the others pale" width="49%">
+
+## 6. The Data table
 
 `DataTable` turns an array of objects into an interactive table that looks and behaves like Observable's data table cell. It is a **function** available in every JavaScript cell, not a separate cell type:
 
@@ -966,7 +1006,7 @@ const selectedRows = Generators.observe((notify) => {
 
 Other members: `co.data` (the rows), `co.selection` (the selected row indices as a `Set`, or `null`), `co.hover`, `co.select(source, indices)`, `co.setHover(indices)` and `co.clear()`.
 
-## 6. Customising the template catalogue
+## 7. Customising the template catalogue
 
 The Add cell menu is data, not code. Everything lives in the `templates/` folder, and the server reads it again every time the menu opens, so you can edit, add and remove entries while the server is running. Just close and reopen the menu.
 
@@ -1034,7 +1074,7 @@ This is how a new example gets into the Add cell menu and into the Chart Collect
 
 **Shared sample data (optional).** `menu.json` may also contain a `datasets` object, and items may list the names they `needs`. LOP then inserts the dataset cell in front of the template if no cell defines that name yet. The shipped catalogue does not use it: its templates use the Notebook Kit's built-in sample datasets.
 
-## 7. The notebook file format
+## 8. The notebook file format
 
 A notebook is a plain HTML file. Cells are `<script>` elements inside `<notebook>`:
 
@@ -1061,7 +1101,7 @@ A notebook is a plain HTML file. Cells are `<script>` elements inside `<notebook
 - A literal `</script>` inside a cell's source is escaped when saving and restored when loading. Cell sources are indented by four spaces in the file and unindented on load.
 - Notebook names are the file names without `.html`. They may not contain slashes or start with a dot.
 
-## 8. Configuration
+## 9. Configuration
 
 Everything is configured through environment variables, all optional:
 
@@ -1077,7 +1117,7 @@ Everything is configured through environment variables, all optional:
 NOTEBOOKS=~/analysis FILES=~/analysis/data PORT=4000 npm start
 ```
 
-## 9. HTTP API
+## 10. HTTP API
 
 The page talks to the server through a small JSON API. You do not need it for normal use, but it is handy for scripts and tests.
 
@@ -1105,7 +1145,7 @@ The page talks to the server through a small JSON API. You do not need it for no
 | `GET /api/export/:name` | The notebook as a stand-alone page (the preview). With `?download=1` the data files are embedded and the page is sent as a file. |
 | `GET /files/<path>` | A data file or local module for `FileAttachment` and `import`. With `?nb=<notebook name>` the folder of that notebook is searched first. |
 
-## 10. Using it in VS Code
+## 11. Using it in VS Code
 
 The editor also exists as a VS Code extension (folder `vscode/`). It opens files that end in **`.onb.html`** or **`.onb`** in the same notebook editor, inside an editor tab; every other `.html` file opens as usual. There is no server: the page and the extension talk by messages, and the extension answers them with the same code (`core.js`) that `server.js` uses.
 
@@ -1143,14 +1183,14 @@ Then *Extensions → … → Install from VSIX…*. For development, open the `v
 
 **Tests.** `cd vscode && npm test` starts a real VS Code with a temporary profile and checks, among others: rendering (chart, input, `FileAttachment`, a local module, the Data table), CSV export, edits, saving, undo and redo, changes from outside, fork, *New Notebook* and *Export as HTML*. `node test/shots.mjs <folder>` writes screenshots of the window in a light and a dark theme.
 
-## 11. Project layout
+## 12. Project layout
 
 | File or folder | Purpose |
 |---|---|
 | `server.js` | The HTTP server: static routes, file and module serving; the API itself comes from `core.js`. |
 | `core.js` | What the page asks of "the other side", independent of how it is reached: the API routes, cell compilation, data files, templates, fork. Used by `server.js` and by the VS Code extension. |
 | `tools/libs.mjs` | Downloads the page's libraries (runtime, d3, Plot, …) for offline use; the extension's build uses it. |
-| `vscode/` | The VS Code extension ([Using it in VS Code](#10-using-it-in-vs-code)): `src/extension.js`, `build.mjs`, tests. Its `dist/` and `media/` folders are build output. |
+| `vscode/` | The VS Code extension ([Using it in VS Code](#11-using-it-in-vs-code)): `src/extension.js`, `build.mjs`, tests. Its `dist/` and `media/` folders are build output. |
 | `index.html` | The entire user interface: cells, gutter, Add cell menu, runtime, search, saving. |
 | `datatable.js` | The Data table: type detection, profile charts, selections, toolbar, derived columns and `DataTable()` and `Stats()`. |
 | `dtcode.js` | Rewrites the options and first argument of a `DataTable(…)` call in a cell's source while preserving the rest of the code and its comments. |
@@ -1159,11 +1199,11 @@ Then *Extensions → … → Install from VSIX…*. For development, open the `v
 | `format.js` | Reads and writes the Notebook Kit HTML format. |
 | `ojs.js` | Converts classic Observable JavaScript cells to the Notebook Kit syntax. |
 | `imports.js` | Rewrites `import` declarations (`npm:`, `jsr:`, URLs, local modules). |
-| `templates/` | The Add cell menu catalogue ([Customising the template catalogue](#6-customising-the-template-catalogue)). |
+| `templates/` | The Add cell menu catalogue ([Customising the template catalogue](#7-customising-the-template-catalogue)). |
 | `notebooks/` | Your notebooks. Created on first start. |
 | `files/` | Your data files and local modules. Created on first start. |
 
-## 12. Known limitations
+## 13. Known limitations
 
 - **Classic `viewof` and `mutable` cells** are not supported. Rewrite them as `const x = view(Inputs.…)` and `const x = Mutable(…)` in a JavaScript cell.
 - **Importing from other Observable notebooks** (`import … from "@user/notebook"`) is not supported. Use an `npm:` import, or put a module into `files/`.

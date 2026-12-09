@@ -1023,7 +1023,7 @@ export function createLop(Plot, d3) {
         if (st.items.size && !co.hasClause(source)) st.items.clear();   // another chart took the selection over, or it was cleared
         const sel = co.selection, hov = co.hover;
         layer.replaceChildren();
-        for (const g of matrix) g.style.fillOpacity = sel ? 0.12 : hov ? 0.3 : "";
+        for (const g of matrix) g.style.fillOpacity = sel ? 0.3 : hov ? 0.45 : "";
         if (sel || hov) light([sel, hov].filter(Boolean));
         for (const g of [...ibars, ...sbars]) g.style.fillOpacity = sel ? 0.12 : "";
         if (sel) paint(sel, 0.6);
