@@ -76,15 +76,15 @@ Unlike many visual table tools, DataTable has no hidden state. Changes can be wr
 
 ### Lop Charts
 
-**Lop** (`Lop.splom`, `Lop.paracoords`, `Lop.parasets`, `Lop.upset`, `Lop.burger`) extends [Observable Plot](https://observablehq.com/plot/) with chart types that Plot does not provide directly, but are essential both for teaching and visual analytics : a scatterplot matrix, parallel coordinates, parallel sets, an UpSet plot and a burger chart. They are not separate drawings; each one is a **mark**, like `Plot.dot` or `Plot.line`, that goes into the `marks` of an ordinary `Plot.plot`. So the colour scale and legend, tooltips, `fill` and `stroke` channels, titles and the other plot options work as in any Plot chart, and a Lop Chart can sit in the same notebook, theme and layout as the rest.
+**Lop** (`Lop.splom`, `Lop.paracoords`, `Lop.star`, `Lop.parasets`, `Lop.upset`, `Lop.burger`) extends [Observable Plot](https://observablehq.com/plot/) with chart types that Plot does not provide directly, but are essential both for teaching and visual analytics : a scatterplot matrix, parallel coordinates, a star plot, parallel sets, an UpSet plot and a burger chart. They are not separate drawings; each one is a **mark**, like `Plot.dot` or `Plot.line`, that goes into the `marks` of an ordinary `Plot.plot`. So the colour scale and legend, tooltips, `fill` and `stroke` channels, titles and the other plot options work as in any Plot chart, and a Lop Chart can sit in the same notebook, theme and layout as the rest.
 
 ```js
 Plot.plot({color: {legend: true}, marks: [Lop.paracoords(penguins, {attr: ["flipper_length_mm", "body_mass_g"], stroke: "species"})]})
 ```
 
-The marks bring along the plot settings they need (no axes, the size of a matrix; `Lop.plot` is `Plot.plot` with those settings) and let you reorder the attributes by dragging their names. Add cell → *More examples* has a ready-to-run entry for each (*Scatterplot matrix (Lop)*, *Parallel coordinates (Lop)*, *Parallel sets (Lop)*, *UpSet plot (Lop)*, *Burger chart (Lop)*). The code is in `lop-marks.js`; `createLop(Plot, d3)` gives it the libraries of the notebook.
+The marks bring along the plot settings they need (no axes, the size of a matrix; `Lop.plot` is `Plot.plot` with those settings) and let you reorder the attributes by dragging their names. Add cell → *More examples* has a ready-to-run entry for each (*Scatterplot matrix (Lop)*, *Parallel coordinates (Lop)*, *Star plot (Lop)*, *Parallel sets (Lop)*, *UpSet plot (Lop)*, *Burger chart (Lop)*). The code is in `lop-marks.js`; `createLop(Plot, d3)` gives it the libraries of the notebook.
 
-All five charts, their options and the two ways to give the sets of the set charts are described in [Lop Charts](#5-lop-charts) below the contents.
+All six charts, their options and the two ways to give the sets of the set charts are described in [Lop Charts](#5-lop-charts) below the contents.
 
 Lop is also the base for the coordination below: hand a Coordinator instead of the data to a Lop mark and the chart takes part in the shared selection. The Lop Charts, their options and how to interact with them are described in [Linked Charts and Coordinated Interactions (the Coordinator)](#linked-charts-and-coordinated-interactions-the-coordinator) in the chapter on the Data table.
 
@@ -435,7 +435,7 @@ The **+** button on the bar between two cells opens the Add cell menu. It is mod
 
 - **Open it** with the **+** button of the bar where the new cell should go. A second click on the same **+** closes it again. The menu opens below the button, or above it when there is more room there.
 - **Add an example chart type** with the blue text button **+ Example Chart** in the bar (next to **+ Code**). It opens the same menu, already scrolled down to the *Plot* section; every other entry is one scroll away. Filtering, keyboard use and what happens on a choice are identical. While it is open the button is highlighted.
-- **More examples:** the entry *More examples* (before *Inputs*) opens a second menu to the right of the main one, with 41 further chart types in five groups: *Basic charts* (grouped and stacked bars, heatmap, pie/donut, lollipop, bubble, scatterplot matrix (D3 and Lop), KPI cards), *Distribution and statistics* (violin, ridgeline, strip, ECDF, Q–Q, error bars), *Time and sequence* (calendar heatmap, slope chart, streamgraph, rose chart, candlestick, Gantt), *Multivariate and flow* (parallel coordinates and parallel sets (each D3 and Lop), mosaic plot, linear diagram, burger chart and UpSet plot (each D3 and Lop), Venn and Euler diagram, dendrogram, radar, Sankey, chord, adjacency matrix, waffle) and *Maps* (choropleth, symbol map). Hover the entry, click it, or press **→** or **Enter** on it to open the second menu; **↑ / ↓** move in it, **←** or **Esc** go back. Entries drawn with D3 instead of Plot carry an grey **D3** badge (in both menus). While you filter, the matching entries of the second menu are listed in the main menu under *More examples: …*. The Sankey diagram and the two maps load d3-sankey, topojson-client and the world-atlas map data from the internet (jsDelivr) when they run.
+- **More examples:** the entry *More examples* (before *Inputs*) opens a second menu to the right of the main one, with 42 further chart types in five groups: *Basic charts* (grouped and stacked bars, heatmap, pie/donut, lollipop, bubble, scatterplot matrix (D3 and Lop), KPI cards), *Distribution and statistics* (violin, ridgeline, strip, ECDF, Q–Q, error bars), *Time and sequence* (calendar heatmap, slope chart, streamgraph, rose chart, candlestick, Gantt), *Multivariate and flow* (parallel coordinates and parallel sets (each D3 and Lop), mosaic plot, linear diagram, burger chart and UpSet plot (each D3 and Lop), Venn and Euler diagram, dendrogram, radar, Sankey, chord, adjacency matrix, waffle) and *Maps* (choropleth, symbol map). Hover the entry, click it, or press **→** or **Enter** on it to open the second menu; **↑ / ↓** move in it, **←** or **Esc** go back. Entries drawn with D3 instead of Plot carry an grey **D3** badge (in both menus). While you filter, the matching entries of the second menu are listed in the main menu under *More examples: …*. The Sankey diagram and the two maps load d3-sankey, topojson-client and the world-atlas map data from the internet (jsDelivr) when they run.
 - **Filter it** by typing. Every word you type must appear somewhere in an entry's name, description, section title or id, so `bar` finds all the bar charts and `time line` finds the line charts that mention time. The first match is selected automatically.
 - **Choose an entry** with the mouse, or move the selection with **↑ / ↓** and press **Enter**.
 - **Close it** with **Esc**, by clicking outside, by scrolling the page, or by resizing the window.
@@ -465,7 +465,7 @@ The **Chart Collection** button in the header (next to **Add Example Chart**) op
 
 ### The catalogue
 
-The main menu has 87 entries in 12 sections; the entry *More examples* opens a second menu with 36 more, in five groups.
+The main menu has 87 entries in 12 sections; the entry *More examples* opens a second menu with 37 more, in five groups.
 
 #### Basic cells
 
@@ -548,7 +548,7 @@ All of these use [Observable Plot](https://observablehq.com/plot/) with the buil
 
 #### More examples
 
-One entry, *More examples*, which opens a second menu with 36 further chart types in five groups (see [Using the menu](#using-the-menu)). Entries marked **D3** are drawn with D3 instead of Plot and carry a grey **D3** badge in the menu. Every template uses a built-in sample dataset (`penguins`, `pizza`, `olympians`, `aapl`, `miserables`, `flare`, …) and runs at once; replace the variable with your own data.
+One entry, *More examples*, which opens a second menu with 37 further chart types in five groups (see [Using the menu](#using-the-menu)). Entries marked **D3** are drawn with D3 instead of Plot and carry a grey **D3** badge in the menu. Every template uses a built-in sample dataset (`penguins`, `pizza`, `olympians`, `aapl`, `miserables`, `flare`, …) and runs at once; replace the variable with your own data.
 
 **Basic charts**
 
@@ -592,6 +592,7 @@ One entry, *More examples*, which opens a second menu with 36 further chart type
 |---|---|
 | Parallel coordinates (Lop) | The four measurements as axes with one line per penguin (`Lop.paracoords`), coloured by species with Plot's colour scale; brush axes, drag the names to reorder them. |
 | Parallel coordinates (D3) | The four measurements as axes with one line per penguin. |
+| Star plot (Lop) | The same four measurements as spokes of a wheel with one closed polygon per penguin (`Lop.star`), coloured by species; brush a spoke to select rows in the other charts (Coordinator). |
 | Parallel sets (Lop) | Island, species and sex as three bars with a ribbon for every combination (`Lop.parasets`), optionally coloured by a column (`fill: "species"`); click a ribbon or a category to select rows. |
 | Parallel sets (D3) | Island, species and sex as three bars; a ribbon for every combination, colored by the first dimension, with the first dimension ordered to avoid crossings. Uses `d3-sankey`, loaded from the internet. |
 | Mosaic plot | Species within island: column widths are the island shares, heights the species shares inside, so every rectangle's area is its count. Written in Plot. |
@@ -716,6 +717,7 @@ display(Plot.plot({
 |---|---|---|
 | `Lop.splom` (scatterplot matrix) | Every pair of numeric columns as a scatterplot; brush a cell to select rows in all cells. | `attr`, `fill`, `parts` (`"all"`, `"lower"`, `"upper"`, `"diagonal"`, `"corr"`), `diagonal` (`"none"`, `"dot"`, `"hist"`, `"density"`), `grid`, `ticks`, `tip` |
 | `Lop.paracoords` (parallel coordinates, also `Lop.pcp`) | One line per row across several numeric axes; brush an axis to select. | `attr`, `stroke`, `ticks`, `aspect`, `reorder`, `tip` |
+| `Lop.star` (star plot) | Parallel coordinates in a circular layout: the attributes are spokes, every row a closed polygon; drag on a spoke to brush. | `attr` (at least three), `stroke`, `fill`, `ticks`, `rings`, `size`, `tip` |
 | `Lop.parasets` (parallel sets) | Categories as bars and ribbons for the paths of rows through them. | `attr`, `fill`, `layout` (`"tree"`, `"layer"`), `direction`, `curve`, `gap`, `order`, `tip` |
 | `Lop.upset` (UpSet plot) | The combinations of sets as a matrix of dots, with bars for the size of every combination and of every set. | `sets` or `attr`, `fill`, `order`, `minSize`, `limit`, `tip` |
 | `Lop.burger` (burger chart) | The same combinations as layered columns, as wide as the combination is big, one layer for every set in it. | `sets` or `attr`, `fill`, `order`, `minSize`, `limit`, `tip` |
@@ -957,7 +959,7 @@ Several charts and a Data table of the same dataset can work together: select ro
 const co = Coordinator(penguins);        // one Coordinator for one dataset
 ```
 
-Give `co` instead of the data to the charts and to the table. The charts are the **Lop Charts** (Add cell → *More examples* → *Multivariate and flow*: *Parallel coordinates (Lop)*, *Parallel sets (Lop)*, *UpSet plot (Lop)* and *Burger chart (Lop)* under *Set-Based*, and *Scatterplot matrix (Lop)* under *Basic charts*). They are built from Plot's own marks, so the colour scale, legend and tooltips work as in any Plot chart.
+Give `co` instead of the data to the charts and to the table. The charts are the **Lop Charts** (Add cell → *More examples* → *Multivariate and flow*: *Parallel coordinates (Lop)*, *Star plot (Lop)*, *Parallel sets (Lop)*, *UpSet plot (Lop)* and *Burger chart (Lop)* under *Set-Based*, and *Scatterplot matrix (Lop)* under *Basic charts*). They are built from Plot's own marks, so the colour scale, legend and tooltips work as in any Plot chart.
 
 ```js
 display(Plot.plot({color: {legend: true}, marks: [Lop.paracoords(co, {attr: ["flipper_length_mm", "body_mass_g"], stroke: "species"})]}));
@@ -973,10 +975,19 @@ display(DataTable(co));
 - **Pick** (parallel sets): click a ribbon (a path of categories) or a category bar; Shift, Ctrl or Cmd adds or removes it, a click on the background clears. The selected share is drawn inside every ribbon and bar it touches.
 - **Table:** click a row to select it; *Selected only* in the toolbar shows just the selected rows.
 - **Reorder:** drag an attribute name or use its arrows; the selections stay.
+- **Reset:** a double click on an empty space of any Lop chart clears every selection of the Coordinator, in all charts and in the table. (`co.clear()` does the same from code.) A single click on an axis, in a cell or on the background still takes away only that chart's own selection.
 
 **Combining the selections.** When several charts hold a selection, the option `resolve` decides how they combine: `Coordinator(penguins, {resolve: "intersect"})` (the default, AND: a row must be in every selection), `"union"` (OR: a row in any selection counts) or `"single"` (the latest selection replaces the others). Picking a row in the table always replaces the other selections.
 
 **Tiers.** Coordination has two tiers that can be switched off: `highlight` (the row under the pointer) and `select` (brushing and picking). Both are on by default: `Coordinator(penguins, {highlight: false})`. With a tier off, the charts do not offer it. A third tier, `filter`, is planned and not built yet.
+
+**One colour for all charts: `dye`.** `Coordinator(penguins, {dye: "species"})` gives every Lop chart that has no `fill` or `stroke` of its own the same colouring, and the same colours, even if a chart shows only some of the values (`colorBy` is the same option under another name: colour by a column). Each chart applies it to its own channel: as `stroke` in parallel coordinates and the star plot, as `fill` in the others. A `fill` or `stroke` written in a chart wins over it. It takes what Plot's `fill` takes: a column name, a function of the row `(d) => …`, an array with one value per row, a CSS colour, or `{value, scale}` (`scale: null`: the values are colours themselves, not categories for the colour scale). In the set charts it applies to the `attr` form only (with `sets` as tests the layers keep the colours of their sets), and parallel sets and the diagonal of the scatterplot matrix colour by a column. Plain Plot charts use it with `fill: co.dye` (a Plot channel with the column name as its label, so the legend and tooltips say "species"):
+
+```js
+const co = Coordinator(penguins, {dye: "species"});
+display(Plot.plot({marks: [Lop.paracoords(co, {attr: ["flipper_length_mm", "body_mass_g"]})]}));   // coloured by species, no stroke needed
+display(Plot.plot({color: {legend: true}, marks: [Plot.dot(co.data, {x: "culmen_length_mm", y: "flipper_length_mm", fill: co.dye})]}));
+```
 
 **Plain Plot charts.** Any chart made with `Plot.plot` can join in. `Lop.highlight(co, mark)` wraps a mark that draws one element per row of `co.data` (dot, tick, text, rule, bar, cell, …): it shows the selection, the hovered row, and tells the other charts about the hover. `Lop.brush(co, {x, y})` is a mark that goes last in the chart: drag a rectangle (or give only `x` or only `y` for a band).
 

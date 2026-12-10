@@ -494,6 +494,12 @@
               "d3": true
             },
             {
+              "id": "star-plot-lop",
+              "name": "Star plot (Lop)",
+              "description": "Lop.star: parallel coordinates in a circular layout, one polygon per row, brushing along the spokes",
+              "type": "module"
+            },
+            {
               "id": "radar-chart",
               "name": "Radar chart",
               "description": "Several measurements per group on spokes",
@@ -1021,6 +1027,7 @@
         "scatterplot-matrix",
         "parallel-coordinates-lop",
         "parallel-coordinates",
+        "star-plot-lop",
         "radar-chart",
         "heatmap",
         "cell-chart",
@@ -1099,6 +1106,7 @@
     {
       "title": "Glyph-Based",
       "items": [
+        "star-plot-lop",
         "radar-chart",
         "box-plot",
         "violin-plot",
