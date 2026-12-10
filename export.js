@@ -24,6 +24,7 @@ main{width:90%;margin:0 auto;padding:24px 0 80px}
 .out.pending{opacity:.45}
 .out.error{color:#b00020;font:13px var(--mono);white-space:pre-wrap}
 .out h1,.out h2,.out h3{font-family:var(--sans)}
+.out figure[class^="plot-"]{margin-left:0;margin-right:0}
 .out :is(h1,h2,h3,h4,h5,h6,p,ul,ol,blockquote,pre,table,figure):first-child{margin-top:0}
 .out :is(h1,h2,h3,h4,h5,h6,p,ul,ol,blockquote,pre,table,figure):last-child{margin-bottom:0}
 .out .lop-text :is(h1,h2,h3){column-span:all}

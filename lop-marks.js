@@ -99,6 +99,14 @@ export function createLop(Plot, d3) {
   // Plot adds an axis for every position scale. The matrix has its own tick labels, so these (0 … n of the internal scale) are taken away again
   // once the plot is built. Lop.plot does not need this, it switches the axes off before.
   // The names of the attributes, outside the cells on all four sides. Drawn here (not with Plot.text) because the line breaks depend on the size of a cell:
+  // a name breaks at spaces when it does not fit the width avail (greedy, at most three lines); the line length is estimated at 6.4 px a letter
+  const wrapName = (text, avail) => {
+    const words = String(text).split(/\s+/), lines = [];
+    let cur = "";
+    for (const w of words) { const t = cur ? cur + " " + w : w; if (cur && t.length * 6.4 > avail * 0.92 && lines.length < 2) { lines.push(cur); cur = w; } else cur = t; }
+    lines.push(cur);
+    return lines;
+  };
   // a name wraps only when it does not fit along its cell (at the top and bottom the width of a cell, at the left and right its height).
   class Names extends Plot.Mark {
     constructor(list, o) { super([0], {}, {}, {}); this.list = list; this.o = {sides: ["top", "bottom", "left", "right"], ...o}; }
@@ -110,18 +118,12 @@ export function createLop(Plot, d3) {
       const doc = context?.document ?? document, NS = "http://www.w3.org/2000/svg";
       const g = doc.createElementNS(NS, "g");
       g.setAttribute("font-weight", "bold"); g.setAttribute("font-size", size); g.setAttribute("fill", "currentColor"); g.setAttribute("fill-opacity", 0.7); g.setAttribute("text-anchor", "middle");
-      const wrap = (text, avail) => {   // greedy, at spaces; at most three lines
-        const words = String(text).split(/\s+/), lines = [];
-        let cur = "";
-        for (const w of words) { const t = cur ? cur + " " + w : w; if (cur && t.length * 6.4 > avail * 0.92 && lines.length < 2) { lines.push(cur); cur = w; } else cur = t; }
-        lines.push(cur);
-        return lines;
-      };
+      const wrap = wrapName;
       let tag = 0;
       const put = (str, x, y, rotate) => { const t = doc.createElementNS(NS, "text"); t.setAttribute("data-k", tag); t.setAttribute("transform", `translate(${x},${y})${rotate ? ` rotate(${rotate})` : ""}`); t.textContent = str; g.append(t); };
       this.list.forEach((nameText, k) => {
         tag = k;
-        const across = wrap(nameText, cw), along = wrap(nameText, ch), x = ml + (onAxes ? k : k + 0.5) * cw, y = H - mb - (k + 0.5) * ch;
+        const across = wrap(nameText, cw - (this.o.gap ?? 0)), along = wrap(nameText, ch), x = ml + (onAxes ? k : k + 0.5) * cw, y = H - mb - (k + 0.5) * ch;
         const top = mt - (onlyUpper ? far : near) - 2, bottom = H - mb + (onlyUpper ? near : far) + 10;   // baselines: the last line at the top, the first line at the bottom
         across.forEach((l, t) => { if (sides.includes("top")) put(l, x, top - (across.length - 1 - t) * line, 0); if (sides.includes("bottom")) put(l, x, bottom + t * line, 0); });
         const left = ml - (onlyLower ? near : far + 12), right = W - mr + (onlyLower ? far + 12 : near);   // baselines of the rotated lines
@@ -132,9 +134,9 @@ export function createLop(Plot, d3) {
   }
 
   class TakeAxesAway extends Plot.Mark {
-    constructor(need) { super([0], {}, {}, {}); this.need = need; }
+    constructor(need, dyn) { super([0], {}, {}, {}); this.need = need; this.dyn = dyn; }   // dyn(width): the room the names need at that width, for a chart whose margins depend on it
     render(index, scales, channels, dimensions, context) {
-      const g = (context?.document ?? document).createElementNS("http://www.w3.org/2000/svg", "g"), need = this.need;
+      const g = (context?.document ?? document).createElementNS("http://www.w3.org/2000/svg", "g"), need = this.dyn && dimensions.width !== 640 ? this.dyn(dimensions.width) : this.need;
       queueMicrotask(() => {
         const svg = g.closest("svg");
         if (!svg) return;
@@ -459,20 +461,30 @@ export function createLop(Plot, d3) {
     marks.push(Plot.ruleY(tickData, {y: "y", x1: "x1", x2: "x", stroke: "currentColor", strokeOpacity: 0.6}));
     if (pts.length) marks.push(Plot.line(pts, {x: "x", y: "y", z: "k", ...lineOpts}));
     marks.push(Plot.text(tickData, {x: "x", y: "y", text: "t", dx: -5, textAnchor: "end", fontSize: 9, fillOpacity: 0.7, fill: "currentColor"}));
-    marks.push(new Names(cols.map(name), {sides: ["top"], onAxes: true}));
+    marks.push(new Names(cols.map(name), {sides: ["top"], onAxes: true, gap: reorder ? 24 : 8}));   // gap: room between two names (the arrows of reordering)
 
     const cell = size ?? Math.max(90, Math.min(160, Math.floor(600 / n)));
     const half = (t) => Math.min(t.length * 6.4, 110) / 2 + 6;   // the first and the last name are centred on their axis and reach beyond it
     const m = {marginTop: 44, marginRight: Math.max(44, half(name(cols[n - 1])) + (reorder ? 14 : 0)), marginBottom: 20, marginLeft: Math.max(48, half(name(cols[0])) + (reorder ? 14 : 0))};   // only room for the names and the tick labels, the axes use the rest of the width
-    if (!axes) marks.push(new TakeAxesAway(m));
+    if (!axes) marks.push(new TakeAxesAway(m, (w) => marks.marginsFor(w)));
+    // the room the names need depends on how they wrap, and that on the width: the margins are worked out again for every width (the first and the last name stand half over their axis; the arrows are on the inner side)
+    marks.marginsFor = (W) => {
+      let ml = m.marginLeft, mr = m.marginRight, lines = 1;
+      for (let pass = 0; pass < 2; pass++) {
+        const cw = (W - ml - mr) / (n - 1), wr = cols.map((c) => wrapName(name(c), cw - (reorder ? 24 : 8))), wide = (L) => Math.max(...L.map((t) => t.length)) * 6.4;
+        ml = Math.max(24, wide(wr[0]) / 2 + 8); mr = Math.max(24, wide(wr[n - 1]) / 2 + 8); lines = Math.max(...wr.map((L) => L.length));
+      }
+      return {marginTop: 28 + 12 * (lines - 1) + 6, marginRight: mr, marginBottom: m.marginBottom, marginLeft: ml};
+    };
     marks.margins = m; marks.aspect = aspect;
     if (reorder) { marks.rebuild = (a) => paracoords(data, {...o0, attr: a, coordinator: co}); marks.attr = cols; marks.direction = "right"; }
     marks.coordinator = co; marks.dyeDomain = dyed ? co.dyeDomain : null;
-    marks.interact = (svg, st, {source}) => {   // brushing along the axes (a range on an axis; several axes: a row must be in all) and the look of selection and hover
-      const W = +svg.getAttribute("width"), H = +svg.getAttribute("height"), iw = W - m.marginLeft - m.marginRight, ih = H - m.marginTop - m.marginBottom;
+    marks.interact = (svg, st, {source, margins}) => {   // brushing along the axes (a range on an axis; several axes: a row must be in all) and the look of selection and hover
+      const mg = margins ?? m;   // the margins of this drawing
+      const W = +svg.getAttribute("width"), H = +svg.getAttribute("height"), iw = W - mg.marginLeft - mg.marginRight, ih = H - mg.marginTop - mg.marginBottom;
       if (!(iw > 0 && ih > 0)) return null;
-      const X = (i) => m.marginLeft + (i / (n - 1)) * iw, Y = (t) => H - m.marginBottom - t * ih;   // the internal coordinates (axis i, 0…1) to pixels
-      const pyOf = (i, v) => Y(u(i, v)), valAt = (i, py) => ext[i][0] + ((((H - m.marginBottom - py) / ih) - pad) / (1 - 2 * pad)) * (ext[i][1] - ext[i][0]);
+      const X = (i) => mg.marginLeft + (i / (n - 1)) * iw, Y = (t) => H - mg.marginBottom - t * ih;   // the internal coordinates (axis i, 0…1) to pixels
+      const pyOf = (i, v) => Y(u(i, v)), valAt = (i, py) => ext[i][0] + ((((H - mg.marginBottom - py) / ih) - pad) / (1 - 2 * pad)) * (ext[i][1] - ext[i][0]);
       const clamp = (i, v) => Math.min(ext[i][1], Math.max(ext[i][0], v));
       const NS = "http://www.w3.org/2000/svg", layer = document.createElementNS(NS, "g");
       svg.append(layer);
@@ -1573,11 +1585,12 @@ export function createLop(Plot, d3) {
       // and for the matrix, which stays square, it is the largest size that fits (the matrix gets narrower than the cell)
       const fit = (w) => {
         if (!m) return options.height != null ? {width: w, height: options.height} : {width: w};
-        const aspect = lay.aspect ?? 1, iw = w - m.marginLeft - m.marginRight, vert = m.marginTop + m.marginBottom;
-        if (options.height == null) return {width: w, height: iw * aspect + vert};
-        if (!lay.fixedAspect) return {width: w, height: options.height};
+        const mg = lay.marginsFor?.(w) ?? m, own = lay.marginsFor ? mg : {};   // a chart whose margins depend on the width gives them with the size
+        const aspect = lay.aspect ?? 1, iw = w - mg.marginLeft - mg.marginRight, vert = mg.marginTop + mg.marginBottom;
+        if (options.height == null) return {width: w, height: iw * aspect + vert, ...own};
+        if (!lay.fixedAspect) return {width: w, height: options.height, ...own};
         const side = Math.max(1, Math.min(iw, (options.height - vert) / aspect));
-        return {width: side + m.marginLeft + m.marginRight, height: side * aspect + vert};
+        return {width: side + mg.marginLeft + mg.marginRight, height: side * aspect + vert, ...own};
       };
       return {found, opts, fit};
     };
@@ -1611,7 +1624,7 @@ export function createLop(Plot, d3) {
     };
     const onEnd = () => { drag = null; window.removeEventListener("pointermove", onMove); window.removeEventListener("pointerup", onEnd); window.removeEventListener("pointercancel", onEnd); draw(); };
     const draw = () => {
-      const svg = plotOf.call(Plot, {...S.opts, ...S.fit(last)});
+      const f = S.fit(last), svg = plotOf.call(Plot, {...S.opts, ...f});
       box.replaceChildren(svg);   // in one step: the old picture is replaced by the new one, there is no empty frame in between
       view = active ? enhance(svg.tagName === "svg" ? svg : svg.querySelector(":scope > svg") ?? svg.querySelector("svg") ?? svg, active.direction, {
         start: (k, pos) => { drag = {k, pos}; window.addEventListener("pointermove", onMove); window.addEventListener("pointerup", onEnd); window.addEventListener("pointercancel", onEnd); },
@@ -1620,7 +1633,7 @@ export function createLop(Plot, d3) {
       if (view && drag) view.shift(drag.k, drag.pos - view.centers[drag.k]);
       const plotSvg = svg.tagName === "svg" ? svg : svg.querySelector(":scope > svg") ?? svg.querySelector("svg") ?? svg;
       const lm = findMark(current, "interact");
-      ix = lm ? lm.interact(plotSvg, shared, {source: box}) : null;
+      ix = lm ? lm.interact(plotSvg, shared, {source: box, margins: f.marginLeft != null ? f : null}) : null;
       if (ix) { plotSvg.style.userSelect = "none"; plotSvg.style.webkitUserSelect = "none"; plotSvg.addEventListener("selectstart", (e) => e.preventDefault()); }   // dragging in a chart must not select its texts (tick labels, tooltip)
       ix?.restyle();
       const dco = findMark(current, "coordinator")?.coordinator;

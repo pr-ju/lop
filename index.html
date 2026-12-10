@@ -225,6 +225,7 @@ body.pj-open #project{display:flex}body.pj-open{padding-left:var(--pjw,260px)}
 .out.error{color:var(--c-b00020, #b00020);font:13px var(--mono);white-space:pre-wrap}
 .out.error details{font:12px var(--sans);color:var(--c-555555, #555);margin-top:6px}.out.error pre{max-height:260px;overflow:auto;font:12px var(--mono)}
 .out h1,.out h2,.out h3{font-family:var(--sans)}
+.out figure[class^="plot-"]{margin-left:0;margin-right:0}   /* the browser gives a figure 40px at the left and the right; a plot uses the whole width of its cell */
 .out :is(h1,h2,h3,h4,h5,h6,p,ul,ol,blockquote,pre,table,figure):first-child{margin-top:0}
 .out :is(h1,h2,h3,h4,h5,h6,p,ul,ol,blockquote,pre,table,figure):last-child{margin-bottom:0}
 /* insert bars */
