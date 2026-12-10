@@ -981,13 +981,33 @@ display(DataTable(co));
 
 **Tiers.** Coordination has two tiers that can be switched off: `highlight` (the row under the pointer) and `select` (brushing and picking). Both are on by default: `Coordinator(penguins, {highlight: false})`. With a tier off, the charts do not offer it. A third tier, `filter`, is planned and not built yet.
 
-**One colour for all charts: `dye`.** `Coordinator(penguins, {dye: "species"})` gives every Lop chart that has no `fill` or `stroke` of its own the same colouring, and the same colours, even if a chart shows only some of the values (`colorBy` is the same option under another name: colour by a column). Each chart applies it to its own channel: as `stroke` in parallel coordinates and the star plot, as `fill` in the others. A `fill` or `stroke` written in a chart wins over it. It takes what Plot's `fill` takes: a column name, a function of the row `(d) => …`, an array with one value per row, a CSS colour, or `{value, scale}` (`scale: null`: the values are colours themselves, not categories for the colour scale). In the set charts it applies to the `attr` form only (with `sets` as tests the layers keep the colours of their sets), and parallel sets and the diagonal of the scatterplot matrix colour by a column. Plain Plot charts use it with `fill: co.dye` (a Plot channel with the column name as its label, so the legend and tooltips say "species"):
+**One colour for all charts: `dye`.** `Coordinator(penguins, {dye: "species"})` gives every Lop chart that has no `fill` or `stroke` of its own the same colouring, and the same colours, even if a chart shows only some of the values (`colorBy` is the same option under another name: colour by a column). Each chart applies it to its own channel: as `stroke` in parallel coordinates and the star plot, as `fill` in the others. A `fill` or `stroke` written in a chart wins over it. It takes what Plot's `fill` takes: a column name, a function of the row `(d) => …`, an array with one value per row, a CSS colour, or `{value, scale}` (`scale: null`: the values are colours themselves, not categories for the colour scale). In the set charts it applies to the `attr` form only (with `sets` as tests the layers keep the colours of their sets), and parallel sets and the diagonal of the scatterplot matrix colour by a column. **`dyeScale`** holds the options of the colour scale for all of them, as in a Plot `color` scale, all optional: `domain` (the values and their order; by default the sorted values), `range` or `scheme` (the colours), `legend` (a legend in every dyed chart) and the rest of Plot's colour options. A `color` written in a plot itself wins, key by key.
+
+```js
+const co = Coordinator(penguins, {
+  dye: "species",
+  dyeScale: {domain: ["Gentoo", "Adelie", "Chinstrap"], range: ["darkorange", "slateblue", "seagreen"], legend: true}
+});
+```
+
+Plain Plot charts use the dye with `fill: co.dye` (a Plot channel with the column name as its label, so the legend and tooltips say "species") and take the scale with `color: co.dyeScale`:
 
 ```js
 const co = Coordinator(penguins, {dye: "species"});
 display(Plot.plot({marks: [Lop.paracoords(co, {attr: ["flipper_length_mm", "body_mass_g"]})]}));   // coloured by species, no stroke needed
-display(Plot.plot({color: {legend: true}, marks: [Plot.dot(co.data, {x: "culmen_length_mm", y: "flipper_length_mm", fill: co.dye})]}));
+display(Plot.plot({color: {...co.dyeScale, legend: true}, marks: [Plot.dot(co.data, {x: "culmen_length_mm", y: "flipper_length_mm", fill: co.dye})]}));
 ```
+
+**More settings for all charts.** Like `dye`, these are defaults: the Coordinator holds them once, every Lop chart uses them, and an option written in a chart wins (for `labels` and `format` key by key).
+
+| Option | Meaning |
+|---|---|
+| `labels` | `{culmen_length_mm: "Bill length"}`: the names of columns in the charts. |
+| `format` | `{body_mass_g: ",.0f"}`: number formats (a d3 format string or a function) for tick labels and tooltips of the numeric charts. |
+| `tip` | `tip: true` for every chart that does not say otherwise (`tip: false` in a chart switches it off there). |
+| `title` | A column or a function `(d) => …` that gives a row its name in tooltips. In a plain Plot chart: `title: co.title`. |
+| `attr` | The default columns of the charts that have none: a list for the numeric charts (scatterplot matrix, parallel coordinates, star plot), or `{numeric: [...], categorical: [...]}` to give the categorical charts (parallel sets, UpSet, burger with `attr`) theirs. |
+| `where` | `(d) => …`: only these rows exist for all charts and the table. A chart cannot bring the others back; give it the data instead of `co` (then it is not linked). |
 
 **Plain Plot charts.** Any chart made with `Plot.plot` can join in. `Lop.highlight(co, mark)` wraps a mark that draws one element per row of `co.data` (dot, tick, text, rule, bar, cell, …): it shows the selection, the hovered row, and tells the other charts about the hover. `Lop.brush(co, {x, y})` is a mark that goes last in the chart: drag a rectangle (or give only `x` or only `y` for a band).
 

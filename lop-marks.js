@@ -16,23 +16,28 @@
 // dye (alias colorBy): one colour for the whole dataset: a column, a function of the row, an array (one value per row), {value, scale} or a CSS colour. Every Lop chart that
 // has no fill / stroke of its own uses it (as fill, or as stroke in parallel coordinates and the star plot), with the same colour domain; co.dye gives it to plain Plot charts.
 //   Coordinator(penguins, {dye: "species"})
-export function Coordinator(data, {resolve = "intersect", highlight = true, select = true, filter = false, dye, colorBy} = {}) {
+// Other static options, used by every Lop chart that has no setting of its own: labels {column: "name"}, format {column: ".1f" or a function}, tip, attr (the default columns:
+// a list for the numeric charts, or {numeric, categorical}), title (a column or a function of the row: the name in tooltips), where (a function of a row: only these rows exist for the charts).
+// dyeScale: the options of the colour scale for the dye, as in a Plot color scale, all optional: {domain, range, scheme, legend, …}; a color option of the plot itself wins.
+//   Coordinator(penguins, {dye: "species", dyeScale: {range: ["orange", "grey", "green"], legend: true}})
+export function Coordinator(data, {resolve = "intersect", highlight = true, select = true, filter = false, dye, colorBy, dyeScale, labels, title, format, tip, attr, where} = {}) {
   if (filter) throw new Error("Coordinator: the tier filter is not built yet (only highlight and select)");
   if (!["intersect", "union", "single"].includes(resolve)) throw new Error(`Coordinator: resolve "${resolve}" is unknown. Use "intersect" (default), "union" or "single".`);
-  const rows = Array.from(data ?? []), co = new EventTarget(), clauses = new Map(), subs = new Set(), hasCol = (c) => rows.some((r) => r && typeof r === "object" && c in r);   // clauses: chart -> the Set of rows its brush selects
+  if (where != null && typeof where !== "function") throw new Error("Coordinator: where is a function of a row, for example where: (d) => d.species !== \"Adelie\"");
+  const rows = Array.from(data ?? []).filter(where ?? (() => true)), co = new EventTarget(), clauses = new Map(), subs = new Set(), hasCol = (c) => rows.some((r) => r && typeof r === "object" && c in r);   // clauses: chart -> the Set of rows its brush selects
 
   // the shared colour: normalised to a column name, a function of the row or a CSS colour, plus the colour domain of a categorical one
   if (colorBy != null && dye != null) throw new Error("Coordinator: give dye or colorBy (the same option), not both");
-  let spec = dye ?? colorBy, colour = null, colourDomain = null, colourScale = true;
+  let spec = dye ?? colorBy, colour = null, colourDomain = null, colourLiteral = false;
   if (spec != null) {
-    if (typeof spec === "object" && !Array.isArray(spec) && !ArrayBuffer.isView(spec) && "value" in spec) { colourScale = spec.scale !== null; spec = spec.value; }
+    if (typeof spec === "object" && !Array.isArray(spec) && !ArrayBuffer.isView(spec) && "value" in spec) { colourLiteral = spec.scale === null; spec = spec.value; }
     if (Array.isArray(spec) || ArrayBuffer.isView(spec)) { const arr = spec, at = new Map(rows.map((r, i) => [r, i])); spec = (r) => arr[at.get(r)]; }
     if (typeof spec === "function") colour = spec;
     else if (typeof spec === "string" && rows.some((r) => r && typeof r === "object" && spec in r)) colour = spec;
     else if (typeof spec === "string" && (typeof CSS === "undefined" || !CSS.supports || CSS.supports("color", spec))) colour = spec;
     else throw new Error(`Coordinator: dye "${spec}" is neither a column of the data nor a CSS colour. Use a column name, a function of the row, an array with one value per row, or a colour.`);
     const get = typeof colour === "function" ? colour : rows.some((r) => r && typeof r === "object" && colour in r) ? (r) => r?.[colour] : null;
-    if (get && colourScale) {
+    if (get && !colourLiteral) {
       const vals = rows.map((r) => get(r)).filter((v) => v != null && v !== "");
       if (vals.length && vals.every((v) => typeof v === "string" || typeof v === "boolean")) colourDomain = [...new Set(vals)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
       colourDomain = colourDomain && colourDomain.length ? colourDomain : null;
@@ -50,10 +55,18 @@ export function Coordinator(data, {resolve = "intersect", highlight = true, sele
     if (resolve === "union") return new Set(sets.flatMap((x) => [...x]));
     return new Set([...sets[0]].filter((i) => sets.every((x) => x.has(i))));
   };
+  if (dyeScale != null && (typeof dyeScale !== "object" || Array.isArray(dyeScale))) throw new Error("Coordinator: dyeScale is an object with the options of a colour scale, for example {domain: [...], range: [...], legend: true}");
+  const scaleOptions = colour == null || colourLiteral ? (dyeScale ? Object.freeze({...dyeScale}) : undefined) : Object.freeze({...(colourDomain ? {domain: colourDomain} : {}), ...dyeScale});   // the domain (the values, sorted) unless given
+  // static options every chart uses unless it has its own: labels (column -> name), format (column -> number format), tip, attr (default columns), title (the name of a row)
+  for (const [k, v] of Object.entries({labels, format})) if (v != null && (typeof v !== "object" || Array.isArray(v))) throw new Error(`Coordinator: ${k} is an object with one entry per column, for example ${k}: {body_mass_g: ...}`);
+  if (attr != null && !Array.isArray(attr) && !(typeof attr === "object" && (attr.numeric || attr.categorical))) throw new Error("Coordinator: attr is a list of columns, or {numeric: [...], categorical: [...]}");
+  if (title != null && typeof title !== "function" && !(typeof title === "string" && rows.some((r) => r && typeof r === "object" && title in r))) throw new Error("Coordinator: title is a column of the data or a function of the row");
+  const titleFn = title == null ? undefined : typeof title === "function" ? title : (r) => r?.[title];
   Object.defineProperties(co, {
-    isCoordinator: {value: true}, data: {value: rows}, dyeSpec: {value: colour}, dyeDomain: {value: colourDomain}, dyeScale: {value: colourScale},
+    isCoordinator: {value: true}, data: {value: rows}, labels: {value: labels ? Object.freeze({...labels}) : undefined}, format: {value: format ? Object.freeze({...format}) : undefined}, tip: {value: tip}, attr: {value: attr}, title: {value: titleFn},   // title: (row) => name, for fill-like use in plain Plot charts: title: co.title
+    dyeSpec: {value: colour}, dyeLiteral: {value: colourLiteral}, dyeScale: {value: scaleOptions},   // dyeScale: the colour scale options (domain, range, scheme, legend …) every chart with this dye gets
     // for plain Plot charts: fill: co.dye (a Plot channel {value, label, scale}; a plain colour string for a constant colour)
-    dye: {value: colour == null ? undefined : typeof colour === "string" && !hasCol(colour) ? colour : {value: typeof colour === "function" ? (d, i) => colour(rows[i]) : (d, i) => rows[i]?.[colour], ...(typeof colour === "string" ? {label: colour} : {}), scale: colourScale ? "color" : null}},
+    dye: {value: colour == null ? undefined : typeof colour === "string" && !hasCol(colour) ? colour : {value: typeof colour === "function" ? (d, i) => colour(rows[i]) : (d, i) => rows[i]?.[colour], ...(typeof colour === "string" ? {label: colour} : {}), scale: colourLiteral ? null : "color"}},
     resolve: {value: resolve}, tiers: {value: Object.freeze({highlight: !!highlight, select: !!select, filter: false})},
     selection: {get: () => selection}, hover: {get: () => hovered},
     selected: {get: () => (selection ? rows.filter((_, i) => selection.has(i)) : [])},   // the selected rows (none: an empty array)
@@ -75,11 +88,22 @@ export function Coordinator(data, {resolve = "intersect", highlight = true, sele
 export function createLop(Plot, d3) {
   // options of a dot that may be a column name, a function or an array: they are read from the original row, not from the point the matrix draws
   const CHANNELS = new Set(["r", "fill", "fillOpacity", "stroke", "strokeOpacity", "strokeWidth", "opacity", "title", "href", "target", "ariaLabel", "symbol", "rotate", "z", "filter"]);
+  // the static options of the Coordinator (labels, format, tip, attr, title) for a chart that has none of its own; kind: "numeric" or "categorical" (which default columns it takes)
+  const withDefaults = (co, o, kind) => {
+    if (!co?.isCoordinator) return o;
+    const r = {};
+    if (co.labels) r.labels = {...co.labels, ...o.labels};
+    if (co.format && kind === "numeric") r.format = {...co.format, ...o.format};
+    if (o.tip === undefined && co.tip !== undefined) r.tip = co.tip;
+    if (o.attr === undefined && o.sets === undefined) { const a = Array.isArray(co.attr) ? (kind === "numeric" ? co.attr : undefined) : co.attr?.[kind]; if (a) r.attr = a; }
+    if (kind === "numeric" && o.title === undefined && co.title) r.title = co.title;
+    return Object.keys(r).length ? {...o, ...r} : o;
+  };
   // the Coordinator's dye for a chart that has no fill or stroke of its own (ch: the channel of this chart); columnOnly: only a column or a colour; attrOnly: not with sets given as tests
   const withColor = (co, o, ch, {columnOnly = false, attrOnly = false} = {}) => {
     const s = co?.dyeSpec;
     if (s == null || o.fill !== undefined || o.stroke !== undefined || (attrOnly && o.sets !== undefined) || (columnOnly && typeof s === "function")) return o;
-    const literal = co.dyeScale === false && !attrOnly && !columnOnly;   // {scale: null}: the values are colours themselves
+    const literal = co.dyeLiteral && !attrOnly && !columnOnly;   // {scale: null}: the values are colours themselves
     return {...o, [ch]: literal ? {value: s, scale: null} : s};
   };
   const plain = (v) => v && typeof v === "object" && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
@@ -168,8 +192,9 @@ export function createLop(Plot, d3) {
   function splom(data, o = {}) {
     const co = o.coordinator ?? (data?.isCoordinator ? data : null) ?? Coordinator(data);   // without a coordinator the chart is its own: brushing works in it alone
     const rows = Array.from(o.coordinator?.data ?? (data?.isCoordinator ? data.data : data) ?? []);
+    o = withDefaults(co, o, "numeric");
     const o0 = o; o = withColor(co, o, "fill"); const dyed = o !== o0;   // the colour of the Coordinator (dye), when the chart has none of its own
-    const {x: _x, y: _y, coordinator: _co, attr, parts = "all", diagonal = "none", grid = true, ticks = 3, size, labels = {}, axes = false, channels: userChannels = {}, tip, ...rest} = o;
+    const {x: _x, y: _y, coordinator: _co, attr, parts = "all", diagonal = "none", grid = true, ticks = 3, size, labels = {}, format = {}, axes = false, channels: userChannels = {}, tip, ...rest} = o;
     const has = (key) => rows.some((r) => r && typeof r === "object" && key in r);
     const cols = attr ?? (rows.length ? Object.keys(rows[0]).filter((k) => rows.some((r) => typeof r?.[k] === "number")).slice(0, 6) : []);
     if (!Array.isArray(cols) || cols.length < 2) throw new Error("Lop.splom: attr needs at least two columns, for example attr: [\"flipper_length_mm\", \"body_mass_g\"]");
@@ -192,7 +217,7 @@ export function createLop(Plot, d3) {
     const pad = 0.08;
     const u = (k, v) => pad + (1 - 2 * pad) * (ext[k][1] === ext[k][0] ? 0.5 : (v - ext[k][0]) / (ext[k][1] - ext[k][0]));
     const tk = cols.map((_, k) => d3.ticks(ext[k][0], ext[k][1], ticks));
-    const fmt = cols.map((_, k) => d3.tickFormat(ext[k][0], ext[k][1], ticks));
+    const fmt = cols.map((c, k) => (format[c] != null ? (typeof format[c] === "function" ? format[c] : d3.format(format[c])) : d3.tickFormat(ext[k][0], ext[k][1], ticks)));
     const name = (c) => labels[c] ?? label(c);
 
     // the points: one per row of the data and cell, with the position in the unit square of the cell
@@ -222,6 +247,7 @@ export function createLop(Plot, d3) {
     if (tip) {   // the tooltip shows the real values of the row (all attributes), not the rescaled x and y
       for (const c of cols) channels[c] = (p) => rows[p.k][c];
       const t = plain(tip) ? tip : {}, hide = {x: false, y: false};
+      for (const c of cols) if (format[c] != null) hide[c] = format[c];
       for (const k of ["fill", "stroke", "r", "fillOpacity", "opacity"]) if (typeof rest[k] === "string" && has(rest[k])) { channels[rest[k]] = wrap(rest[k]); hide[k] = false; }   // named after the column ("species"), not "fill"
       dot.tip = {...t, format: {...hide, ...t.format}};
     }
@@ -314,7 +340,7 @@ export function createLop(Plot, d3) {
 
     // what the plot needs: no axes of its own, the scales from 0 to n, and a size that fits the number of cells
     marks.margins = m; marks.aspect = 1; marks.fixedAspect = true;   // square: a height of your own can only make it smaller
-    marks.coordinator = co; marks.dyeDomain = dyed ? co.dyeDomain : null;
+    marks.coordinator = co; marks.dyeScale = dyed ? co.dyeScale : null;
     // Brushing: drag a rectangle in a cell (drag inside it to move it, a click takes it away). The rows inside are selected, in all cells and in every chart of the coordinator:
     // selected dots stay as they are, the others fade; the row(s) under the pointer are drawn big.
     marks.interact = (svg, st, {source}) => {
@@ -411,8 +437,9 @@ export function createLop(Plot, d3) {
   function paracoords(data, o = {}) {
     const co = o.coordinator ?? (data?.isCoordinator ? data : null) ?? Coordinator(data);   // without a coordinator the chart is its own: brushing works in it alone
     const rows = Array.from(o.coordinator?.data ?? (data?.isCoordinator ? data.data : data) ?? []);
+    o = withDefaults(co, o, "numeric");
     const o0 = o; o = withColor(co, o, "stroke"); const dyed = o !== o0;   // the colour of the Coordinator (dye), when the chart has none of its own
-    const {x: _x, y: _y, coordinator: _co, attr, ticks = 5, size, labels = {}, axes = false, aspect = 0.5, reorder = true, channels: userChannels = {}, tip, ...rest} = o;
+    const {x: _x, y: _y, coordinator: _co, attr, ticks = 5, size, labels = {}, format = {}, axes = false, aspect = 0.5, reorder = true, channels: userChannels = {}, tip, ...rest} = o;
     const has = (key) => rows.some((r) => r && typeof r === "object" && key in r);
     const cols = attr ?? (rows.length ? Object.keys(rows[0]).filter((k) => rows.some((r) => typeof r?.[k] === "number")).slice(0, 6) : []);
     if (!Array.isArray(cols) || cols.length < 2) throw new Error("Lop.paracoords: attr needs at least two columns, for example attr: [\"flipper_length_mm\", \"body_mass_g\"]");
@@ -423,7 +450,7 @@ export function createLop(Plot, d3) {
     const pad = 0.05;
     const u = (k, v) => pad + (1 - 2 * pad) * (ext[k][1] === ext[k][0] ? 0.5 : (v - ext[k][0]) / (ext[k][1] - ext[k][0]));
     const tk = cols.map((_, k) => d3.ticks(ext[k][0], ext[k][1], ticks));
-    const fmt = cols.map((_, k) => d3.tickFormat(ext[k][0], ext[k][1], ticks));
+    const fmt = cols.map((c, k) => (format[c] != null ? (typeof format[c] === "function" ? format[c] : d3.format(format[c])) : d3.tickFormat(ext[k][0], ext[k][1], ticks)));
     const name = (c) => labels[c] ?? label(c);
 
     // a row with a missing value in one of the attributes is left out
@@ -447,6 +474,7 @@ export function createLop(Plot, d3) {
     if (tip) {
       for (const c of cols) channels[c] = (p) => rows[p.k][c];
       const hide = {x: false, y: false, z: false};
+      for (const c of cols) if (format[c] != null) hide[c] = format[c];
       for (const k of ["stroke", "strokeOpacity", "opacity"]) if (typeof rest[k] === "string" && has(rest[k])) { channels[rest[k]] = wrap(rest[k]); hide[k] = false; }
       const t = plain(tip) ? tip : {};
       lineOpts.tip = {...t, format: {...hide, ...t.format}};
@@ -478,7 +506,7 @@ export function createLop(Plot, d3) {
     };
     marks.margins = m; marks.aspect = aspect;
     if (reorder) { marks.rebuild = (a) => paracoords(data, {...o0, attr: a, coordinator: co}); marks.attr = cols; marks.direction = "right"; }
-    marks.coordinator = co; marks.dyeDomain = dyed ? co.dyeDomain : null;
+    marks.coordinator = co; marks.dyeScale = dyed ? co.dyeScale : null;
     marks.interact = (svg, st, {source, margins}) => {   // brushing along the axes (a range on an axis; several axes: a row must be in all) and the look of selection and hover
       const mg = margins ?? m;   // the margins of this drawing
       const W = +svg.getAttribute("width"), H = +svg.getAttribute("height"), iw = W - mg.marginLeft - mg.marginRight, ih = H - mg.marginTop - mg.marginBottom;
@@ -566,8 +594,9 @@ export function createLop(Plot, d3) {
   function star(data, o = {}) {
     const co = o.coordinator ?? (data?.isCoordinator ? data : null) ?? Coordinator(data);
     const rows = Array.from(o.coordinator?.data ?? (data?.isCoordinator ? data.data : data) ?? []);
+    o = withDefaults(co, o, "numeric");
     const o0 = o; o = withColor(co, o, "stroke"); const dyed = o !== o0;   // the colour of the Coordinator (dye), when the chart has none of its own
-    const {x: _x, y: _y, coordinator: _co, attr, ticks = 3, size = 420, labels = {}, axes = false, channels: userChannels = {}, tip, rings = 2, ...rest} = o;
+    const {x: _x, y: _y, coordinator: _co, attr, ticks = 3, size = 420, labels = {}, format = {}, axes = false, channels: userChannels = {}, tip, rings = 2, ...rest} = o;
     const has = (key) => rows.some((r) => r && typeof r === "object" && key in r);
     const cols = attr ?? (rows.length ? Object.keys(rows[0]).filter((k) => rows.some((r) => typeof r?.[k] === "number")).slice(0, 6) : []);
     if (!Array.isArray(cols) || cols.length < 3) throw new Error("Lop.star: attr needs at least three columns, for example attr: [\"flipper_length_mm\", \"body_mass_g\", \"culmen_length_mm\"]");
@@ -579,7 +608,7 @@ export function createLop(Plot, d3) {
     const u = (k, v) => pad + (1 - 2 * pad) * (ext[k][1] === ext[k][0] ? 0.5 : (v - ext[k][0]) / (ext[k][1] - ext[k][0]));
     const ang = cols.map((_, i) => Math.PI / 2 - (2 * Math.PI * i) / n), cs = ang.map(Math.cos), sn = ang.map(Math.sin);
     const tk = cols.map((_, k) => d3.ticks(ext[k][0], ext[k][1], ticks));
-    const fmt = cols.map((_, k) => d3.tickFormat(ext[k][0], ext[k][1], ticks));
+    const fmt = cols.map((c, k) => (format[c] != null ? (typeof format[c] === "function" ? format[c] : d3.format(format[c])) : d3.tickFormat(ext[k][0], ext[k][1], ticks)));
     const name = (c) => labels[c] ?? label(c);
 
     const pts = [], kept = [];   // a row with a missing value is left out
@@ -603,6 +632,7 @@ export function createLop(Plot, d3) {
     if (tip) {
       for (const c of cols) channels[c] = (p) => rows[p.k][c];
       const hide = {x: false, y: false, z: false};
+      for (const c of cols) if (format[c] != null) hide[c] = format[c];
       for (const k of ["stroke", "fill", "strokeOpacity", "opacity"]) if (typeof rest[k] === "string" && has(rest[k])) { channels[rest[k]] = wrap(rest[k]); hide[k] = false; }
       const t = plain(tip) ? tip : {};
       lineOpts.tip = {...t, format: {...hide, ...t.format}};
@@ -639,7 +669,7 @@ export function createLop(Plot, d3) {
     const sides = (s) => cols.map((c, i) => (side(i) === s ? name(c) : ""));
     const m = {marginTop: 30, marginBottom: 30, marginLeft: Math.max(24, wide(sides("l"))), marginRight: Math.max(24, wide(sides("r")))};
     if (!axes) marks.push(new TakeAxesAway(m));
-    marks.margins = m; marks.aspect = 1; marks.fixedAspect = true; marks.coordinator = co; marks.dyeDomain = dyed ? co.dyeDomain : null;
+    marks.margins = m; marks.aspect = 1; marks.fixedAspect = true; marks.coordinator = co; marks.dyeScale = dyed ? co.dyeScale : null;
     marks.interact = (svg, st, {source}) => {   // brushing along a spoke (a range on an axis; several axes: a row must be in all) and the look of selection and hover
       const W = +svg.getAttribute("width"), H = +svg.getAttribute("height"), iw = W - m.marginLeft - m.marginRight, ih = H - m.marginTop - m.marginBottom;
       if (!(iw > 0 && ih > 0)) return null;
@@ -733,6 +763,7 @@ export function createLop(Plot, d3) {
   function parasets(data, o = {}) {
     const co = o.coordinator ?? (data?.isCoordinator ? data : null) ?? Coordinator(data);   // without a coordinator the chart is its own: selecting works in it alone
     const rows = Array.from(o.coordinator?.data ?? (data?.isCoordinator ? data.data : data) ?? []);
+    o = withDefaults(co, o, "categorical");
     const o0 = o; o = withColor(co, o, "fill", {columnOnly: true}); const dyed = o !== o0;   // the colour of the Coordinator (dye), when the chart has none of its own
     // fill: a column name colours the ribbons and category rectangles by it (a ribbon or bar whose rows have more than one value of it stays neutral); a CSS colour is a plain colour
     const fillCol = typeof o.fill === "string" && rows.some((r) => r && typeof r === "object" && o.fill in r) ? o.fill : null, plainFill = o.fill != null && !fillCol ? o.fill : "currentColor";
@@ -861,7 +892,7 @@ export function createLop(Plot, d3) {
     if (!axes) marks.push(new TakeAxesAway(m));
     marks.margins = m; marks.aspect = aspect;
     if (reorder) { marks.rebuild = (a) => parasets(data, {...o0, attr: a, coordinator: co}); marks.attr = cols; marks.direction = down ? "down" : "right"; }
-    marks.coordinator = co; marks.dyeDomain = dyed ? co.dyeDomain : null;
+    marks.coordinator = co; marks.dyeScale = dyed ? co.dyeScale : null;
     // Selecting: click a ribbon (all rows on that path of categories) or a bar (all rows with that category); Shift / Ctrl / Cmd adds or takes away; a click on the background clears.
     // Selected rows show as a darker part inside every ribbon and bar they touch (the share of selected rows), the rest of the chart fades. The same for the row(s) under the pointer.
     // The ribbons. Plot draws a ribbon as an area between two copies of a Bézier curve that are shifted sideways; where the ribbon runs diagonally it then looks thinner than at the
@@ -1097,6 +1128,7 @@ export function createLop(Plot, d3) {
   function upset(data, o = {}) {
     const co = o.coordinator ?? (data?.isCoordinator ? data : null) ?? Coordinator(data);
     const rows = Array.from(o.coordinator?.data ?? (data?.isCoordinator ? data.data : data) ?? []);
+    o = withDefaults(co, o, "categorical");
     const o0 = o; o = withColor(co, o, "fill", {attrOnly: true}); const dyed = o !== o0;   // the colour of the Coordinator (dye), when the chart has none of its own
     const {x: _x, y: _y, coordinator: _co, sets: setsOpt, attr: attrOpt, fill: fillOpt, order = "size", minSize = 1, limit = 30, labels = {}, tip, axes = false, barBaseColor = typeof fillOpt === "string" && !rows.some((r) => r && typeof r === "object" && fillOpt in r) ? fillOpt : "currentColor", barSelectionBaseColor = barBaseColor, fillOpacity = 0.3} = o;
     for (const [k, v] of Object.entries({barBaseColor, barSelectionBaseColor})) {
@@ -1145,7 +1177,7 @@ export function createLop(Plot, d3) {
     marks.push(Plot.text([{x: 0, y: B, t: "↑ rows in exactly this combination of sets"}], {x: "x", y: "y", text: "t", textAnchor: "start", lineAnchor: "top", fontSize: 10, fill: "currentColor", fillOpacity: 0.55}));
     const mm = {marginTop: 8, marginRight: 10, marginBottom: 8, marginLeft: Math.min(180, nameW) + gl};
     if (!axes) marks.push(new TakeAxesAway(mm));
-    marks.margins = mm; marks.aspect = hu / wu; marks.coordinator = co; marks.dyeDomain = dyed ? co.dyeDomain : null;
+    marks.margins = mm; marks.aspect = hu / wu; marks.coordinator = co; marks.dyeScale = dyed ? co.dyeScale : null;
     // Selecting and highlighting. The pointer position gives the combination (a column) or the set (a row of the matrix, to the left); the selected share is drawn inside the bars.
     marks.interact = (svg, st, {source}) => {
       const W = +svg.getAttribute("width"), H = +svg.getAttribute("height"), iw = W - mm.marginLeft - mm.marginRight, ih = H - mm.marginTop - mm.marginBottom;
@@ -1259,6 +1291,7 @@ export function createLop(Plot, d3) {
   function burger(data, o = {}) {
     const co = o.coordinator ?? (data?.isCoordinator ? data : null) ?? Coordinator(data);
     const rows = Array.from(o.coordinator?.data ?? (data?.isCoordinator ? data.data : data) ?? []);
+    o = withDefaults(co, o, "categorical");
     const o0 = o; o = withColor(co, o, "fill", {attrOnly: true}); const dyed = o !== o0;   // the colour of the Coordinator (dye), when the chart has none of its own
     const {tip, axes = false, fillOpacity = 0.85, fill: fillOpt} = o;
     const {fillFn, sets, groupNames, k, fvals, nv, fvIdx, fillLabel, combos, m, comboOf, bits, setRows} = analyse(rows, o, "Lop.burger");
@@ -1318,7 +1351,7 @@ export function createLop(Plot, d3) {
     marks.push(Plot.text(sets.map((s, j) => ({x: x0, y: rowTop(j) - RH / 2, t: s.name})), {x: "x", y: "y", text: "t", textAnchor: "end", dx: -8, fontSize: 11, fontWeight: "bold", fill: "currentColor", fillOpacity: 0.75, className: "lop-uattr"}));
     const mm = {marginTop: 8, marginRight: 10, marginBottom: 8, marginLeft: Math.min(180, nameW) + gl};
     if (!axes) marks.push(new TakeAxesAway(mm));
-    marks.margins = mm; marks.aspect = hu / wu; marks.coordinator = co; marks.dyeDomain = dyed ? co.dyeDomain : null;
+    marks.margins = mm; marks.aspect = hu / wu; marks.coordinator = co; marks.dyeScale = dyed ? co.dyeScale : null;
     marks.interact = (svg, st, {source}) => {
       const W = +svg.getAttribute("width"), H = +svg.getAttribute("height"), iw = W - mm.marginLeft - mm.marginRight, ih = H - mm.marginTop - mm.marginBottom;
       if (!(iw > 0 && ih > 0)) return null;
@@ -1578,8 +1611,8 @@ export function createLop(Plot, d3) {
       let defaults = {};
       for (const d of found) defaults = merge(defaults, d);
       const opts = merge(defaults, {...options, marks}), lay = layoutOf(marks), m = lay?.margins;
-      const dd = findMark(marks, "dyeDomain")?.dyeDomain;   // the colours of the Coordinator's dye are the same in every chart
-      if (dd && opts.color?.domain == null) opts.color = {...opts.color, domain: dd};
+      const dd = findMark(marks, "dyeScale")?.dyeScale;   // the colour scale of the Coordinator's dye (domain, range, legend …): the same in every chart, what the plot says itself wins
+      if (dd) opts.color = {...dd, ...opts.color};
       if (found.length && options.grid === true) delete opts.grid;   // the scales of a matrix are internal: its grid is the grid option of Lop.splom
       // the size for a total width w: without a height of your own the aspect of the chart gives it (1 for the matrix); with a height of your own that height is used,
       // and for the matrix, which stays square, it is the largest size that fits (the matrix gets narrower than the cell)
