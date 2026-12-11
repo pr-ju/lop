@@ -92,7 +92,7 @@ Lop is also the base for the coordination below: hand a Coordinator instead of t
 
 Charts and the Data table of one dataset can work together. One **Coordinator** holds the shared state: brush rows in parallel coordinates or a scatterplot matrix, click a ribbon or category in parallel sets, or click a row in the table, and the selection shows in every chart and in the summary charts of the table. The row under the pointer is highlighted everywhere, and the charts can be coloured by a column. Plain `Plot.plot` charts can join in with two helpers, `Lop.highlight` and `Lop.brush`. How selections combine (AND, OR, latest wins) and which interactions are on are options of the Coordinator. See [Linked Charts and Coordinated Interactions](#linked-charts-and-coordinated-interactions-the-coordinator).
 
-<img src="docs/screenshots/linked-charts.png" alt="Parallel coordinates, a scatterplot matrix and a Data table sharing one selection made with a Coordinator, whose code cell is shown: a brush on an axis selects rows in all of them" width="100%">
+<img src="docs/screenshots/linked-charts-options.png" alt="Parallel coordinates, a scatterplot matrix and a Data table sharing one selection made with a Coordinator, whose code cell with its colour and other static options is shown: a brush on an axis selects rows in all of them" width="100%">
 
 ### Stage and Edit Stage
 
