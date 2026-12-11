@@ -1346,6 +1346,7 @@ function makeCell(spec, before) {
       if (qCell === c) return;   // on the Stage: stay here
       const i = cells.indexOf(c); focusCell(cells[i + 1] ?? insert(i + 1, {type: "module", value: "", pinned: true}));
     } else if (e.key === "Backspace" && e.altKey && !ta.selectionStart && !ta.selectionEnd && cells.indexOf(c) > 0) { e.preventDefault(); mergeCells(cells[cells.indexOf(c) - 1], c); }
+    else if (e.code === "KeyK" && e.altKey && (e.ctrlKey || e.metaKey) && !e.shiftKey) { e.preventDefault(); pickColour(c); }
     else if (e.code === "KeyD" && e.ctrlKey && e.altKey && ta.selectionStart === ta.value.length && cells[cells.indexOf(c) + 1]) { e.preventDefault(); mergeCells(c, cells[cells.indexOf(c) + 1]); }
     else if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && /^Digit[123]$/.test(e.code)) { e.preventDefault(); if (c.type !== DT) setType(c, ["module", "text/markdown", "text/html"][+e.code.slice(5) - 1]); }
     else if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.code === "Comma") { e.preventDefault(); c.hidden = !c.hidden; syncUI(c); save(); }
@@ -1487,6 +1488,58 @@ function mergeCells(a, b) {   // the text of b joins the end of a; b goes away (
   const at = a.value.length + (a.value ? 1 : 0);
   a.value = a.value ? a.value + "\n" + b.value : b.value; a.ta.value = a.value; grow(a.ta);
   deleteCell(b); paint(a); run(a); a.ta.focus(); a.ta.setSelectionRange(at, at); save();
+}
+// Mod-Alt-K: a colour picker for the colour under the caret. The caret has to be inside a string that is a colour ("royalblue", "#4269d0", "rgb(…)"); the browser's own colour
+// chooser opens at the caret, and when it is closed the string is replaced by the chosen colour (a hex colour; the transparency of the old one stays). The change is one step of the editor's undo.
+function stringsIn(src) {   // the string literals of JavaScript code outside comments: [{from, to}] (the text between the quotes; templates with ${…} are left out)
+  const out = []; let i = 0;
+  while (i < src.length) {
+    const ch = src[i], nx = src[i + 1];
+    if (ch === "/" && nx === "/") { const e = src.indexOf("\n", i); i = e < 0 ? src.length : e; }
+    else if (ch === "/" && nx === "*") { const e = src.indexOf("*/", i + 2); i = e < 0 ? src.length : e + 2; }
+    else if (ch === '"' || ch === "'" || ch === "`") {
+      let j = i + 1, tpl = false;
+      while (j < src.length && src[j] !== ch) { if (src[j] === "\\") j++; else if (ch === "`" && src[j] === "$" && src[j + 1] === "{") tpl = true; else if (ch !== "`" && src[j] === "\n") break; j++; }
+      if (src[j] === ch && !tpl) out.push({from: i + 1, to: j});
+      i = j + 1;
+    } else i++;
+  }
+  return out;
+}
+const colourCtx = document.createElement("canvas").getContext("2d");
+function colourParts(text) {   // a CSS colour as {hex: "#rrggbb", alpha: "" | "cc"}, or null when the text is not a colour (or only a keyword / variable)
+  const t = text.trim();
+  if (!t || !CSS.supports("color", t) || /^(inherit|initial|unset|revert|revert-layer|currentcolor|none|transparent)$/i.test(t) || /var\(|url\(|calc\(|env\(/i.test(t)) return null;
+  colourCtx.fillStyle = "#000"; colourCtx.fillStyle = t;
+  const v = colourCtx.fillStyle;
+  if (v[0] === "#") return {hex: v, alpha: ""};
+  const m = v.match(/rgba?\(([^)]+)\)/); if (!m) return null;
+  const [r, g, b, a = 1] = m[1].split(",").map(Number);
+  return {hex: "#" + [r, g, b].map((x) => x.toString(16).padStart(2, "0")).join(""), alpha: a < 1 ? Math.round(a * 255).toString(16).padStart(2, "0") : ""};
+}
+const colourInput = Object.assign(document.createElement("input"), {type: "color"});
+Object.assign(colourInput.style, {position: "fixed", width: "1px", height: "1px", opacity: "0", pointerEvents: "none", border: "0", padding: "0"});
+document.body.append(colourInput);
+let colourEdit = null;
+colourInput.addEventListener("change", () => {
+  if (!colourEdit) return;
+  const {c, from, to, alpha} = colourEdit, ta = c.ta, text = colourInput.value + alpha;
+  ta.focus(); ta.setSelectionRange(from, to);
+  if (!document.execCommand("insertText", false, text)) { ta.setRangeText(text, from, to, "end"); ta.dispatchEvent(new Event("input")); }   // execCommand keeps the undo history
+  colourEdit.to = from + text.length;
+});
+function pickColour(c) {
+  if (!isCode(c.type)) return;
+  const ta = c.ta, pos = ta.selectionStart, lit = stringsIn(ta.value).find((l) => pos >= l.from && pos <= l.to && ta.selectionEnd <= l.to), parts = lit && colourParts(ta.value.slice(lit.from, lit.to));
+  if (!parts) return showToast(`Put the caret inside a colour, e.g. "royalblue" or "#4269d0", then press ${/Mac/.test(navigator.platform) ? "Cmd+Option+K" : "Ctrl+Alt+K"}`, false);
+  let rect = ta.getBoundingClientRect();   // the place of the caret in the highlighted text under the textarea (it has the same text); the whole editor if that is not visible
+  const w = document.createTreeWalker(c.code, NodeFilter.SHOW_TEXT); let n, left = pos;
+  while ((n = w.nextNode())) { if (left <= n.data.length) { const r = document.createRange(); r.setStart(n, left); r.collapse(true); const b = r.getClientRects()[0] ?? r.getBoundingClientRect(); if (b && (b.width || b.height)) rect = b; break; } left -= n.data.length; }
+  colourEdit = {c, from: lit.from, to: lit.to, alpha: parts.alpha};
+  colourInput.value = parts.hex;
+  colourInput.style.left = rect.left + "px"; colourInput.style.top = rect.bottom + "px";
+  if (colourInput.showPicker) { try { colourInput.showPicker(); return; } catch {} }
+  colourInput.click();
 }
 function toggleComment(c) {   // Mod-/: comment or uncomment the selected lines (JavaScript cells)
   if (!isCode(c.type)) return;

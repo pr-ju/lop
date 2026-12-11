@@ -3,6 +3,7 @@
 //   Lop.paracoords(data, {attr, stroke, tip, …})            parallel coordinates (Lop.pcp is the short name)
 //   Lop.star(data, {attr, stroke, fill, tip, …})            a star plot (parallel coordinates in a circular layout)
 //   Lop.parasets(data, {attr, layout, tip, …})              parallel sets (categories as bars, ribbons for the combinations)
+//   Lop.mosaic(data, {attr, split, fill, tip, …})            a mosaic plot (nested rectangles, as big as the number of rows with that path of categories)
 //   Lop.upset(data, {sets | attr, order, tip, …})                 an UpSet plot (the combinations of sets that the rows are in)
 //   Lop.burger(data, {sets | attr, fill, order, tip, …})        a burger chart (the combinations of sets as layered columns, as wide as they are big)
 //   Lop.plot({…})                                           like Plot.plot, and adds the plot settings the Lop marks need (no axes, the size of the matrix)
@@ -1055,6 +1056,158 @@ export function createLop(Plot, d3) {
     return marks;
   }
 
+  // Lop.mosaic(data, {attr, split, fill, gap, aspect, labels, order, tip, …}): a mosaic plot for categorical columns. The area is divided by the first column (one band
+  // per category, as wide as the share of rows), every band by the second column, and so on; the tiles at the end are as big as the number of rows with that path of
+  // categories. The direction of the divisions alternates (x, y, x, …): split: ["x", "y", "x"] sets it. Like the other Lop charts: Plot marks in an internal coordinate
+  // system (the unit square), fills the width of the cell, takes part in a Coordinator.
+  // fill: a column colours the tiles by it (a tile whose rows have more than one value stays neutral), or a CSS colour for all. order: {column: [values]} sets the order of the categories.
+  // Click a tile (the rows on that path), or the name of a category of the first column (all its rows); Shift / Ctrl / Cmd adds or takes away; a click on the background clears.
+  // The tiles are light like the ribbons of parallel sets, with a border in their colour (rounded corners). The selected share shows as a darker part from the bottom of every tile it touches, the rest fades.
+  function mosaic(data, o = {}) {
+    const co = o.coordinator ?? (data?.isCoordinator ? data : null) ?? Coordinator(data);
+    const rows = Array.from(o.coordinator?.data ?? (data?.isCoordinator ? data.data : data) ?? []);
+    o = withDefaults(co, o, "categorical");
+    const o0 = o; o = withColor(co, o, "fill", {columnOnly: true}); const dyed = o !== o0;
+    const has = (key) => rows.some((r) => r && typeof r === "object" && key in r);
+    const fillCol = typeof o.fill === "string" && has(o.fill) ? o.fill : null, plainFill = o.fill != null && !fillCol ? o.fill : null;
+    const {attr: cols, split: splitOpt, gap = 0.012, aspect = 0.75, tip, labels = {}, order = {}, fillOpacity = 0.25, axes = false, labelSize = 10} = o;
+    if (plainFill != null && (typeof plainFill !== "string" || (typeof CSS !== "undefined" && CSS.supports && !CSS.supports("color", plainFill)))) throw new Error(`Lop.mosaic: fill takes a column of the data or a CSS colour, not ${JSON.stringify(o.fill)}.`);
+    if (!Array.isArray(cols) || cols.length < 1) throw new Error("Lop.mosaic: attr needs at least one column, for example attr: [\"species\", \"island\", \"sex\"]");
+    for (const c of cols) if (!has(c)) throw new Error(`Lop.mosaic: the data has no column "${c}".`);
+    const D = cols.length, dirs = cols.map((_, d) => splitOpt?.[d] ?? (d % 2 ? "y" : "x")), name = (c) => labels[c] ?? label(c);
+    for (const d of dirs) if (d !== "x" && d !== "y") throw new Error(`Lop.mosaic: split takes "x" or "y" for every column, not ${JSON.stringify(d)}.`);
+    const cat = (r, c) => { const v = r?.[c]; return v == null || v === "" || (typeof v === "number" && Number.isNaN(v)) ? "unknown" : v; };
+    const key = (v) => String(v), N = rows.length;
+    if (!N) throw new Error("Lop.mosaic: the data has no rows.");
+    const cats = cols.map((c) => {
+      const seen = [...new Map(rows.map((r) => [key(cat(r, c)), cat(r, c)])).values()].sort((p, q) => (p === "unknown") - (q === "unknown") || d3.ascending(p, q));
+      const want = order[c];
+      return want ? [...want.filter((v) => seen.some((x) => key(x) === key(v))), ...seen.filter((x) => !want.some((v) => key(v) === key(x)))] : seen;
+    });
+    // the layout: every division leaves a gap between its parts (the bigger the gap, the earlier the division); y units are `aspect` as long on screen as x units
+    const tiles = [], top = [], tileOf = new Array(N);
+    const build = (idx, rect, d, path) => {
+      if (d === D) { for (const r of idx) tileOf[r] = tiles.length; tiles.push({path, ...rect, rows: idx, count: idx.length}); return; }
+      const parts = cats[d].map((v, j) => [j, idx.filter((r) => key(cat(rows[r], cols[d])) === key(v))]).filter(([, g]) => g.length);
+      const horiz = dirs[d] === "x", g = (gap * (D - d)) / D / (horiz ? 1 : aspect), S = horiz ? rect.x2 - rect.x1 : rect.y2 - rect.y1, avail = S - g * (parts.length - 1);
+      let pos = 0;
+      for (const [j, sub] of parts) {
+        const len = (avail * sub.length) / idx.length;
+        const r = horiz ? {x1: rect.x1 + pos, x2: rect.x1 + pos + len, y1: rect.y1, y2: rect.y2} : {x1: rect.x1, x2: rect.x2, y2: rect.y2 - pos, y1: rect.y2 - pos - len};
+        if (d === 0) top.push({j, v: cats[0][j], ...r, rows: sub});
+        build(sub, r, d + 1, [...path, j]);
+        pos += len + g;
+      }
+    };
+    build(rows.map((_, r) => r), {x1: 0, x2: 1, y1: 0, y2: 1}, 0, []);
+    const pct = (n) => `${n} of ${N} (${((100 * n) / N).toFixed(1)}%)`;
+    for (const t of tiles) {
+      const vs = new Map(); if (fillCol) for (const r of t.rows) vs.set(key(cat(rows[r], fillCol)), cat(rows[r], fillCol));
+      t.fv = vs.size === 1 ? [...vs.values()][0] : null;
+      t.text = `${t.path.map((j, d) => `${name(cols[d])}: ${cats[d][j]}`).join("\n")}\n${pct(t.count)}`;
+      t.t = t.path.slice(1).map((j, d) => String(cats[d + 1][j])).join("\n"); t.s = t.path.length > 2 ? String(cats[D - 1][t.path[D - 1]]) : "";   // the names of the categories inside a tile: all of them, one on each line, or only the last
+      t.cx = (t.x1 + t.x2) / 2; t.cy = (t.y1 + t.y2) / 2;
+    }
+    const coloured = fillCol ? tiles.filter((t) => t.fv != null) : [], neutral = fillCol ? tiles.filter((t) => t.fv == null) : tiles;
+    const marks = [Plot.rect([{x1: 0, x2: 1, y1: 0, y2: 1}], {x1: "x1", x2: "x2", y1: "y1", y2: "y2", fill: "none", stroke: "none"})];
+    if (coloured.length) marks.push(Plot.rect(coloured, {x1: "x1", x2: "x2", y1: "y1", y2: "y2", fill: "fv", fillOpacity, stroke: "fv", strokeWidth: 1.5, rx: 3, className: "lop-tiles"}));
+    if (neutral.length) marks.push(Plot.rect(neutral, {x1: "x1", x2: "x2", y1: "y1", y2: "y2", fill: plainFill ?? "currentColor", fillOpacity, stroke: plainFill ?? "currentColor", strokeOpacity: plainFill ? 1 : 0.5, strokeWidth: 1.5, rx: 3, className: "lop-tiles"}));
+    if (tip) marks.push(Plot.rect(tiles, {x1: "x1", x2: "x2", y1: "y1", y2: "y2", fill: "currentColor", fillOpacity: 0, title: "text", tip: plain(tip) ? tip : true}));
+    const inner = tiles.filter((t) => t.t);
+    const lab = {x: "cx", y: "cy", fontSize: labelSize, fill: "currentColor", fillOpacity: 0.85, pointerEvents: "none"}, innerShort = tiles.filter((t) => t.s);
+    if (inner.length) marks.push(Plot.text(inner, {...lab, text: "t", className: "lop-mlabels"}));
+    if (innerShort.length) marks.push(Plot.text(innerShort, {...lab, text: "s", className: "lop-mshort"}));
+    const halo = {fontSize: labelSize + 1, fill: "currentColor", stroke: "var(--c-ffffff, white)", strokeWidth: 3, className: "lop-mcat"};
+    const widest = d3.max(top, (b) => String(b.v).length) * 6.4 + 14;
+    if (dirs[0] === "x") marks.push(Plot.text(top.map((b) => ({x: (b.x1 + b.x2) / 2, y: 1, t: String(b.v)})), {x: "x", y: "y", text: "t", textAnchor: "middle", lineAnchor: "bottom", dy: -4, ...halo}));
+    else marks.push(Plot.text(top.map((b) => ({x: 0, y: (b.y1 + b.y2) / 2, t: String(b.v)})), {x: "x", y: "y", text: "t", textAnchor: "end", dx: -6, ...halo}));
+    marks.push(Plot.text([{x: 0, y: 1, t: name(cols[0])}], {x: "x", y: "y", text: "t", textAnchor: dirs[0] === "x" ? "start" : "end", lineAnchor: "bottom", dy: dirs[0] === "x" ? -22 : -4, dx: dirs[0] === "x" ? 0 : -6, fontSize: 11, fontWeight: "bold", fill: "currentColor", fillOpacity: 0.7, className: "lop-attr"}));
+    if (D > 1) marks.push(Plot.text([{x: 0, y: 0, t: "divided by " + cols.map((c, d) => `${name(c)} ${dirs[d] === "x" ? "→" : "↓"}`).join("  ")}], {x: "x", y: "y", text: "t", textAnchor: "start", lineAnchor: "top", dy: 8, fontSize: 10, fill: "currentColor", fillOpacity: 0.55}));
+    const yNames = dirs[0] === "x" ? cols.filter((_, d) => d > 0 && dirs[d] === "y").map(name).join(" · ") : "";   // the columns that divide the height: their names stand at the left, turned
+    if (yNames) marks.push(Plot.text([{x: 0, y: 0.5, t: yNames}], {x: "x", y: "y", text: "t", rotate: -90, textAnchor: "middle", dx: -14, fontSize: 11, fontWeight: "bold", fill: "currentColor", fillOpacity: 0.7, className: "lop-yname"}));
+    const m = {marginTop: dirs[0] === "x" ? 44 : 28, marginRight: 10, marginBottom: D > 1 ? 28 : 8, marginLeft: yNames ? 28 : dirs[0] === "y" ? Math.min(170, Math.max(widest, name(cols[0]).length * 6.8 + 14)) : 10};
+    if (!axes) marks.push(new TakeAxesAway(m));
+    marks.margins = m; marks.aspect = aspect; marks.coordinator = co; marks.dyeScale = dyed ? co.dyeScale : null;
+    marks.interact = (svg, st, {source}) => {
+      const W = +svg.getAttribute("width"), H = +svg.getAttribute("height"), iw = W - m.marginLeft - m.marginRight, ih = H - m.marginTop - m.marginBottom;
+      if (!(iw > 0 && ih > 0)) return null;
+      st.items ??= new Map();
+      const NS = "http://www.w3.org/2000/svg", layer = document.createElementNS(NS, "g");
+      layer.style.pointerEvents = "none";
+      const groups = [...svg.querySelectorAll("g.lop-tiles")];
+      (groups.at(-1) ?? svg).after(layer);
+      const PX = (x, y) => [m.marginLeft + x * iw, m.marginTop + (1 - y) * ih];
+      const colourOf = new Map();   // the colour of every coloured tile, read from the drawn rectangles
+      if (coloured.length && groups[0]) [...groups[0].querySelectorAll(":scope > rect")].forEach((e, n) => { if (coloured[n]) colourOf.set(coloured[n], e.getAttribute("fill")); });
+      // the names of the categories inside the tiles: all of them where they fit, else the last one, else none
+      const full = [...svg.querySelectorAll("g.lop-mlabels text")], short = [...svg.querySelectorAll("g.lop-mshort text")], shortOf = new Map(innerShort.map((t, n) => [t, short[n]]));
+      const wide = (txt) => Math.max(...String(txt).split("\n").map((l) => l.length)) * labelSize * 0.56 + 8;
+      if (full.length === inner.length && short.length === innerShort.length) inner.forEach((t, n) => {
+        const w = (t.x2 - t.x1) * iw, h = (t.y2 - t.y1) * ih, lines = t.t.split("\n").length, big = wide(t.t) <= w && h >= lines * (labelSize + 2) + 2, tiny = t.s && wide(t.s) <= w && h >= labelSize + 4;
+        full[n].style.display = big ? "" : "none"; if (shortOf.get(t)) shortOf.get(t).style.display = !big && tiny ? "" : "none";
+      });
+      const toSvg = (e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+      const at = (e) => {
+        const p = toSvg(e), u = (p.x - m.marginLeft) / iw, v = 1 - (p.y - m.marginTop) / ih;
+        const k = tiles.findIndex((t) => u >= t.x1 && u <= t.x2 && v >= t.y1 && v <= t.y2);
+        if (k >= 0) return {id: "t" + k, rows: tiles[k].rows};
+        const j = dirs[0] === "x" ? (v > 1 && v < 1 + 20 / ih ? top.findIndex((b) => u >= b.x1 && u <= b.x2) : -1) : (u < 0 && u > -(m.marginLeft - 6) / iw ? top.findIndex((b) => v >= b.y1 && v <= b.y2) : -1);
+        return j >= 0 ? {id: "c" + j, rows: top[j].rows} : null;
+      };
+      const commit = () => {
+        if (!st.items.size) return co.select(source, null);
+        const picked = new Set(); for (const list of st.items.values()) for (const r of list) picked.add(r);
+        co.select(source, picked);
+      };
+      const choose = (id, list, e) => {
+        if (!co.tiers.select) return;
+        const add = e.shiftKey || e.ctrlKey || e.metaKey;
+        if (add) { if (st.items.has(id)) st.items.delete(id); else st.items.set(id, list); }
+        else if (st.items.size === 1 && st.items.has(id)) st.items.clear();
+        else { st.items.clear(); st.items.set(id, list); }
+        commit();
+      };
+      svg.style.cursor = "default";
+      svg.addEventListener("click", (e) => {
+        const h = at(e);
+        if (h) choose(h.id, h.rows, e);
+        else if (co.tiers.select && st.items.size && !e.target.closest('g[aria-label="tip"]')) { st.items.clear(); commit(); }
+      });
+      let last = "";
+      svg.addEventListener("pointermove", (e) => {
+        if (e.buttons) return;
+        const h = at(e), id = h?.id ?? "";
+        svg.style.cursor = id && co.tiers.select ? "pointer" : "default";
+        if (id === last) return; last = id;
+        co.setHover(h ? h.rows : null);
+      });
+      svg.addEventListener("pointerleave", () => { if (last) { last = ""; co.setHover(null); } });
+      // the selected share of a tile: a part from its bottom edge, as high as the share of its rows that are in the set
+      const paint = (set, strength) => {
+        const n = new Array(tiles.length).fill(0);
+        for (const r of set) if (tileOf[r] !== undefined) n[tileOf[r]]++;
+        tiles.forEach((t, k) => {
+          if (!n[k]) return;
+          const [xa, ya] = PX(t.x1, t.y1), [xb, yb] = PX(t.x2, t.y2), h = (ya - yb) * (n[k] / t.count), colour = colourOf.get(t), e = document.createElementNS(NS, "rect");
+          for (const [a, v] of Object.entries({x: xa, y: ya - h, width: xb - xa, height: h, rx: 3, fill: colour ?? plainFill ?? "currentColor", "fill-opacity": strength * (colour || plainFill ? 1 : 0.6)})) e.setAttribute(a, v);
+          layer.append(e);
+        });
+      };
+      const restyle = () => {
+        if (st.items.size && !co.hasClause(source)) st.items.clear();
+        const sel = co.selection, hov = co.hover;
+        layer.replaceChildren();
+        for (const g of groups) { g.style.fillOpacity = sel ? 0.12 : ""; g.style.strokeOpacity = sel ? 0.3 : ""; }
+        if (sel) paint(sel, 0.9);
+        if (hov) paint(hov, 1);
+      };
+      return {restyle};
+    };
+    const w = 640;
+    marks.plotOptions = {x: {axis: null, domain: [0, 1]}, y: {axis: null, domain: [0, 1]}, width: w + m.marginLeft + m.marginRight, height: w * aspect + m.marginTop + m.marginBottom, ...m};
+    return marks;
+  }
+
   // Lop.upset(data, {sets, order, minSize, limit, labels, tip, …}): an UpSet plot (Lex et al. 2014): which combinations of sets the rows belong to. Bars above show how many rows
   // are in exactly one combination of sets (the matrix below marks the sets of it), bars at the left show the size of every set. Like the other Lop charts: Plot marks in an internal
   // coordinate system (one unit = one column = one row of the matrix), fills the width of the cell, takes part in a Coordinator.
@@ -1422,7 +1575,7 @@ export function createLop(Plot, d3) {
         if (st.items.size && !co.hasClause(source)) st.items.clear();
         const sel = co.selection, hov = co.hover;
         layer.replaceChildren();
-        for (const g of groups) g.style.fillOpacity = sel ? 0.12 : "";
+        for (const g of groups) { g.style.fillOpacity = sel ? 0.12 : ""; g.style.strokeOpacity = sel ? 0.3 : ""; }
         if (sel) paint(sel, 0.9);
         if (hov) paint(hov, 1);
       };
@@ -1690,5 +1843,5 @@ export function createLop(Plot, d3) {
     Plot.plot = hand;
   } catch {}
 
-  return {splom, paracoords, pcp: paracoords, star, parasets, upset, burger, highlight, brush, plot, Coordinator};
+  return {splom, paracoords, pcp: paracoords, star, parasets, mosaic, upset, burger, highlight, brush, plot, Coordinator};
 }

@@ -301,6 +301,7 @@ The shortcuts follow [Observable's](https://observablehq.github.io/documentation
 | **Mod-1 / Mod-2 / Mod-3** | Change the cell to JavaScript / Markdown / HTML. |
 | **Mod-,** | Show or hide the cell's output. |
 | **Mod-/** | Comment or uncomment the selected lines (JavaScript cells). |
+| **Mod-Alt-K** | *LOP:* with the caret inside a colour (`"royalblue"`, `"#4269d0"`, `"rgb(…)"`) open the browser's colour chooser; the colour you pick replaces the text (as a hex colour) when the chooser is closed. One undo step. |
 | **Ctrl-Shift-↑ / ↓** | Move the cell up or down by rows. |
 | **Alt-Shift-↑ / ↓** | Put the caret into the cell above / below. |
 | **Mod-S** | Save immediately. |
