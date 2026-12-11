@@ -755,7 +755,7 @@ export function createLop(Plot, d3) {
   // ribbons between the bars of neighbouring attributes (as wide as the number of rows that have both categories). Like Lop.splom: Plot marks in an internal
   // coordinate system (the attributes at x = 0, 1, 2, …; the height 0…1). No colour: the ribbons are grey (colour is kept for interaction).
   // layout: "tree" (default; a ribbon for every path of categories so far) or "layer" (a ribbon for every pair of neighbouring categories).
-  // curve: "bump" (S-shaped ribbons, default) or "linear" (straight edges, as in Plot's curve option).
+  // curve: "linear" (straight edges, default, as in Plot's curve option) or "bump" (S-shaped ribbons).
   // ribbonBaseColor, categoryBaseColor (the ribbons, the category rectangles; a CSS colour, default "currentColor"), ribbonSelectionBaseColor, categorySelectionBaseColor
   // (the selected share in them; default: the base colour).
   // fill: "species" (a column) colours by it, as in the other Lop charts (scale, legend). A ribbon or bar whose rows share one value gets its colour (tree layout with the colour
@@ -767,7 +767,7 @@ export function createLop(Plot, d3) {
     const o0 = o; o = withColor(co, o, "fill", {columnOnly: true}); const dyed = o !== o0;   // the colour of the Coordinator (dye), when the chart has none of its own
     // fill: a column name colours the ribbons and category rectangles by it (a ribbon or bar whose rows have more than one value of it stays neutral); a CSS colour is a plain colour
     const fillCol = typeof o.fill === "string" && rows.some((r) => r && typeof r === "object" && o.fill in r) ? o.fill : null, plainFill = o.fill != null && !fillCol ? o.fill : "currentColor";
-    const {x: _x, y: _y, coordinator: _co, fill: _fill, attr, layout = "tree", reorder = true, fillOpacity = 0.25, tip, labels = {}, order = {}, gap = 0.03, aspect = 0.6, axes = false, labelSize = 10, direction = "down", ribbonBaseColor = plainFill, categoryBaseColor = plainFill, curve = "bump"} = o;   // curve: "bump" (an S-shaped ribbon, default) or "linear" (straight edges: a parallelogram between the two bars)
+    const {x: _x, y: _y, coordinator: _co, fill: _fill, attr, layout = "tree", reorder = true, fillOpacity = 0.25, tip, labels = {}, order = {}, gap = 0.03, aspect = 0.6, axes = false, labelSize = 10, direction = "down", ribbonBaseColor = plainFill, categoryBaseColor = plainFill, curve = "linear"} = o;   // curve: "linear" (straight edges: a parallelogram between the two bars, default) or "bump" (an S-shaped ribbon)
     const {ribbonSelectionBaseColor = ribbonBaseColor, categorySelectionBaseColor = categoryBaseColor} = o;   // the selected share is drawn in the base colour unless it gets its own
     if (curve !== "bump" && curve !== "linear") throw new Error(`Lop.parasets: curve is "bump" (default) or "linear", not ${JSON.stringify(curve)}`);
     for (const [k, v] of Object.entries({ribbonBaseColor, categoryBaseColor, ribbonSelectionBaseColor, categorySelectionBaseColor})) {
