@@ -61,20 +61,34 @@
     display(Inputs.table(cars_again, {rows: 5}));
   </script>
   <script id="11" type="text/markdown">
+    ## JavaScript data into R
+    `R.set("name", value)` makes an R variable from a JavaScript value, the counterpart of `R.csv("name")`. Rows (an array of objects) become a `data.frame`, an array a vector, an object a list, a `Date` a `POSIXct`, and `null` becomes `NA`. The data travels in the request, so large tables are fine.
+  </script>
+  <script id="12" type="module" pinned>
+    const trips = [
+      {day: new Date("2026-01-05"), km: 12.5, mode: "bike"},
+      {day: new Date("2026-01-06"), km: 40, mode: "train"},
+      {day: new Date("2026-01-07"), km: null, mode: "bike"}
+    ];
+    await R.set("trips", trips);
+    display(await R`summary(trips)`.show());
+    display(`mean km (R): ${await R`mean(trips$km, na.rm = TRUE)`.json()}`);
+  </script>
+  <script id="13" type="text/markdown">
     ## Compatibility with Notebook Kit R cells
     This is not a fourth way to write R, it is only about notebooks that were written for the official Notebook Kit. There an R cell is a separate `Rscript` run: what the code writes to stdout is the value of the cell, read as the cell's `format` attribute (csv, json, svg, png, html, …), and `output="name"` makes that value a variable. LOP reads these attributes so that such notebooks open and run, as in the next cell. You never need them in LOP: use a plain R cell and `R.csv("name")` instead.
   </script>
-  <script id="12" type="text/x-r" pinned format="csv" output="iris_r">
+  <script id="14" type="text/x-r" pinned format="csv" output="iris_r">
     write.csv(head(iris, 4), stdout(), row.names = FALSE)
   </script>
-  <script id="13" type="module" pinned>
+  <script id="15" type="module" pinned>
     display(iris_r.length + " rows from the Kit-style cell");
   </script>
-  <script id="14" type="text/markdown">
+  <script id="16" type="text/markdown">
     ## Errors
     An R error is the error of the cell; the session stays alive.
   </script>
-  <script id="15" type="text/x-r" pinned>
+  <script id="17" type="text/x-r" pinned>
     stop("this cell fails on purpose")
   </script>
 </notebook>

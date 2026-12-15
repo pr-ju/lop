@@ -73,26 +73,41 @@
     ## Any JavaScript cell can read the session
     This cell has no Python code at all; it reads the variable `cars` that cell 3 made.
   </script>
-  <script id="11" type="module" pinned>
+  <script id="11" type="text/markdown">
+    ## JavaScript data into Python
+    `Py.set("name", value)` makes a Python variable from a JavaScript value, the counterpart of `Py.csv("name")`. Rows (an array of objects) become a **list of dicts**, an array a list, an object a dict, a `Date` a `datetime`, `null` `None`. For a pandas DataFrame add the option `{as: "dataframe"}`.
+  </script>
+  <script id="12" type="module" pinned>
+    const trips = [
+      {day: new Date("2026-01-05"), km: 12.5, mode: "bike"},
+      {day: new Date("2026-01-06"), km: 40, mode: "train"},
+      {day: new Date("2026-01-07"), km: null, mode: "bike"}
+    ];
+    await Py.set("trips", trips);                          // a list of dicts
+    await Py.set("trips_df", trips, {as: "dataframe"});    // a pandas DataFrame
+    display(await Py`type(trips).__name__ + " / " + type(trips_df).__name__`.json());
+    display(await Py`trips_df.groupby("mode").km.mean()`.show());
+  </script>
+  <script id="13" type="module" pinned>
     const cars_again = await Py.csv("cars");
     display(Inputs.table(cars_again, {rows: 5}));
   </script>
-  <script id="12" type="text/markdown">
+  <script id="14" type="text/markdown">
     ## Compatibility with Notebook Kit Python cells
     This is not a fourth way to write Python, it is only about notebooks that were written for the official Notebook Kit. There a Python cell is a separate run: what the code writes to stdout is the value of the cell, read as the cell's `format` attribute (csv, json, svg, png, html, …), and `output="name"` makes that value a variable. LOP understands those cells so that such notebooks open and run, but it runs them in the shared session.
   </script>
-  <script id="13" type="text/x-python" pinned format="json" output="data_py">
+  <script id="15" type="text/x-python" pinned format="json" output="data_py">
     import json
     print(json.dumps([{"a": 1}, {"a": 2}, {"a": 3}]))
   </script>
-  <script id="14" type="module" pinned>
+  <script id="16" type="module" pinned>
     display(data_py.length + " rows from the Kit-style cell");
   </script>
-  <script id="15" type="text/markdown">
+  <script id="17" type="text/markdown">
     ## Errors
     A Python error is the error of the cell (its last line first, the traceback below); the session stays alive.
   </script>
-  <script id="16" type="text/x-python" pinned>
+  <script id="18" type="text/x-python" pinned>
     print(1 / 0)
   </script>
 </notebook>

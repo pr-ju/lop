@@ -552,16 +552,54 @@ const rShow = (r) => {   // what the code printed and the plots it drew, as one 
   for (const svg of r.images ?? []) { const w = el("div"); w.append(svgImage(svg)); d.append(w); }
   return d;
 };
-const rLit = (v) => v == null ? "NULL" : typeof v === "boolean" ? (v ? "TRUE" : "FALSE")
-  : typeof v === "number" ? (Number.isNaN(v) ? "NaN" : Number.isFinite(v) ? String(v) : v > 0 ? "Inf" : "-Inf") : typeof v === "string" ? JSON.stringify(v)
-  : Array.isArray(v) && v.every((x) => x == null || ["number", "string", "boolean"].includes(typeof x)) ? `c(${v.map(rLit).join(", ")})`
-  : (() => { throw new Error("R`…` can insert numbers, text, booleans and arrays of them, not " + (Array.isArray(v) ? "this array" : typeof v)); })();
-// the same for Python: numbers, text, booleans, null, and arrays and plain objects of them (a list of objects is a list of dicts)
-const pyLit = (v) => v == null ? "None" : typeof v === "boolean" ? (v ? "True" : "False")
-  : typeof v === "number" ? (Number.isNaN(v) ? 'float("nan")' : Number.isFinite(v) ? String(v) : v > 0 ? 'float("inf")' : 'float("-inf")') : typeof v === "string" ? JSON.stringify(v)
-  : Array.isArray(v) ? `[${v.map(pyLit).join(", ")}]`
-  : v && Object.getPrototypeOf(v) === Object.prototype ? `{${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${pyLit(x)}`).join(", ")}}`
-  : (() => { throw new Error("Py`…` can insert numbers, text, booleans, null, arrays and plain objects of them, not " + typeof v); })();
+// JavaScript values as code of the language (template holes and R.set / Py.set). Numbers, text, booleans, null, dates, arrays and plain objects.
+const isoOf = (d) => d.toISOString();
+const isPlainRows = (v) => Array.isArray(v) && v.length > 0 && v.every((x) => x && Object.getPrototypeOf(x) === Object.prototype);
+const kindOfV = (x) => x == null ? null : x instanceof Date ? "date" : typeof x;
+function rLit(v) {
+  const str = (x) => JSON.stringify(x);
+  if (v == null) return "NULL";
+  if (v instanceof Date) return `as.POSIXct(${str(isoOf(v))}, format = "%Y-%m-%dT%H:%M:%OSZ", tz = "UTC")`;
+  if (ArrayBuffer.isView(v) && !(v instanceof DataView)) v = Array.from(v);
+  switch (typeof v) {
+    case "boolean": return v ? "TRUE" : "FALSE";
+    case "number": return Number.isNaN(v) ? "NaN" : Number.isFinite(v) ? String(v) : v > 0 ? "Inf" : "-Inf";
+    case "string": return str(v);
+  }
+  const vec = (items) => {   // values of one kind (nulls are NA) as an R vector
+    const kinds = new Set(items.map(kindOfV).filter((k) => k)), cell = (x) => x == null ? "NA" : rLit(x);
+    if (kinds.size > 1 && !(kinds.size === 2 && kinds.has("number") && kinds.has("string"))) return null;
+    if (kinds.has("object")) return null;
+    if (kinds.has("date")) return `as.POSIXct(c(${items.map((x) => x == null ? "NA" : str(isoOf(x))).join(", ")}), format = "%Y-%m-%dT%H:%M:%OSZ", tz = "UTC")`;
+    return `c(${items.map(cell).join(", ")})`;
+  };
+  if (Array.isArray(v)) {
+    if (isPlainRows(v)) {   // rows -> a data.frame
+      const keys = []; for (const r of v) for (const k of Object.keys(r)) if (!keys.includes(k)) keys.push(k);
+      const cols = keys.map((k) => { const c = vec(v.map((r) => r[k])); if (c == null) throw new Error(`The column "${k}" mixes kinds of values or holds objects: R can take numbers, text, booleans and dates in a column`); return `${str(k)} = ${c}`; });
+      return `data.frame(${cols.join(", ")}, check.names = FALSE, stringsAsFactors = FALSE)`;
+    }
+    if (!v.length) return "logical(0)";
+    return vec(v) ?? `list(${v.map(rLit).join(", ")})`;
+  }
+  if (Object.getPrototypeOf(v) === Object.prototype) return `list(${Object.entries(v).map(([k, x]) => `${str(k)} = ${rLit(x)}`).join(", ")})`;
+  throw new Error("R can take numbers, text, booleans, dates, arrays and plain objects, not " + typeof v);
+}
+// the same for Python: arrays and plain objects become lists and dicts (rows are a list of dicts)
+function pyLit(v) {
+  if (v == null) return "None";
+  if (v instanceof Date) return `__import__("datetime").datetime.fromisoformat(${JSON.stringify(isoOf(v).replace(/Z$/, "+00:00"))})`;
+  if (ArrayBuffer.isView(v) && !(v instanceof DataView)) v = Array.from(v);
+  switch (typeof v) {
+    case "boolean": return v ? "True" : "False";
+    case "number": return Number.isNaN(v) ? 'float("nan")' : Number.isFinite(v) ? String(v) : v > 0 ? 'float("inf")' : 'float("-inf")';
+    case "string": return JSON.stringify(v);
+  }
+  if (Array.isArray(v)) return `[${v.map(pyLit).join(", ")}]`;
+  if (Object.getPrototypeOf(v) === Object.prototype) return `{${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${pyLit(x)}`).join(", ")}}`;
+  throw new Error("Python can take numbers, text, booleans, null, dates, arrays and plain objects, not " + typeof v);
+}
+const VAR_NAME = {R: /^[A-Za-z.][A-Za-z0-9._]*$/, Py: /^[A-Za-z_][A-Za-z0-9_]*$/};
 const rParse = {csv: async (t) => (await builtinValue("d3")).csvParse(t, (await builtinValue("d3")).autoType), tsv: async (t) => (await builtinValue("d3")).tsvParse(t, (await builtinValue("d3")).autoType), json: (t) => JSON.parse(t)};
 function makeLang(L, cellId) {
   const lit = L.obj === "R" ? rLit : pyLit;
@@ -594,6 +632,14 @@ function makeLang(L, cellId) {
     image: async () => one((await latest()).images),
     images: async () => (await latest()).images.map(svgImage),
     show: async (code) => (code == null ? rShow(await latest()) : rShow(await call({code}))),
+    // JavaScript -> the session: the variable `name` gets the value (rows become a data.frame in R, a list of dicts in Python; {as: "dataframe"} makes a pandas DataFrame)
+    set: async (name, value, opts = {}) => {
+      if (!VAR_NAME[L.obj].test(name)) throw new Error(`"${name}" is not a name of ${L.obj === "R" ? "an R" : "a Python"} variable`);
+      if (opts.as && opts.as !== "dataframe") throw new Error(`${L.obj}.set: the option as can be "dataframe", not "${opts.as}"`);
+      let code = lit(value);
+      if (opts.as === "dataframe" && L.obj === "Py") code = `__import__("pandas").DataFrame(${code})`;
+      await call({code: L.obj === "R" ? `${name} <- ${code}` : `${name} = ${code}`, raw: true});
+    },
     raw: async (code, mime = "application/octet-stream") => { const r = await call({code, raw: true}); return new Response(new Blob([Uint8Array.from(atob(r.out), (ch) => ch.charCodeAt(0))], {type: mime})); },   // stdout as bytes (the Notebook Kit's own cells)
   });
 }

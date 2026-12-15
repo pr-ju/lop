@@ -46,8 +46,8 @@ options(warn = 1, device = function(...) grDevices::pdf(NULL), width = 100)   # 
 .lop_emit <- function(kind, name) {
   x <- get(name, envir = globalenv())
   if (kind == "json") cat(.lop_json(x))
-  else if (kind == "csv") utils::write.csv(.lop_df(x), stdout(), row.names = FALSE)
-  else utils::write.table(.lop_df(x), stdout(), sep = "\t", quote = FALSE, row.names = FALSE)
+  else if (kind == "csv") utils::write.csv(.lop_df(x), stdout(), row.names = FALSE, na = "")
+  else utils::write.table(.lop_df(x), stdout(), sep = "\t", quote = FALSE, row.names = FALSE, na = "")
 }
 .lop_run <- function(file, dir, mode) {
   if (mode == "exec") grDevices::svg(file.path(dir, "plot-%03d.svg"), width = 6, height = 4.2, onefile = FALSE)

@@ -1167,7 +1167,7 @@ const cars = await R`
 const m = await R`mean(mtcars$mpg[mtcars$cyl == ${n}])`.json();
 ```
 
-A hole (dollar sign and braces) inserts a number, text, boolean or array of them as R code.
+A hole (dollar sign and braces) inserts a number, text, boolean, date, array or plain object as R code (rows become a `data.frame`). For more than a few values use `R.set`, below.
 
 **What you can get back** (as methods of `R` for the notebook's session, or of an `R` template for that code alone):
 
@@ -1180,13 +1180,32 @@ A hole (dollar sign and braces) inserts a number, text, boolean or array of them
 | `R.show()` | What R printed and drew, as one element to `display`. |
 | ``R`code`.csv()``, ``.tsv()``, ``.json()``, ``.get()``, ``.text()``, ``.image()``, ``.images()``, ``.show()`` | The same for one piece of code. `.csv()`, `.tsv()`, `.json()` and `.get()` take the value of its last expression (or a variable name as the argument). Each call runs the code once. |
 
+**Sending data into R.** `R.set("name", value)` makes the variable `name` in the R session from a JavaScript value, the counterpart of `R.csv("name")`. The data travels in the request, so a large table is fine, and any JavaScript cell can read from one language and set into the other.
+
+```js
+const pens = await Py.csv("df");                  // Python -> JavaScript
+await R.set("pens", pens);                        // JavaScript -> R
+await R`summary(lm(mass ~ flipper, data = pens))`.show();
+```
+
+| JavaScript value | In R |
+|---|---|
+| array of objects (rows) | `data.frame` (a column of numbers, text, booleans or dates; missing values and `null` become `NA`) |
+| array of numbers, text or booleans | vector |
+| plain object | named `list` |
+| number, text, boolean | a single value |
+| `Date` | `POSIXct` (UTC) |
+| `null`, `undefined` | `NA` in a table, otherwise `NULL` |
+
+A text that only looks like a date stays text. A column that mixes numbers and text is refused with a message.
+
 In an R JS Hybrid cell, and in a JavaScript cell that uses `R`, `R.image()` and `R.text()` are the plot and the printed text of **that cell's own** latest R code. In any JavaScript cell `R.csv("name")` reads a variable from the session, even if the R code that made it is in another cell.
 
 **Order.** Cells that use R and are run together (Run all, opening a notebook) run one after the other in the order of the notebook; the cell after must wait for the one before it to finish. A cell that uses a variable of another cell runs when that value is there. Running one cell again runs only that cell, so the session holds what the cells have done so far: restart R when in doubt.
 
 **The Notebook Kit's own R cells** (`<script type="text/x-r" format="csv" output="df">`) are understood as well, so that Kit notebooks open: the code's stdout is the value of the cell, read as its `format` (`text`, `csv`, `tsv`, `json`, `html`, `xml`, `svg`, `png`, `jpeg`, `gif`, `webp`, `blob`, `buffer`), and `output` also makes it a notebook variable. LOP never needs these attributes. The Kit itself runs each R cell as a separate `Rscript -` when it builds a page, with no shared session and without the JavaScript lines.
 
-**Limits and safety.** JavaScript values cannot be passed into R yet, except as `${…}` holes. A value that is not a table (a model object) must be converted before `.csv()`, for example with `as.data.frame()`. Exported pages do not run R. R runs with your rights, and the server only accepts the request from its own page on `127.0.0.1` or `localhost`. Open only notebooks you trust.
+**Limits and safety.** JavaScript values go into R with `R.set` or as `${…}` holes. A value that is not a table (a model object) must be converted before `.csv()`, for example with `as.data.frame()`. Exported pages do not run R. R runs with your rights, and the server only accepts the request from its own page on `127.0.0.1` or `localhost`. Open only notebooks you trust.
 
 ### Python (optional)
 
@@ -1195,7 +1214,8 @@ Python works like R, with the same three ways to write it. It is **off by defaul
 ```sh
 npm run setup:python            # once: makes .venv-lop (in the project folder) with pandas, matplotlib and numpy
 node server.js --python         # or: npm run start:py
-                                # or: npm start -- --python    (add --rlang for R as well)
+                                # or: npm start -- --python
+node server.js --rlang --python # both languages: npm run start:all
 ```
 
 `npm run setup:python` needs Python 3.9 or newer on the computer (`python3`) and a network connection; it installs binary packages only (about 200 MB) and can be run again to update them. `.venv-lop` is ignored by git and can be deleted at any time. If the environment is missing, the server says so and Python stays off. If a package is missing in it, the server names it, and the cells work except for what needs it: `pandas` for data frames, `matplotlib` for plots.
@@ -1216,7 +1236,9 @@ const cars = await Py`
 const squares = await Py`[i * i for i in range(${n})]`.json();
 ```
 
-A hole (dollar sign and braces) inserts a number, text, boolean, `null` (as `None`), an array or a plain object of them as Python code, so a list of objects becomes a list of dicts.
+A hole (dollar sign and braces) inserts a number, text, boolean, `null` (as `None`), a date, an array or a plain object of them as Python code, so a list of objects becomes a list of dicts.
+
+**Sending data into Python:** `Py.set("name", value)` makes the variable `name` in the Python session from a JavaScript value, with the same rules as `R.set` (above): rows become a **list of dicts**, an object a `dict`, an array a `list`, a `Date` a `datetime` (UTC), `null` `None`. For a pandas DataFrame add the option: `Py.set("df", rows, {as: "dataframe"})`.
 
 **What you can get back** is the same as for R, with `Py` instead of `R`: `Py.csv("df")`, `Py.tsv("df")`, `Py.json("name")`, `Py.get("name")`, `Py.text()`, `Py.image()`, `Py.images()`, `Py.show()`, and the same methods on a template (`.csv()` takes the value of the last expression, or of the last assignment, or a variable name). `csv`/`tsv` accept a pandas DataFrame or Series (a named index, as after `groupby`, becomes a column), a list of dicts, a dict of lists, a list of lists, a numpy array or a list of values. `json` also takes dicts, lists, numpy values and dates; `NaN`, `NaT` and `None` become `null`. Plots are written as SVG. Order, `${…}` holes, the Notebook Kit's own cells with `format` and `output`, and the limits are as described for [R](#r-optional); a Python error shows its last line (the error) first and the rest of the traceback below it.
 
