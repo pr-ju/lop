@@ -22,7 +22,7 @@ It is compatible with the Observable ecosystem. Notebooks are stored in the stan
 >
 > The `readonly` attribute of the `<notebook>` element is **only partly supported**: the browser version hides the controls that change a notebook, but keyboard shortcuts still work and nothing stops another tool from changing the file. See [Readonly notebooks](#readonly-notebooks).
 >
-> LOP treats the cells above as JavaScript, so they fail with an error or do nothing when run. In the file they stay exactly as they are, so a notebook that uses them can still be opened here, edited elsewhere and opened again. See [Known limitations](#13-known-limitations).
+> LOP treats the cells above as JavaScript, so they fail with an error or do nothing when run. In the file they stay exactly as they are, so a notebook that uses them can still be opened here, edited elsewhere and opened again. See [Known limitations](#14-known-limitations).
 
 
 <img src="docs/screenshots/overview.png" alt="A notebook in LOP: an input, two charts side by side and a Data table" width="100%">
@@ -38,7 +38,7 @@ Several parts of the UI deliberately differ from Observable where those changes 
 - Integrated data exploration tools
 - The Stage: one cell big over the page, and the Edit Stage to change its code right there
 - A large built-in template catalogue
-- Optional R cells that share one R session with the notebook's JavaScript (switched on with `--rlang`)
+- Optional R cells that share one R session with the notebook's JavaScript (switched on with `--rlang`), and the same for Python with pandas and matplotlib (`--python`)
 
 ### Add Cell Menu
 
@@ -107,7 +107,7 @@ The **Basic statistics** cell (`Stats(data, options)`, from the Add cell menu un
 
 ### VS Code extension
 
-The project also provides code for a VS Code extension that lets you edit Notebook Kit files in VS Code (see [Using it in VS Code](#11-using-it-in-vs-code)). The extension is not yet published on the VS Code Marketplace, but it can be installed from source. Deliberately, it does not use the official VS Code notebook API, so that it can provide the new features described above.
+The project also provides code for a VS Code extension that lets you edit Notebook Kit files in VS Code (see [Using it in VS Code](#12-using-it-in-vs-code)). The extension is not yet published on the VS Code Marketplace, but it can be installed from source. Deliberately, it does not use the official VS Code notebook API, so that it can provide the new features described above.
 
 ### Status and feedback
 
@@ -124,12 +124,13 @@ LOP is open source and free for noncommercial use (see [License](#license)). It 
 5. [Lop Charts](#5-lop-charts)
 6. [The Data table](#6-the-data-table)
 7. [Customising the template catalogue](#7-customising-the-template-catalogue)
-8. [The notebook file format](#8-the-notebook-file-format)
-9. [Configuration](#9-configuration)
-10. [HTTP API](#10-http-api)
-11. [Using it in VS Code](#11-using-it-in-vs-code)
-12. [Project layout](#12-project-layout)
-13. [Known limitations](#13-known-limitations)
+8. [R and Python Integration](#8-r-and-python-integration)
+9. [The notebook file format](#9-the-notebook-file-format)
+10. [Configuration](#10-configuration)
+11. [HTTP API](#11-http-api)
+12. [Using it in VS Code](#12-using-it-in-vs-code)
+13. [Project layout](#13-project-layout)
+14. [Known limitations](#14-known-limitations)
 
 ---
 
@@ -149,7 +150,7 @@ npm start
 
 Open <http://127.0.0.1:3000> in your browser.
 
-**What happens on the first start.** The server creates a `notebooks/` folder and a `files/` folder next to `server.js`. The repository ships a first notebook, `notebooks/hello.onb.html` ("Hello LOP"), a short tour with examples: open it first. One more example notebook ships with it: `notebooks/penguin-explorer.onb.html` (a data table, a scatterplot, a histogram with a bins slider and a scatterplot matrix over the built-in `penguins` data), and `notebooks/R_in_LOP.onb.html` (R in LOP: the three ways to write R, with plots and tables; it needs the `--rlang` flag and R, see [R](#r-optional)).  If `notebooks/` contains no notebook at all, the server writes a small `hello.html` instead. That sample notebook has a Markdown heading, a slider (`view(Inputs.range(…))`) whose value is the number of bars in a Plot bar chart in the next cell, a LaTeX formula, and a button that increments a counter kept in a `Mutable` variable. It is worth opening once: it shows that changing the slider re-runs only the cells that depend on it.
+**What happens on the first start.** The server creates a `notebooks/` folder and a `files/` folder next to `server.js`. The repository ships a first notebook, `notebooks/hello.onb.html` ("Hello LOP"), a short tour with examples: open it first. More example notebooks ship with it: `notebooks/penguin-explorer.onb.html` (a data table, a scatterplot, a histogram with a bins slider and a scatterplot matrix over the built-in `penguins` data), and `notebooks/R_in_LOP.onb.html` (R in LOP: the three ways to write R, with plots and tables; it needs the `--rlang` flag and R, see [R](#r-optional)), and `notebooks/Python_in_LOP.onb.html` (the same for Python; it needs `--python` and the Python environment, see [Python](#python-optional)).  If `notebooks/` contains no notebook at all, the server writes a small `hello.html` instead. That sample notebook has a Markdown heading, a slider (`view(Inputs.range(…))`) whose value is the number of bars in a Plot bar chart in the next cell, a LaTeX formula, and a button that increments a counter kept in a `Mutable` variable. It is worth opening once: it shows that changing the slider re-runs only the cells that depend on it.
 
 > **A word on security.** A notebook cell is arbitrary JavaScript, and the server can read and write files in its folders. For that reason it only listens on `127.0.0.1`. Do not change `HOST` to expose it to a network, and only open notebooks you trust.
 
@@ -392,7 +393,8 @@ This is a first version, and it only hides things:
 | `text/vnd.graphviz` | DOT | A Graphviz diagram written in DOT. |
 | `text/x-typescript` | TS | TypeScript: the same as a JavaScript cell, with type annotations allowed. The types are removed, not checked. See [TypeScript cells](#typescript-cells). |
 | `text/x-r` | R | An R cell (the Notebook Kit's own type); with the `#JSHR>` first line an R JS Hybrid (badge HR). Only with `node server.js --rlang`; see [R](#r-optional). |
-| `application/vnd.observable.javascript` | OJS | Classic Observable JavaScript, such as `name = expression`. See [Known limitations](#13-known-limitations). |
+| `text/x-python` | Python | A Python cell (the Notebook Kit's own type); with the `#JSHR>` first line a Python JS Hybrid (badge HP). Only with `node server.js --python`; see [Python](#python-optional). |
+| `application/vnd.observable.javascript` | OJS | Classic Observable JavaScript, such as `name = expression`. See [Known limitations](#14-known-limitations). |
 | `application/x-datatable` | DT | The legacy stand-alone Data table cell. It is kept only so that older notebooks still open. New tables are made with `DataTable(…)` in a JS cell. |
 
 Markdown and HTML cells render when you leave them. Use the cell's ‹› button to show their source again.
@@ -419,75 +421,7 @@ LOP uses the Notebook Kit's own TypeScript mode for this, which **removes the ty
 - **Positions:** a syntax error is marked in the code like in a JavaScript cell. For an error that happens while the cell runs, the message does not point to a place in the code.
 - The editor colours TypeScript keywords (`interface`, `type`, `as`, the type names `string`, `number`, …), but it is the JavaScript highlighter, so complex type expressions look plain.
 
-### R (optional)
-
-R is **off by default**. Start the server with the flag `--rlang`:
-
-```sh
-node server.js --rlang          # or: npm start -- --rlang
-```
-
-The notebook `notebooks/R_in_LOP.onb.html` shows everything below with running examples. The server looks for `Rscript` (set `RSCRIPT=/path/to/Rscript` to name another one) and prints `R 4.x enabled`. If R is not installed it says so, and R stays off. With R on, three entries appear in the Add cell menu (the toolbar's *Add cell* and the **+** between the rows), after HTML: **R**, **R JS Hybrid** and **R in JavaScript**. They are not in the cell type menu and not in the *Add Example Chart* menu. The VS Code extension does not offer R.
-
-**One R session per notebook.** All R code of a notebook runs in the same R process: variables, loaded packages and models stay from cell to cell, as in a Jupyter notebook. The session starts when the first R code runs (a notebook that never uses R never starts R) and stops after 60 minutes without use, when the server stops, or with the **↻ Restart R** button of an R cell (then run the cells again). R's working directory is the folder of the notebook, so `read.csv("data.csv")` finds a file beside it.
-
-There are three ways to write R. They share the session and can be mixed.
-
-**1. An R cell** (type `text/x-r`, badge *R*): write R, and nothing else. What R prints and the plots it draws are shown under the cell, as in the R console. No settings.
-
-**2. An R JS Hybrid cell** (badge *HR*; Add cell → **R JS Hybrid**): R and JavaScript in one cell. A line `# JavaScript ----` switches to JavaScript, a line `# R ----` switches back, and the two can alternate:
-
-```r
-cars <- head(mtcars[, c("mpg", "cyl", "hp", "wt")], 12)
-plot(mpg ~ wt, data = cars)
-
-# JavaScript ----
-const cars_r = await R.csv("cars");          // an R variable as an array of objects
-display(await R.image());                    // the plot the R code drew
-display(Inputs.table(cars_r));
-
-# R ----
-r2 <- summary(lm(mpg ~ wt, data = mtcars))$r.squared
-# JavaScript ----
-display("R squared: " + (await R.json("r2")).toFixed(2));
-```
-
-You do not have to type the section line: at the start of a line, `#js` (or `#js>`, `#javascript`) offers **`# JavaScript ----`** and `#r` offers **`# R ----`**; Tab or Enter completes the line and moves to the next one, Esc closes the popup. A line you type yourself may be in any case and spacing, for example `#js ----`; it needs the four dashes at the end. A normal comment such as `# javascript is fun` is left alone.
-
-The JavaScript is ordinary JavaScript (`const` makes notebook variables, `display` shows things). The cell runs from top to bottom, and the whole cell runs again when a JavaScript variable it uses changes. **In a hybrid cell JavaScript is in charge:** nothing from R is shown by itself, you `display` what you want (`display(await R.show())` shows what R printed and plotted). The editor colours each part as R or JavaScript. The cell type menu switches a cell between *R* and *R JS Hybrid*; going back to *R* keeps the JavaScript lines as comments.
-
-**In the file** a hybrid cell is an ordinary `text/x-r` cell. Its first line is `#JSHR> R and JavaScript in one cell (LOP)` and every JavaScript line starts with `#JS> ` (a blank one with `#JS>`), so to R, RStudio and the Notebook Kit it is all comments: the R part runs there unchanged. LOP hides the first line and the prefixes in the editor. A `text/x-r` cell without the `#JSHR>` line is a plain R cell, and `#JS>` lines in it are only comments. This is how a Markdown cell with a text layout is saved too: a standard cell with a wrapper that only LOP reads.
-
-**3. R in a JavaScript cell** (Add cell → **R in JavaScript**). An `R` template literal runs R code; the method after it says what you want back. The R code is coloured as R in the editor.
-
-```js
-const cars = await R`
-  cars <- head(mtcars[, c("mpg", "cyl", "hp", "wt")], 12)
-  cars
-`.csv();
-const m = await R`mean(mtcars$mpg[mtcars$cyl == ${n}])`.json();
-```
-
-A hole (dollar sign and braces) inserts a number, text, boolean or array of them as R code.
-
-**What you can get back** (as methods of `R` for the notebook's session, or of an `R` template for that code alone):
-
-| Call | Result |
-|---|---|
-| `R.csv("name")`, `R.tsv("name")` | The R variable `name` (a data frame, matrix, table or vector) as an array of objects, numbers and dates typed. |
-| `R.json("name")`, `R.get("name")` | Any R value as JavaScript data: a data frame as an array of rows, a list as an object (named) or array, a vector as an array, one value as itself. Written without packages. |
-| `R.text()` | What R printed. |
-| `R.image()`, `R.images()` | The plot (or all plots) the R code drew, as `<img>` elements (SVG). `R.image()` throws if nothing was drawn. |
-| `R.show()` | What R printed and drew, as one element to `display`. |
-| ``R`code`.csv()``, ``.tsv()``, ``.json()``, ``.get()``, ``.text()``, ``.image()``, ``.images()``, ``.show()`` | The same for one piece of code. `.csv()`, `.tsv()`, `.json()` and `.get()` take the value of its last expression (or a variable name as the argument). Each call runs the code once. |
-
-In an R JS Hybrid cell, and in a JavaScript cell that uses `R`, `R.image()` and `R.text()` are the plot and the printed text of **that cell's own** latest R code. In any JavaScript cell `R.csv("name")` reads a variable from the session, even if the R code that made it is in another cell.
-
-**Order.** Cells that use R and are run together (Run all, opening a notebook) run one after the other in the order of the notebook; the cell after must wait for the one before it to finish. A cell that uses a variable of another cell runs when that value is there. Running one cell again runs only that cell, so the session holds what the cells have done so far: restart R when in doubt.
-
-**The Notebook Kit's own R cells** (`<script type="text/x-r" format="csv" output="df">`) are understood as well, so that Kit notebooks open: the code's stdout is the value of the cell, read as its `format` (`text`, `csv`, `tsv`, `json`, `html`, `xml`, `svg`, `png`, `jpeg`, `gif`, `webp`, `blob`, `buffer`), and `output` also makes it a notebook variable. LOP never needs these attributes. The Kit itself runs each R cell as a separate `Rscript -` when it builds a page, with no shared session and without the JavaScript lines.
-
-**Limits and safety.** JavaScript values cannot be passed into R yet, except as `${…}` holes. A value that is not a table (a model object) must be converted before `.csv()`, for example with `as.data.frame()`. Exported pages do not run R. R runs with your rights, and the server only accepts the request from its own page on `127.0.0.1` or `localhost`. Open only notebooks you trust.
+**R and Python cells** (types `text/x-r` and `text/x-python`) are described in [R and Python Integration](#8-r-and-python-integration).
 
 ### Files and imports
 
@@ -1177,7 +1111,120 @@ This is how a new example gets into the Add cell menu and into the Chart Collect
 
 **Shared sample data (optional).** `menu.json` may also contain a `datasets` object, and items may list the names they `needs`. LOP then inserts the dataset cell in front of the template if no cell defines that name yet. The shipped catalogue does not use it: its templates use the Notebook Kit's built-in sample datasets.
 
-## 8. The notebook file format
+---
+
+## 8. R and Python Integration
+
+R and Python cells are optional. They run on your computer in one session per notebook and per language, next to the JavaScript cells, and can hand their results (tables, values, plots) to JavaScript. Both are **off by default**: switch them on with `--rlang` and `--python` when you start the server, or with the settings `lop.r.enabled` and `lop.python.enabled` in the VS Code extension (see [Using it in VS Code](#12-using-it-in-vs-code)). The cell types are listed in [Cell types](#cell-types). Both languages offer the same three ways to write code (a plain cell, a JS Hybrid cell with JavaScript in it, and a template inside a JavaScript cell) and the same methods for the results; the sections below describe them.
+
+### R (optional)
+
+R is **off by default**. Start the server with the flag `--rlang`:
+
+```sh
+node server.js --rlang          # or: npm run start:r
+                                # or: npm start -- --rlang
+```
+
+The notebook `notebooks/R_in_LOP.onb.html` shows everything below with running examples. The server looks for `Rscript` (set `RSCRIPT=/path/to/Rscript` to name another one) and prints `R 4.x enabled`. If R is not installed it says so, and R stays off. With R on, three entries appear in the Add cell menu (the toolbar's *Add cell* and the **+** between the rows), after HTML: **R**, **R JS Hybrid** and **R in JavaScript**. They are not in the cell type menu and not in the *Add Example Chart* menu. The VS Code extension offers R with its own settings (see above).
+
+**One R session per notebook.** All R code of a notebook runs in the same R process: variables, loaded packages and models stay from cell to cell, as in a Jupyter notebook. The session starts when the first R code runs (a notebook that never uses R never starts R) and stops after 60 minutes without use, when the server stops, or with the **↻ Restart R** button of an R cell (then run the cells again). R's working directory is the folder of the notebook, so `read.csv("data.csv")` finds a file beside it.
+
+There are three ways to write R. They share the session and can be mixed.
+
+**1. An R cell** (type `text/x-r`, badge *R*): write R, and nothing else. What R prints and the plots it draws are shown under the cell, as in the R console. No settings.
+
+**2. An R JS Hybrid cell** (badge *HR*; Add cell → **R JS Hybrid**): R and JavaScript in one cell. A line `# JavaScript ----` switches to JavaScript, a line `# R ----` switches back, and the two can alternate:
+
+```r
+cars <- head(mtcars[, c("mpg", "cyl", "hp", "wt")], 12)
+plot(mpg ~ wt, data = cars)
+
+# JavaScript ----
+const cars_r = await R.csv("cars");          // an R variable as an array of objects
+display(await R.image());                    // the plot the R code drew
+display(Inputs.table(cars_r));
+
+# R ----
+r2 <- summary(lm(mpg ~ wt, data = mtcars))$r.squared
+# JavaScript ----
+display("R squared: " + (await R.json("r2")).toFixed(2));
+```
+
+You do not have to type the section line: at the start of a line, `#js` (or `#js>`, `#javascript`) offers **`# JavaScript ----`** and `#r` offers **`# R ----`**; Tab or Enter completes the line and moves to the next one, Esc closes the popup. A line you type yourself may be in any case and spacing, for example `#js ----`; it needs the four dashes at the end. A normal comment such as `# javascript is fun` is left alone.
+
+The JavaScript is ordinary JavaScript (`const` makes notebook variables, `display` shows things). The cell runs from top to bottom, and the whole cell runs again when a JavaScript variable it uses changes. **In a hybrid cell JavaScript is in charge:** nothing from R is shown by itself, you `display` what you want (`display(await R.show())` shows what R printed and plotted). The editor colours each part as R or JavaScript. The cell type menu switches a cell between *R* and *R JS Hybrid*; going back to *R* keeps the JavaScript lines as comments.
+
+**In the file** a hybrid cell is an ordinary `text/x-r` cell. Its first line is `#JSHR> R and JavaScript in one cell (LOP)` and every JavaScript line starts with `#JS> ` (a blank one with `#JS>`), so to R, RStudio and the Notebook Kit it is all comments: the R part runs there unchanged. LOP hides the first line and the prefixes in the editor. A `text/x-r` cell without the `#JSHR>` line is a plain R cell, and `#JS>` lines in it are only comments. This is how a Markdown cell with a text layout is saved too: a standard cell with a wrapper that only LOP reads.
+
+**3. R in a JavaScript cell** (Add cell → **R in JavaScript**). An `R` template literal runs R code; the method after it says what you want back. The R code is coloured as R in the editor.
+
+```js
+const cars = await R`
+  cars <- head(mtcars[, c("mpg", "cyl", "hp", "wt")], 12)
+  cars
+`.csv();
+const m = await R`mean(mtcars$mpg[mtcars$cyl == ${n}])`.json();
+```
+
+A hole (dollar sign and braces) inserts a number, text, boolean or array of them as R code.
+
+**What you can get back** (as methods of `R` for the notebook's session, or of an `R` template for that code alone):
+
+| Call | Result |
+|---|---|
+| `R.csv("name")`, `R.tsv("name")` | The R variable `name` (a data frame, matrix, table or vector) as an array of objects, numbers and dates typed. |
+| `R.json("name")`, `R.get("name")` | Any R value as JavaScript data: a data frame as an array of rows, a list as an object (named) or array, a vector as an array, one value as itself. Written without packages. |
+| `R.text()` | What R printed. |
+| `R.image()`, `R.images()` | The plot (or all plots) the R code drew, as `<img>` elements (SVG). `R.image()` throws if nothing was drawn. |
+| `R.show()` | What R printed and drew, as one element to `display`. |
+| ``R`code`.csv()``, ``.tsv()``, ``.json()``, ``.get()``, ``.text()``, ``.image()``, ``.images()``, ``.show()`` | The same for one piece of code. `.csv()`, `.tsv()`, `.json()` and `.get()` take the value of its last expression (or a variable name as the argument). Each call runs the code once. |
+
+In an R JS Hybrid cell, and in a JavaScript cell that uses `R`, `R.image()` and `R.text()` are the plot and the printed text of **that cell's own** latest R code. In any JavaScript cell `R.csv("name")` reads a variable from the session, even if the R code that made it is in another cell.
+
+**Order.** Cells that use R and are run together (Run all, opening a notebook) run one after the other in the order of the notebook; the cell after must wait for the one before it to finish. A cell that uses a variable of another cell runs when that value is there. Running one cell again runs only that cell, so the session holds what the cells have done so far: restart R when in doubt.
+
+**The Notebook Kit's own R cells** (`<script type="text/x-r" format="csv" output="df">`) are understood as well, so that Kit notebooks open: the code's stdout is the value of the cell, read as its `format` (`text`, `csv`, `tsv`, `json`, `html`, `xml`, `svg`, `png`, `jpeg`, `gif`, `webp`, `blob`, `buffer`), and `output` also makes it a notebook variable. LOP never needs these attributes. The Kit itself runs each R cell as a separate `Rscript -` when it builds a page, with no shared session and without the JavaScript lines.
+
+**Limits and safety.** JavaScript values cannot be passed into R yet, except as `${…}` holes. A value that is not a table (a model object) must be converted before `.csv()`, for example with `as.data.frame()`. Exported pages do not run R. R runs with your rights, and the server only accepts the request from its own page on `127.0.0.1` or `localhost`. Open only notebooks you trust.
+
+### Python (optional)
+
+Python works like R, with the same three ways to write it. It is **off by default** and runs in an environment of its own, so nothing is installed into your system Python. Set it up once, then start the server with `--python`:
+
+```sh
+npm run setup:python            # once: makes .venv-lop (in the project folder) with pandas, matplotlib and numpy
+node server.js --python         # or: npm run start:py
+                                # or: npm start -- --python    (add --rlang for R as well)
+```
+
+`npm run setup:python` needs Python 3.9 or newer on the computer (`python3`) and a network connection; it installs binary packages only (about 200 MB) and can be run again to update them. `.venv-lop` is ignored by git and can be deleted at any time. If the environment is missing, the server says so and Python stays off. If a package is missing in it, the server names it, and the cells work except for what needs it: `pandas` for data frames, `matplotlib` for plots.
+
+The notebook `notebooks/Python_in_LOP.onb.html` shows everything below with running examples.
+
+**One Python session per notebook** (started when its first Python code runs, stopped after an hour without use, with the *Restart* button of a Python cell, or when the server stops). Variables and imports stay from cell to cell. The session runs in the folder of the notebook, so modules next to it can be imported.
+
+- **A Python cell** (type `text/x-python`, badge *Py*; Add cell → **Python**): what it prints is shown, and so is the value of its last expression (as in Jupyter, unless the line ends with `;`), and every matplotlib figure it draws.
+- **A Python JS Hybrid cell** (badge *HP*; Add cell → **Python JS Hybrid**): Python and JavaScript in one cell, written exactly like the R JS Hybrid: `# JavaScript ----` switches to JavaScript, `# Python ----` switches back (`#js` and `#py` offer the section lines). In the file it is a `text/x-python` cell whose first line is `#JSHR> Python and JavaScript in one cell (LOP)` and whose JavaScript lines start with `#JS> `, so that Python and the Notebook Kit see only comments.
+- **Python in a JavaScript cell** (Add cell → **Python in JavaScript**): a `Py` template runs Python code, the method after it says what you want back. The code is coloured as Python, and a template written with indentation works.
+
+```js
+const cars = await Py`
+  import pandas as pd
+  pd.DataFrame({"x": range(1, 9), "y": [2, 3, 5, 4, 8, 9, 7, 12]})
+`.csv();
+const squares = await Py`[i * i for i in range(${n})]`.json();
+```
+
+A hole (dollar sign and braces) inserts a number, text, boolean, `null` (as `None`), an array or a plain object of them as Python code, so a list of objects becomes a list of dicts.
+
+**What you can get back** is the same as for R, with `Py` instead of `R`: `Py.csv("df")`, `Py.tsv("df")`, `Py.json("name")`, `Py.get("name")`, `Py.text()`, `Py.image()`, `Py.images()`, `Py.show()`, and the same methods on a template (`.csv()` takes the value of the last expression, or of the last assignment, or a variable name). `csv`/`tsv` accept a pandas DataFrame or Series (a named index, as after `groupby`, becomes a column), a list of dicts, a dict of lists, a list of lists, a numpy array or a list of values. `json` also takes dicts, lists, numpy values and dates; `NaN`, `NaT` and `None` become `null`. Plots are written as SVG. Order, `${…}` holes, the Notebook Kit's own cells with `format` and `output`, and the limits are as described for [R](#r-optional); a Python error shows its last line (the error) first and the rest of the traceback below it.
+
+**Safety.** As with R, Python runs with your rights, the server only accepts requests from its own page, and exported pages do not run Python.
+
+---
+
+## 9. The notebook file format
 
 A notebook is a plain HTML file. Cells are `<script>` elements inside `<notebook>`:
 
@@ -1204,7 +1251,7 @@ A notebook is a plain HTML file. Cells are `<script>` elements inside `<notebook
 - A literal `</script>` inside a cell's source is escaped when saving and restored when loading. Cell sources are indented by four spaces in the file and unindented on load.
 - Notebook names are the file names without `.html`. They may not contain slashes or start with a dot.
 
-## 9. Configuration
+## 10. Configuration
 
 Everything is configured through environment variables, all optional:
 
@@ -1217,13 +1264,13 @@ Everything is configured through environment variables, all optional:
 | `TEMPLATES` | `./templates` | The folder with the Add cell menu catalogue. |
 | `RSCRIPT` | `Rscript` | The R to use for R cells (only with the `--rlang` flag; see [R](#r-optional)). |
 
-The one command-line flag is **`--rlang`**: `node server.js --rlang` switches the R cells on (if R is installed).
+Two command-line flags: **`--rlang`** (`node server.js --rlang`) switches the R cells on (if R is installed), **`--python`** switches the Python cells on (after `npm run setup:python`). They can be combined.
 
 ```sh
 NOTEBOOKS=~/analysis FILES=~/analysis/data PORT=4000 npm start
 ```
 
-## 10. HTTP API
+## 11. HTTP API
 
 The page talks to the server through a small JSON API. You do not need it for normal use, but it is handy for scripts and tests.
 
@@ -1246,6 +1293,7 @@ The page talks to the server through a small JSON API. You do not need it for no
 | `POST /api/notebooks/:name/rename` | Rename a notebook's file. Body: `{"to": "new name"}`. Answers 409 if the name is taken. |
 | `POST /api/r/run` | Run R code in the notebook's R session (only with `--rlang`, only from the server's own page). Body `{nb, code, raw?, want?, name?}`; answers `{ok, text, images, data?, out?, err}`: printed text, plots as SVG, and with `want` `csv`/`tsv`/`json` the variable `name` (default: the last value) serialised, with `raw` stdout as base64. |
 | `POST /api/r/restart` | Stop the notebook's R session. Body `{nb}`; answers `{stopped}`. |
+| `POST /api/py/run`, `POST /api/py/restart` | The same for the notebook's Python session (only with `--python`). |
 | `POST /api/transpile` | Compile one cell with Notebook Kit's `transpile()`. The result is a generated ES module that the page then loads, so `import.meta` and relative URLs work inside cells. |
 | `GET /api/files` | The `.csv`, `.tsv` and `.json` files that the Data table's source menu offers. |
 | `POST /api/files` | Add a data file to the `files/` folder: body `{name, data}` with the file content as base64. With `dir` (a folder of the project, `"."` for the project folder itself) it goes there instead. Never overwrites (`x.csv` becomes `x-2.csv`); returns the stored name. |
@@ -1253,7 +1301,7 @@ The page talks to the server through a small JSON API. You do not need it for no
 | `GET /api/export/:name` | The notebook as a stand-alone page (the preview). With `?download=1` the data files are embedded and the page is sent as a file. |
 | `GET /files/<path>` | A data file or local module for `FileAttachment` and `import`. With `?nb=<notebook name>` the folder of that notebook is searched first. |
 
-## 11. Using it in VS Code
+## 12. Using it in VS Code
 
 The editor also exists as a VS Code extension (folder `vscode/`). It opens files that end in **`.onb.html`** or **`.onb`** in the same notebook editor, inside an editor tab; every other `.html` file opens as usual. There is no server: the page and the extension talk by messages, and the extension answers them with the same code (`core.js`) that `server.js` uses.
 
@@ -1283,23 +1331,26 @@ Then *Extensions → … → Install from VSIX…*. For development, open the `v
 | Data table **Export** (CSV) | Browser download | A *Save As* dialog. |
 | Page **Export** | Hidden button | Command **LOP: Export as HTML Page…** |
 | Editing the file elsewhere | – | Changes from the text editor, undo/redo or git appear in the notebook after a moment. |
+| R and Python cells | Flags `--rlang` and `--python` | Settings `lop.r.enabled` and `lop.python.enabled` (and `lop.r.path`, `lop.python.path`), plus the commands *Check R*, *Check Python environment* and *Set up Python environment*; see [vscode/README.md](vscode/README.md#r-and-python-cells-optional). |
 | Data folder | `FILES` | Setting `lop.filesFolder` (default `files`, relative to the workspace folder); the notebook's own folder is searched too. |
 
-**Commands:** *New LOP Notebook*, *Export as HTML Page…*, *Show Log* (errors from the page are written there).
+**Commands:** *New LOP Notebook*, *Export as HTML Page…*, *Show Log* (errors from the page are written there), *Check R*, *Check Python environment*, *Set up Python environment*.
 
 **Worth knowing.** The extension is switched off in untrusted workspaces, because cells are programs. The runtime, the editor, the page font (Poppins) and the standard library's packages (d3, Plot, Inputs, htl, lodash, Arquero, Arrow, topojson, KaTeX, Graphviz, Mermaid, Vega / Vega-Lite, SQLite, Leaflet, JSZip, ExcelJS) are bundled, so notebooks that use only these work offline. Still loaded from the CDN, so they need a connection: `npm:` / `jsr:` imports, your own `require("package")` calls for other packages, and DuckDB. A local module in `files/` is loaded as it is: an `npm:` import *inside* it is not rewritten. In the VS Code version the notebook keeps its light look in every colour theme.
 
 **Tests.** `cd vscode && npm test` starts a real VS Code with a temporary profile and checks, among others: rendering (chart, input, `FileAttachment`, a local module, the Data table), CSV export, edits, saving, undo and redo, changes from outside, fork, *New Notebook* and *Export as HTML*. `node test/shots.mjs <folder>` writes screenshots of the window in a light and a dark theme.
 
-## 12. Project layout
+## 13. Project layout
 
 | File or folder | Purpose |
 |---|---|
 | `server.js` | The HTTP server: static routes, file and module serving; the API itself comes from `core.js`. |
-| `rlang.js` | The R sessions of `--rlang` (one `Rscript` process per notebook, requests one after the other, plots and serialisers). Only the server uses it. |
+| `session.js` | The language sessions of `--rlang` and `--python`: one process per notebook, requests one after the other, plots collected as SVG. Only the server uses it. |
+| `rlang.js`, `pylang.js` | The driver scripts (and serialisers) of the R and the Python process. `pylang.js` also finds the Python environment `.venv-lop`. |
+| `tools/setup-python.mjs` | `npm run setup:python`: makes `.venv-lop` and installs pandas, matplotlib and numpy into it. |
 | `core.js` | What the page asks of "the other side", independent of how it is reached: the API routes, cell compilation, data files, templates, fork. Used by `server.js` and by the VS Code extension. |
 | `tools/libs.mjs` | Downloads the page's libraries (runtime, d3, Plot, …) for offline use; the extension's build uses it. |
-| `vscode/` | The VS Code extension ([Using it in VS Code](#11-using-it-in-vs-code)): `src/extension.js`, `build.mjs`, tests. Its `dist/` and `media/` folders are build output. |
+| `vscode/` | The VS Code extension ([Using it in VS Code](#12-using-it-in-vs-code)): `src/extension.js`, `build.mjs`, tests. Its `dist/` and `media/` folders are build output. |
 | `index.html` | The entire user interface: cells, gutter, Add cell menu, runtime, search, saving. |
 | `datatable.js` | The Data table: type detection, profile charts, selections, toolbar, derived columns and `DataTable()` and `Stats()`. |
 | `dtcode.js` | Rewrites the options and first argument of a `DataTable(…)` call in a cell's source while preserving the rest of the code and its comments. |
@@ -1312,11 +1363,11 @@ Then *Extensions → … → Install from VSIX…*. For development, open the `v
 | `notebooks/` | Your notebooks. Created on first start. |
 | `files/` | Your data files and local modules. Created on first start. |
 
-## 13. Known limitations
+## 14. Known limitations
 
 - **Classic `viewof` and `mutable` cells** are not supported. Rewrite them as `const x = view(Inputs.…)` and `const x = Mutable(…)` in a JavaScript cell.
 - **Importing from other Observable notebooks** (`import … from "@user/notebook"`) is not supported. Use an `npm:` import, or put a module into `files/`.
-- **Not supported yet (Notebook Kit format):** **SQL cells** (`application/sql`, `application/sql+view`, `database`) and **data loader cells** of the `node` and `python` types (the `r` type works with `--rlang`, see [R](#r-optional)). They are read and written back unchanged, but LOP runs them as JavaScript, so they fail or do nothing. There is no *Convert to SQL* either, and the *SQL query* template only provides sample data. Google and Microsoft cloud-file pickers are not available.
+- **Not supported yet (Notebook Kit format):** **SQL cells** (`application/sql`, `application/sql+view`, `database`) and **data loader cells** of the `node` type (the `r` type works with `--rlang`, see [R](#r-optional), the `python` type with `--python`, see [Python](#python-optional)). They are read and written back unchanged, but LOP runs them as JavaScript, so they fail or do nothing. There is no *Convert to SQL* either, and the *SQL query* template only provides sample data. Google and Microsoft cloud-file pickers are not available.
 - **TypeScript cells** only have their types removed: there is no type checking, and `enum`, `namespace` and constructor parameter properties are not supported (see [TypeScript cells](#typescript-cells)).
 - **`readonly` notebooks** only have their editing controls hidden: keyboard shortcuts that change the notebook still work, and the server does not refuse changes from other tools (see [Readonly notebooks](#readonly-notebooks)).
 - **Data table:** resizing a chart selection after it has been made, and the ⋮ column menu of the original, are not implemented.

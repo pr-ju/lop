@@ -62,6 +62,21 @@
         "command": "lop.showOutput",
         "title": "Show Log",
         "category": "LOP"
+      },
+      {
+        "command": "lop.checkR",
+        "title": "Check R",
+        "category": "LOP"
+      },
+      {
+        "command": "lop.checkPython",
+        "title": "Check Python environment",
+        "category": "LOP"
+      },
+      {
+        "command": "lop.setupPython",
+        "title": "Set up Python environment",
+        "category": "LOP"
       }
     ],
     "menus": {
@@ -88,6 +103,26 @@
     "configuration": {
       "title": "Observable Notebooks",
       "properties": {
+        "lop.r.enabled": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Switch on R cells (needs R on this computer; run **LOP: Check R** to see whether it is found). Open a notebook again after changing it."
+        },
+        "lop.r.path": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "The `Rscript` program to use. Empty: LOP looks on the PATH and in the usual install places."
+        },
+        "lop.python.enabled": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Switch on Python cells (they need an environment with pandas, matplotlib and numpy; run **LOP: Set up Python environment** to find or make one). Open a notebook again after changing it."
+        },
+        "lop.python.path": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "A Python to use: the folder of a virtual environment or the Python program itself. Empty: LOP uses its own environment, a `.venv` of the workspace or the system Python, whichever has pandas, matplotlib and numpy."
+        },
         "lop.filesFolder": {
           "type": "string",
           "default": "files",

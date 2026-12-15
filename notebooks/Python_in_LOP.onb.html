@@ -1,0 +1,98 @@
+<!doctype html>
+<notebook theme="air">
+  <title>Python in LOP</title>
+  <script id="1" type="text/markdown">
+    # Python in LOP
+
+    Start the server with `node server.js --python` (once before: `npm run setup:python`, which makes the Python environment `.venv-lop` with pandas, matplotlib and numpy). All Python code of a notebook runs in **one Python session**: variables and imports stay from cell to cell. There are three ways to write Python, and they can be mixed.
+  </script>
+  <script id="2" type="text/markdown">
+    ## 1. A Python cell
+    Add cell → **Python**. What Python prints, the value of its last expression and every matplotlib figure are shown under the cell, as in a Jupyter notebook.
+  </script>
+  <script id="3" type="text/x-python" pinned>
+    import pandas as pd
+    import matplotlib.pyplot as plt
+
+    cars = pd.DataFrame({
+        "wt":  [2.6, 2.9, 3.2, 3.4, 3.6, 3.8, 4.1, 4.5],
+        "mpg": [30, 27, 24, 22, 21, 19, 17, 14],
+        "cyl": [4, 4, 6, 6, 6, 8, 8, 8],
+    })
+    print(cars.describe().round(1))
+    plt.scatter(cars.wt, cars.mpg, c=cars.cyl)
+    plt.xlabel("weight"); plt.ylabel("mpg")
+    cars.head(3)
+  </script>
+  <script id="4" type="text/markdown">
+    ## 2. Python JS Hybrid: Python and JavaScript in one cell
+    Add cell → **Python JS Hybrid** (badge **HP**). A line `# JavaScript ----` switches to JavaScript, `# Python ----` switches back (type `#js` or `#py` and accept the offered line). In a hybrid cell JavaScript is in charge: nothing from Python is shown by itself, you `display` what you want. In the file the cell starts with a line `#JSHR>` and the JavaScript lines with `#JS> `, so Python sees only comments.
+
+    `Py.csv("name")` is a variable as an array of objects, `Py.json("name")` a list or dict, `Py.image()` the figure the cell drew, `Py.text()` what it printed, `Py.show()` both as one element.
+  </script>
+  <script id="5" type="text/x-python" pinned>
+    #JSHR> Python and JavaScript in one cell (LOP)
+    import numpy as np
+    fit = np.polyfit(cars.wt, cars.mpg, 1)
+    xs = np.linspace(2.5, 4.6, 20)
+    plt.scatter(cars.wt, cars.mpg, color="tomato")
+    plt.plot(xs, np.polyval(fit, xs))
+
+    # JavaScript ----
+    #JS> const cars_py = await Py.csv("cars");
+    #JS> display(await Py.image());
+    #JS> display(Plot.dot(cars_py, {x: "wt", y: "mpg", fill: "cyl", r: 5, tip: true}).plot({color: {type: "categorical", legend: true}, height: 240}));
+    #JS>
+    # Python ----
+    slope = float(fit[0])
+    # JavaScript ----
+    #JS> const slope = await Py.json("slope");
+    #JS> display(`slope ${slope.toFixed(2)} mpg per 1000 lb`);
+  </script>
+  <script id="6" type="text/markdown">
+    ## 3. Python inside a JavaScript cell
+    A `Py` template literal runs the Python code in the session; the method says what you want back: `.csv()` / `.json()` the value of the last Python expression (or the last assignment), `.text()` what it printed, `.image()` the figure, `.show()` both. A hole in the template (dollar sign and braces, as in any JavaScript template) inserts a number, text, boolean, array or plain object as Python code.
+  </script>
+  <script id="7" type="module" pinned>
+    const n = 5;
+    const squares = await Py`[i * i for i in range(${n})]`.json();
+    display(`squares: ${squares.join(", ")}`);
+  </script>
+  <script id="8" type="module" pinned>
+    const rows = await Py`
+      import pandas as pd
+      df = pd.DataFrame(${[{team: "a", points: 3}, {team: "b", points: 5}, {team: "a", points: 4}]})
+      df.groupby("team").points.sum().reset_index()
+    `.csv();
+    display(Inputs.table(rows));
+  </script>
+  <script id="9" type="module" pinned>
+    display(await Py`cars.describe().round(1)`.show());
+  </script>
+  <script id="10" type="text/markdown">
+    ## Any JavaScript cell can read the session
+    This cell has no Python code at all; it reads the variable `cars` that cell 3 made.
+  </script>
+  <script id="11" type="module" pinned>
+    const cars_again = await Py.csv("cars");
+    display(Inputs.table(cars_again, {rows: 5}));
+  </script>
+  <script id="12" type="text/markdown">
+    ## Compatibility with Notebook Kit Python cells
+    This is not a fourth way to write Python, it is only about notebooks that were written for the official Notebook Kit. There a Python cell is a separate run: what the code writes to stdout is the value of the cell, read as the cell's `format` attribute (csv, json, svg, png, html, …), and `output="name"` makes that value a variable. LOP understands those cells so that such notebooks open and run, but it runs them in the shared session.
+  </script>
+  <script id="13" type="text/x-python" pinned format="json" output="data_py">
+    import json
+    print(json.dumps([{"a": 1}, {"a": 2}, {"a": 3}]))
+  </script>
+  <script id="14" type="module" pinned>
+    display(data_py.length + " rows from the Kit-style cell");
+  </script>
+  <script id="15" type="text/markdown">
+    ## Errors
+    A Python error is the error of the cell (its last line first, the traceback below); the session stays alive.
+  </script>
+  <script id="16" type="text/x-python" pinned>
+    print(1 / 0)
+  </script>
+</notebook>

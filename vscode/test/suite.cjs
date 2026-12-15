@@ -309,5 +309,29 @@ exports.run = async () => {
   assert.strictEqual(await inCons("document.querySelector('#nb .errtok')?.textContent"), "bar", "the exact place of the error is marked");
   assert.match(await inCons("document.querySelector('#nb .errloc')?.textContent ?? ''"), /Line 2, column 15/);
   console.log("ok  cell console and the place of an error");
+  // ---- R and Python cells: off until the settings say so; then they run in sessions of the extension host
+  const langFile = (n) => path.join(nbDir, n + ".onb.html"), langCells = (cells) => `<!doctype html>\n<notebook theme="air">\n  <title>Languages</title>\n${cells.map(([t, v], i) => cell(t, v, " pinned").replace('id="X"', `id="${i + 1}"`)).join("\n")}\n</notebook>\n`;
+  const pyEnv = path.resolve(__dirname, "..", "..", ".venv-lop"), rscript = ["/opt/homebrew/bin/Rscript", "/usr/local/bin/Rscript", "/usr/bin/Rscript"].find((p) => fs.existsSync(p));
+  const langCellsList = [["text/x-python", "x = 6 * 7\nprint(x)\nx"], ["module", 'const v = await Py.json("x");\ndisplay(html`<b id="pyx">${v}</b>`);'],
+    ["text/x-r", "y <- 6 * 7\nprint(y)"], ["module", 'const w = await R.json("y");\ndisplay(html`<b id="ry">${w}</b>`);']];
+  fs.writeFileSync(langFile("off"), langCells(langCellsList)); const offUri = vscode.Uri.file(langFile("off"));
+  await vscode.commands.executeCommand("vscode.openWith", offUri, "lop.notebook"); await api.whenReady(offUri);
+  await until("the off message of Python", async () => /Python cells are off/.test(await api.evalIn(offUri, "document.querySelectorAll('#nb .cell')[0]?.innerText ?? ''")));
+  assert.strictEqual(await api.evalIn(offUri, "document.querySelectorAll('#nb .cell .rst').length ? [...document.querySelectorAll('#nb .cell .rst')].some((b) => !b.hidden) : false"), true, "the restart button shows on language cells");
+  console.log("ok  R and Python cells are off by default (with the way to turn them on)");
+  const conf = vscode.workspace.getConfiguration("lop");
+  await conf.update("python.enabled", true, vscode.ConfigurationTarget.Global); await conf.update("python.path", pyEnv, vscode.ConfigurationTarget.Global);
+  if (rscript) await conf.update("r.enabled", true, vscode.ConfigurationTarget.Global);
+  fs.writeFileSync(langFile("on"), langCells(langCellsList)); const onUri = vscode.Uri.file(langFile("on"));
+  await vscode.commands.executeCommand("vscode.openWith", onUri, "lop.notebook"); await api.whenReady(onUri);
+  const inLang = (code) => api.evalIn(onUri, code);
+  assert.strictEqual(await until("Python runs (print, last value, Py.json)", () => inLang("document.querySelector('#pyx')?.textContent"), 90000), "42");
+  assert.match(await inLang("document.querySelectorAll('#nb .cell')[0].querySelector('.out').innerText"), /42/);
+  if (rscript) assert.strictEqual(await until("R runs", () => inLang("document.querySelector('#ry')?.textContent"), 60000), "42");
+  assert.strictEqual(await inLang("document.querySelectorAll('#nb .out.error').length"), rscript ? 0 : 2, "no language cell shows an error");
+  await inLang("document.querySelector('.add .more').click(); 1");
+  await until("the Add menu offers Python cells", async () => { const m = await inLang("[...document.querySelectorAll('#addmenu .mi b')].map((b) => b.textContent).join('|')"); return /Python JS Hybrid/.test(m) && /Python in JavaScript/.test(m); });
+  console.log("ok  Python" + (rscript ? " and R" : "") + " cells run in the extension (settings lop.python.enabled / lop.r.enabled)");
+  await conf.update("python.enabled", undefined, vscode.ConfigurationTarget.Global); await conf.update("python.path", undefined, vscode.ConfigurationTarget.Global); await conf.update("r.enabled", undefined, vscode.ConfigurationTarget.Global);
   console.log("all extension checks passed");
 };

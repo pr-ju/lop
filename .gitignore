@@ -1,4 +1,5 @@
 node_modules/
+.venv-lop/
 .DS_Store
 *.bak
 
@@ -9,6 +10,7 @@ notebooks/*
 !notebooks/coordinator-demo.onb.html
 !notebooks/penguin-explorer.onb.html
 !notebooks/R_in_LOP.onb.html
+!notebooks/Python_in_LOP.onb.html
 
 # VS Code extension: build output, test tooling, packages
 vscode/node_modules/

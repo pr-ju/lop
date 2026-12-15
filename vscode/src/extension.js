@@ -6,12 +6,13 @@ import path from "node:path";
 import crypto from "node:crypto";
 import {createCore, pruneTrash} from "../../core.js";
 import {serialize} from "../../format.js";
+import {createLangs} from "./langs.js";
 
 const VIEW_TYPE = "lop.notebook";
 const TEST = process.env.OBS_LOCAL_TEST === "1";   // lets the extension tests drive the page
 const norm = (t) => t.replace(/\r\n/g, "\n");      // a file with Windows line ends reads back with \r\n; the page always has \n
 const editors = new Map();                          // document uri -> {name, core, flush, applyText, send, ...}
-let output;
+let output, langs;
 const hooks = {};                                   // tests replace dialogs here
 const saveDialog = (o) => (TEST && hooks.saveDialog ? hooks.saveDialog(o) : vscode.window.showSaveDialog(o));
 
@@ -66,6 +67,8 @@ class NotebookEditorProvider {
 
     const handlers = {
       async api({method, path: p, body}) {
+        const lm = /^\/api\/(r|py)\/(run|restart)$/.exec(p);   // R and Python cells (the settings lop.r.enabled, lop.python.enabled): the notebook's sessions
+        if (lm && method === "POST") return langs.handle(lm[1], lm[2], file, dir, body ?? {});
         if (/\/(rename)$/.test(p) || (method === "DELETE" && !/\/trash(\/|$)/.test(p))) return {error: "Rename and delete are done in VS Code's Explorer"};
         return (await core.api(method, p, body)).body;
       },
@@ -119,14 +122,14 @@ class NotebookEditorProvider {
 
     const entry = {name, core, dir, flush, send, ask, document, onReady: null, isReady: () => ready};
     editors.set(document.uri.toString(), entry);
-    panel.onDidDispose(() => { disposed = true; clearTimeout(reloadTimer); editors.delete(document.uri.toString()); sub.dispose(); changeSub.dispose(); saveSub.dispose(); });
+    panel.onDidDispose(() => { disposed = true; langs?.stopNotebook(file); clearTimeout(reloadTimer); editors.delete(document.uri.toString()); sub.dispose(); changeSub.dispose(); saveSub.dispose(); });
 
-    webview.html = await pageHtml(webview, mediaUri, name);
+    webview.html = await pageHtml(webview, mediaUri, name, await langs.state());
   }
 }
 
 // index.html with its libraries and scripts pointing at files inside the extension, a content security policy, and the notebook's name
-async function pageHtml(webview, mediaUri, name) {
+async function pageHtml(webview, mediaUri, name, lang) {
   let html = await fs.promises.readFile(path.join(mediaUri.fsPath, "index.html"), "utf8");
   const uri = (f) => webview.asWebviewUri(vscode.Uri.joinPath(mediaUri, f)).toString();
   const swap = (from, to) => { if (!html.includes(from)) throw new Error(`index.html changed: cannot find ${from}`); html = html.split(from).join(to); };
@@ -147,7 +150,7 @@ async function pageHtml(webview, mediaUri, name) {
     `img-src data: blob: ${src} https: http:`, `font-src data: ${src} https:`, `connect-src blob: data: ${src} https: http:`, `media-src blob: data: ${src} https: http:`, `frame-src blob: data: https:`, `worker-src blob:`].join("; ");
   swap("<head>", `<head>\n<meta http-equiv="Content-Security-Policy" content="${csp}">`);
   html = html.replace("<script>try { const t = localStorage", `<script nonce="${nonce}">try { const t = localStorage`);   // the page's first-paint theme script needs the nonce too
-  swap(`<script type="module">`, `<script nonce="${nonce}">window.__OBS_VSCODE__ = ${JSON.stringify({name, test: TEST, libs})};</script>\n<script type="module" nonce="${nonce}">`);
+  swap(`<script type="module">`, `<script nonce="${nonce}">window.__OBS_VSCODE__ = ${JSON.stringify({name, test: TEST, libs, langOff: lang.why})};${lang.r ? `window.__LOP_R__ = ${JSON.stringify(lang.r)};` : ""}${lang.py ? `window.__LOP_PY__ = ${JSON.stringify(lang.py)};` : ""}</script>\n<script type="module" nonce="${nonce}">`);
   return html;
 }
 
@@ -158,10 +161,15 @@ const currentEditor = () => {
 
 export function activate(context) {
   output = vscode.window.createOutputChannel("LOP");
+  langs = createLangs(context, logLine);
   context.subscriptions.push(
     output,
     vscode.window.registerCustomEditorProvider(VIEW_TYPE, new NotebookEditorProvider(context), {webviewOptions: {retainContextWhenHidden: true}, supportsMultipleEditorsPerDocument: false}),
     vscode.commands.registerCommand("lop.showOutput", () => output.show()),
+    { dispose: () => langs.dispose() },
+    vscode.commands.registerCommand("lop.checkR", () => langs.checkR()),
+    vscode.commands.registerCommand("lop.checkPython", () => langs.checkPython()),
+    vscode.commands.registerCommand("lop.setupPython", () => langs.setupPython()),
     // "Create: New LOP Notebook" (also in File ▸ New File… and the Explorer's folder menu): like New Jupyter Notebook it asks nothing —
     // Untitled-1.onb.html appears in the folder it was started from (Explorer), else the first workspace folder, and opens. Without any folder it asks where to save.
     vscode.commands.registerCommand("lop.newNotebook", async (resource) => {

@@ -22,16 +22,24 @@ function highlightR(src) {
   for (const m of src.matchAll(R_RE)) o += m[1] != null ? span("com", m[1]) : m[2] != null ? span("str", m[2]) : m[3] != null ? span("num", m[3]) : m[4] != null ? (R_KW.has(m[4]) ? span("kw", m[4]) : R_LIT.has(m[4]) ? span("lit", m[4]) : esc(m[4])) : esc(m[5]);
   return o;
 }
-// The code of an R`…` template in a JavaScript cell: R, with the ${…} holes in the colour of references
-function highlightRTemplate(t) {
+// Python: comments, strings (also triple-quoted and with a prefix), numbers, keywords and constants
+const PY_KW = new Set("and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield match case".split(" ")), PY_LIT = new Set(["True", "False", "None"]);
+const PY_RE = /(#[^\n]*)|((?:[rRbBuUfF]{1,2})?(?:"""[\s\S]*?(?:"""|$)|'''[\s\S]*?(?:'''|$)|"(?:\\.|[^"\\\n])*(?:"|$)|'(?:\\.|[^'\\\n])*(?:'|$)))|(\b(?:0[xX][\da-fA-F]+|\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?j?)\b)|([A-Za-z_][\w]*)|([\s\S])/g;
+function highlightPy(src) {
+  let o = "";
+  for (const m of src.matchAll(PY_RE)) o += m[1] != null ? span("com", m[1]) : m[2] != null ? span("str", m[2]) : m[3] != null ? span("num", m[3]) : m[4] != null ? (PY_KW.has(m[4]) ? span("kw", m[4]) : PY_LIT.has(m[4]) ? span("lit", m[4]) : esc(m[4])) : esc(m[5]);
+  return o;
+}
+// The code of an R`…` or Py`…` template in a JavaScript cell: R, with the ${…} holes in the colour of references
+function highlightRTemplate(t, hl = highlightR) {
   const closed = t.length > 1 && t.endsWith("`"), inner = t.slice(1, closed ? -1 : undefined);
-  return span("str", "`") + inner.split(/(\$\{[^}]*\})/).map((p, i) => (i % 2 ? span("ref", p) : highlightR(p))).join("") + (closed ? span("str", "`") : "");
+  return span("str", "`") + inner.split(/(\$\{[^}]*\})/).map((p, i) => (i % 2 ? span("ref", p) : hl(p))).join("") + (closed ? span("str", "`") : "");
 }
 
 // An R cell may contain JavaScript. In the editor the two kinds of lines are told apart by section lines, in the file by a prefix:
 //   editor:  R code …  /  # JavaScript ----  /  JavaScript code …  /  # R ----  /  R code …
 //   file:    the JavaScript lines start with "#JS> " (a blank one with "#JS>"), so that R and the Notebook Kit see only comments
-const JS_DIV = /^#\s*(?:javascript|js)\s*-{4,}\s*$/i, R_DIV = /^#\s*r\s*-{4,}\s*$/i;   // the section lines as typed: any case and spacing (the editor writes "# JavaScript ----" and "# R ----")
+const JS_DIV = /^#\s*(?:javascript|js)\s*-{4,}\s*$/i, R_DIV = /^#\s*(?:r|python|py)\s*-{4,}\s*$/i;   // R or Python (the cell's type says which)   // the section lines as typed: any case and spacing (the editor writes "# JavaScript ----" and "# R ----")
 export function rToFile(text) {
   let js = false;
   return text.split("\n").map((line) => {
@@ -40,7 +48,7 @@ export function rToFile(text) {
     return js ? (line ? "#JS> " + line : "#JS>") : line;
   }).join("\n");
 }
-export function rFromFile(text) {
+export function rFromFile(text, lang = "R") {
   const out = []; let js = false;
   for (const line of text.split("\n")) {
     if (line.startsWith("#JS>")) {
@@ -49,15 +57,15 @@ export function rFromFile(text) {
     } else {
       if (JS_DIV.test(line)) js = true;
       else if (R_DIV.test(line)) js = false;
-      else if (js) { out.push("# R ----"); js = false; }
+      else if (js) { out.push(`# ${lang} ----`); js = false; }
       out.push(line);
     }
   }
   return out.join("\n");
 }
-function highlightRCell(src, known) {   // R above and below the section lines of R, JavaScript below those of JavaScript
+function highlightRCell(src, known, hl = highlightR) {   // R above and below the section lines of R, JavaScript below those of JavaScript
   const out = []; let js = false, buf = [];
-  const flush = () => { if (buf.length) out.push(js ? highlight(buf.join("\n"), "module", known) : highlightR(buf.join("\n"))); buf = []; };
+  const flush = () => { if (buf.length) out.push(js ? highlight(buf.join("\n"), "module", known) : hl(buf.join("\n"))); buf = []; };
   for (const line of src.split("\n")) {
     if (JS_DIV.test(line) || R_DIV.test(line)) { flush(); js = JS_DIV.test(line); out.push(span("com", line)); } else buf.push(line);
   }
@@ -68,19 +76,21 @@ function highlightRCell(src, known) {   // R above and below the section lines o
 export function highlight(src, type, known = {}) {
   if (type === "text/x-r+js") return highlightRCell(src, known);   // an R JS Hybrid cell: R and JavaScript, told apart by the section lines
   if (type === "text/x-r") return highlightR(src);
+  if (type === "text/x-python+js") return highlightRCell(src, known, highlightPy);
+  if (type === "text/x-python") return highlightPy(src);
   if (type === "text/markdown")
     return esc(src).replace(/^(#{1,6} .*)$/gm, '<span class="kw">$1</span>').replace(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/g, '<span class="str">$1</span>').replace(/(\$\{[^}\n]*\})/g, '<span class="ref">$1</span>');
   if (type === "text/html")
     return esc(src).replace(/(&lt;\/?[\w-]+)/g, '<span class="kw">$1</span>').replace(/(\$\{[^}\n]*\})/g, '<span class="ref">$1</span>');
   if (!isCode(type)) return esc(src);
-  let out = "", rEnd = -1;   // rEnd: where an identifier R ended, for R`…`
+  let out = "", rEnd = -1, rHl = highlightR;   // rEnd: where an identifier R or Py ended, for R`…` and Py`…`
   for (const m of src.matchAll(JS)) {
     if (m[1] != null) out += span("com", m[1]);
-    else if (m[2] != null) out += m[2][0] === "`" && m.index === rEnd ? highlightRTemplate(m[2]) : span("str", m[2]);
+    else if (m[2] != null) out += m[2][0] === "`" && m.index === rEnd ? highlightRTemplate(m[2], rHl) : span("str", m[2]);
     else if (m[3] != null) out += span("num", m[3]);
     else if (m[4] != null) {
       const w = m[4], prop = src[m.index - 1] === ".";
-      if (w === "R" && !prop) rEnd = m.index + 1;
+      if ((w === "R" || w === "Py") && !prop) { rEnd = m.index + w.length; rHl = w === "R" ? highlightR : highlightPy; }
       out += prop ? esc(w) : KW.has(w) || (type === TS && TS_KW.has(w)) ? span("kw", w) : LIT.has(w) ? span("lit", w)
         : known.declared?.has(w) ? span("ref", w) : known.builtins?.has(w) ? span("bi", w) : esc(w);
     } else out += esc(m[5]);

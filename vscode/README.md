@@ -35,6 +35,25 @@ The editor page follows your **VS Code theme**: it uses the editor's own backgro
 
 `FileAttachment("x.csv")`, the Data table's file source and `import … from "./x.js"` look in the **`lop.filesFolder`** folder (default `files`, relative to the workspace folder) and in the notebook's own folder.
 
+## R and Python cells (optional)
+
+Both are **off by default**; they run code on your computer, so you switch them on yourself. Everything works as in the web app (see the main README: [R](../README.md#r-optional), [Python](../README.md#python-optional)), except that the settings replace the command-line flags, and the Add menu offers the cells only when they are on. Open the notebook again after changing a setting.
+
+| Setting | What it does |
+|---|---|
+| `lop.r.enabled` | Switch on R cells. |
+| `lop.r.path` | The `Rscript` program. Empty: LOP looks on the PATH and in the usual install places. |
+| `lop.python.enabled` | Switch on Python cells. |
+| `lop.python.path` | A virtual environment (its folder) or a Python program. Empty: see below. |
+
+Three commands in the Command Palette help with the set-up:
+
+- **LOP: Check R** looks for R and says what it found. If there is none, it gives install advice for your system (it never installs anything) and lets you point to an `Rscript`.
+- **LOP: Check Python environment** lists every Python it can find (the setting, LOP's own environment, a `.venv` of the workspace, the system Python) with its version and whether pandas, matplotlib and numpy are there. Pick one to use it, or choose a virtual environment yourself.
+- **LOP: Set up Python environment** first checks the same places. If nothing complete is there, you can use an existing virtual environment (nothing is installed), or let LOP create its own in the extension's storage folder; it says first that this downloads about 200 MB, once, and leaves your system Python alone.
+
+Without a setting, LOP uses its own environment, then a complete environment it finds (a `.venv`, `venv` or `env` folder of the workspace, then the system Python). A Python you named in the setting is used even when packages are missing: plain Python works, data frames need pandas and plots need matplotlib. A language session lives as long as its notebook is open (or until the cell's *Restart* button). R and Python run only in a trusted workspace, in desktop VS Code.
+
 ## Building and installing
 
 See `HOWTO.md` in the `vscode/` folder: `npm install` in the project root, then `npm run package` here, then install the `.vsix`.
