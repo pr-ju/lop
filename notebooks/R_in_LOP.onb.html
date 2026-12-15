@@ -1,0 +1,79 @@
+<!doctype html>
+<notebook theme="air">
+  <title>R in LOP</title>
+  <script id="1" type="text/markdown">
+    # R in LOP
+
+    Start the server with `node server.js --rlang`. All R code of a notebook runs in **one R session**: variables, packages and models stay from cell to cell. There are three ways to write R, and they can be mixed.
+  </script>
+  <script id="2" type="text/markdown">
+    ## 1. An R cell
+    Add cell → **R**. What R prints and plots is shown under the cell, as in the R console.
+  </script>
+  <script id="3" type="text/x-r" pinned>
+    # R code
+    x <- c(2, 4, 6, 8, 11)
+    summary(x)
+    plot(x, type = "b", col = "steelblue")
+  </script>
+  <script id="4" type="text/markdown">
+    ## 2. R JS Hybrid: R and JavaScript in one cell
+    Add cell → **R JS Hybrid** (badge **HR**). A line `# JavaScript ----` switches to JavaScript, `# R ----` switches back. In a hybrid cell JavaScript is in charge: nothing from R is shown by itself, you `display` what you want. In the file the cell starts with a line `#JSHR>` and the JavaScript lines with `#JS> ` (all comments for R), so the R part runs in RStudio as it is.
+
+    `R.csv("name")` is an R variable as an array of objects, `R.json("name")` a list or vector, `R.image()` the plot the cell drew, `R.text()` what it printed, `R.show()` both as one element.
+  </script>
+  <script id="5" type="text/x-r" pinned>
+    #JSHR> R and JavaScript in one cell (LOP)
+    cars <- head(mtcars[, c("mpg", "cyl", "hp", "wt")], 12)
+    fit  <- lm(mpg ~ wt, data = mtcars)
+    plot(mpg ~ wt, data = cars, pch = 19, col = "tomato"); abline(fit)
+
+    # JavaScript ----
+    #JS> const cars_r = await R.csv("cars");
+    #JS> display(await R.image());
+    #JS> display(Plot.dot(cars_r, {x: "wt", y: "mpg", fill: "cyl", r: 5, tip: true}).plot({color: {type: "categorical", legend: true}, height: 240}));
+    #JS>
+    # R ----
+    coefs <- as.list(coef(fit))
+    # JavaScript ----
+    #JS> const coefs = await R.json("coefs");
+    #JS> display(`slope ${coefs.wt.toFixed(2)} mpg per 1000 lb`);
+  </script>
+  <script id="6" type="text/markdown">
+    ## 3. R inside a JavaScript cell
+    An `R` template literal runs the R code in the session; the method says what you want back: `.csv()` / `.json()` the value of the last R expression, `.text()` what it printed, `.image()` the plot, `.show()` both. A hole in the template (dollar sign and braces, as in any JavaScript template) inserts a number, text, boolean or array of them into the R code.
+  </script>
+  <script id="7" type="module" pinned>
+    const cyl = 6;
+    const mpg = await R`mean(mtcars$mpg[mtcars$cyl == ${cyl}])`.json();
+    display(`mean mpg of ${cyl}-cylinder cars: ${mpg.toFixed(2)}`);
+  </script>
+  <script id="8" type="module" pinned>
+    display(await R`summary(mtcars$hp)`.show());
+  </script>
+  <script id="9" type="text/markdown">
+    ## Any JavaScript cell can read the session
+    This cell has no R code at all; it reads the variable `cars` that cell 5 made.
+  </script>
+  <script id="10" type="module" pinned>
+    const cars_again = await R.csv("cars");
+    display(Inputs.table(cars_again, {rows: 5}));
+  </script>
+  <script id="11" type="text/markdown">
+    ## Compatibility with Notebook Kit R cells
+    This is not a fourth way to write R, it is only about notebooks that were written for the official Notebook Kit. There an R cell is a separate `Rscript` run: what the code writes to stdout is the value of the cell, read as the cell's `format` attribute (csv, json, svg, png, html, …), and `output="name"` makes that value a variable. LOP reads these attributes so that such notebooks open and run, as in the next cell. You never need them in LOP: use a plain R cell and `R.csv("name")` instead.
+  </script>
+  <script id="12" type="text/x-r" pinned format="csv" output="iris_r">
+    write.csv(head(iris, 4), stdout(), row.names = FALSE)
+  </script>
+  <script id="13" type="module" pinned>
+    display(iris_r.length + " rows from the Kit-style cell");
+  </script>
+  <script id="14" type="text/markdown">
+    ## Errors
+    An R error is the error of the cell; the session stays alive.
+  </script>
+  <script id="15" type="text/x-r" pinned>
+    stop("this cell fails on purpose")
+  </script>
+</notebook>

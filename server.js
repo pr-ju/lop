@@ -5,11 +5,22 @@ import {fileURLToPath} from "node:url";
 import {serialize} from "./format.js";
 import {resolveSpecifier} from "./imports.js";
 import {createCore, sample, MIME} from "./core.js";
+import {createR} from "./rlang.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dir = path.resolve(process.env.NOTEBOOKS || path.join(here, "notebooks"));
 const port = +process.env.PORT || 3000;
 const host = process.env.HOST || "127.0.0.1"; // cells run arbitrary code: keep it local
+
+// R cells (the Notebook Kit's text/x-r) run only with `node server.js --rlang` and only if Rscript is installed (RSCRIPT=<path> names another one)
+let rlang = null;
+if (process.argv.includes("--rlang")) {
+  const r = createR(), found = r.detect();
+  if (found.error) console.error(`--rlang: R is not available (${found.error}); R cells stay off.`);
+  else { rlang = Object.assign(r, found); console.log(`R ${found.version} enabled (--rlang): the R cells of a notebook share one R session`); }
+  process.on("exit", () => r.stopAll());
+  for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => process.exit(0));
+}
 
 const filesDir = path.resolve(process.env.FILES || path.join(here, "files")); // FileAttachment("x.csv") reads from here
 const tplDir = path.resolve(process.env.TEMPLATES || path.join(here, "templates"));
@@ -17,6 +28,7 @@ const libsDir = process.env.LIBS ? path.resolve(process.env.LIBS) : null;   // L
 let pageHtml = null;
 async function indexPage() {   // index.html; with LIBS its CDN addresses point to the local files and the page learns which libraries are there; with LOP_APP the page shows the project panel
   let h = await fs.readFile(path.join(here, "index.html"), "utf8"), flags = "";
+  if (rlang) flags += `window.__LOP_R__ = ${JSON.stringify({version: rlang.version})};`;
   if (process.env.LOP_APP) flags += `window.__OBS_APP__ = ${JSON.stringify({root: path.basename(dir)})};`;
   if (libsDir) {
     try {
@@ -31,6 +43,11 @@ async function indexPage() {   // index.html; with LIBS its CDN addresses point 
 }
 const core = createCore({dir, filesDir, tplDir, assetsDir: here, trashDir: path.join(dir, ".trash")});
 
+// Running R is running code on this machine: only the page this server sent may ask (no other site, no DNS-rebinding name)
+const sameOrigin = (req) => {
+  const h = req.headers.host ?? "", o = req.headers.origin;
+  return /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(h) && (!o || new URL(o).host === h) && /^application\/json/.test(req.headers["content-type"] ?? "");
+};
 const cellModules = new Map(); let moduleCount = 0; // compiled cells are served as real ES modules (import.meta and relative URLs then work)
 const json = (res, code, body) => (res.writeHead(code, {"content-type": "application/json"}), res.end(JSON.stringify(body)));
 const readJSON = (req) => new Promise((ok, no) => {
@@ -73,6 +90,19 @@ http.createServer(async (req, res) => {
         return res.end(await fs.readFile(f));
       }
       return json(res, 404, {error: "Not found"});
+    }
+    if (p === "/api/r/run" && req.method === "POST") {   // one R cell: its code runs in the notebook's session, stdout comes back as bytes (base64)
+      if (!rlang) return json(res, 400, {error: "R is off: start the server with --rlang (and install R)"});
+      if (!sameOrigin(req)) return json(res, 403, {error: "Cross-origin request refused"});
+      const b = await readJSON(req), nb = String(b.nb ?? "");
+      if (!nb || !(await fs.stat(core.file(nb)).catch(() => null))) return json(res, 404, {error: `Notebook not found: ${nb}`});
+      const r = await rlang.run(nb, path.dirname(core.file(nb)), {code: String(b.code ?? ""), raw: !!b.raw, want: b.want, name: b.name});
+      return json(res, 200, r);
+    }
+    if (p === "/api/r/restart" && req.method === "POST") {
+      if (!rlang) return json(res, 400, {error: "R is off"});
+      if (!sameOrigin(req)) return json(res, 403, {error: "Cross-origin request refused"});
+      return json(res, 200, {stopped: rlang.stop(String((await readJSON(req)).nb ?? ""))});
     }
     if (p === "/api/transpile" && req.method === "POST") {
       const r = await core.api("POST", p, await readJSON(req));

@@ -38,6 +38,7 @@ Several parts of the UI deliberately differ from Observable where those changes 
 - Integrated data exploration tools
 - The Stage: one cell big over the page, and the Edit Stage to change its code right there
 - A large built-in template catalogue
+- Optional R cells that share one R session with the notebook's JavaScript (switched on with `--rlang`)
 
 ### Add Cell Menu
 
@@ -148,7 +149,7 @@ npm start
 
 Open <http://127.0.0.1:3000> in your browser.
 
-**What happens on the first start.** The server creates a `notebooks/` folder and a `files/` folder next to `server.js`. The repository ships a first notebook, `notebooks/hello.onb.html` ("Hello LOP"), a short tour with examples: open it first. One more example notebook ships with it: `notebooks/penguin-explorer.onb.html` (a data table, a scatterplot, a histogram with a bins slider and a scatterplot matrix over the built-in `penguins` data). If `notebooks/` contains no notebook at all, the server writes a small `hello.html` instead. That sample notebook has a Markdown heading, a slider (`view(Inputs.range(…))`) whose value is the number of bars in a Plot bar chart in the next cell, a LaTeX formula, and a button that increments a counter kept in a `Mutable` variable. It is worth opening once: it shows that changing the slider re-runs only the cells that depend on it.
+**What happens on the first start.** The server creates a `notebooks/` folder and a `files/` folder next to `server.js`. The repository ships a first notebook, `notebooks/hello.onb.html` ("Hello LOP"), a short tour with examples: open it first. One more example notebook ships with it: `notebooks/penguin-explorer.onb.html` (a data table, a scatterplot, a histogram with a bins slider and a scatterplot matrix over the built-in `penguins` data), and `notebooks/R_in_LOP.onb.html` (R in LOP: the three ways to write R, with plots and tables; it needs the `--rlang` flag and R, see [R](#r-optional)).  If `notebooks/` contains no notebook at all, the server writes a small `hello.html` instead. That sample notebook has a Markdown heading, a slider (`view(Inputs.range(…))`) whose value is the number of bars in a Plot bar chart in the next cell, a LaTeX formula, and a button that increments a counter kept in a `Mutable` variable. It is worth opening once: it shows that changing the slider re-runs only the cells that depend on it.
 
 > **A word on security.** A notebook cell is arbitrary JavaScript, and the server can read and write files in its folders. For that reason it only listens on `127.0.0.1`. Do not change `HOST` to expose it to a network, and only open notebooks you trust.
 
@@ -304,7 +305,7 @@ The shortcuts follow [Observable's](https://observablehq.github.io/documentation
 | **Mod-Alt-K** | *LOP:* with the caret inside a colour (`"royalblue"`, `"#4269d0"`, `"rgb(…)"`) open the browser's colour chooser; the colour you pick replaces the text (as a hex colour) when the chooser is closed. One undo step. |
 | **Ctrl-Shift-↑ / ↓** | Move the cell up or down by rows. |
 | **Alt-Shift-↑ / ↓** | Put the caret into the cell above / below. |
-| **Mod-S** | Save immediately. |
+| **Mod-S** | Run the current cell (the one with the caret, or the one on the Stage) and save. In the browser the file is written at once and the browser's “Save page as…” dialog does not open; in VS Code the key saves the file as usual. |
 | **Ctrl-Space** | Open the autocomplete list (it also opens by itself while you type). |
 | **↑ / ↓**, **Tab** or **Enter** | Move through and accept an autocomplete suggestion. |
 | **Tab** | Without a suggestion list: insert two spaces. |
@@ -390,6 +391,7 @@ This is a first version, and it only hides things:
 | `application/x-tex` | TeX | A TeX formula, typeset as a block. |
 | `text/vnd.graphviz` | DOT | A Graphviz diagram written in DOT. |
 | `text/x-typescript` | TS | TypeScript: the same as a JavaScript cell, with type annotations allowed. The types are removed, not checked. See [TypeScript cells](#typescript-cells). |
+| `text/x-r` | R | An R cell (the Notebook Kit's own type); with the `#JSHR>` first line an R JS Hybrid (badge HR). Only with `node server.js --rlang`; see [R](#r-optional). |
 | `application/vnd.observable.javascript` | OJS | Classic Observable JavaScript, such as `name = expression`. See [Known limitations](#13-known-limitations). |
 | `application/x-datatable` | DT | The legacy stand-alone Data table cell. It is kept only so that older notebooks still open. New tables are made with `DataTable(…)` in a JS cell. |
 
@@ -417,6 +419,74 @@ LOP uses the Notebook Kit's own TypeScript mode for this, which **removes the ty
 - **Positions:** a syntax error is marked in the code like in a JavaScript cell. For an error that happens while the cell runs, the message does not point to a place in the code.
 - The editor colours TypeScript keywords (`interface`, `type`, `as`, the type names `string`, `number`, …), but it is the JavaScript highlighter, so complex type expressions look plain.
 
+### R (optional)
+
+R is **off by default**. Start the server with the flag `--rlang`:
+
+```sh
+node server.js --rlang          # or: npm start -- --rlang
+```
+
+The notebook `notebooks/R_in_LOP.onb.html` shows everything below with running examples. The server looks for `Rscript` (set `RSCRIPT=/path/to/Rscript` to name another one) and prints `R 4.x enabled`. If R is not installed it says so, and R stays off. With R on, three entries appear in the Add cell menu (the toolbar's *Add cell* and the **+** between the rows), after HTML: **R**, **R JS Hybrid** and **R in JavaScript**. They are not in the cell type menu and not in the *Add Example Chart* menu. The VS Code extension does not offer R.
+
+**One R session per notebook.** All R code of a notebook runs in the same R process: variables, loaded packages and models stay from cell to cell, as in a Jupyter notebook. The session starts when the first R code runs (a notebook that never uses R never starts R) and stops after 60 minutes without use, when the server stops, or with the **↻ Restart R** button of an R cell (then run the cells again). R's working directory is the folder of the notebook, so `read.csv("data.csv")` finds a file beside it.
+
+There are three ways to write R. They share the session and can be mixed.
+
+**1. An R cell** (type `text/x-r`, badge *R*): write R, and nothing else. What R prints and the plots it draws are shown under the cell, as in the R console. No settings.
+
+**2. An R JS Hybrid cell** (badge *HR*; Add cell → **R JS Hybrid**): R and JavaScript in one cell. A line `# JavaScript ----` switches to JavaScript, a line `# R ----` switches back, and the two can alternate:
+
+```r
+cars <- head(mtcars[, c("mpg", "cyl", "hp", "wt")], 12)
+plot(mpg ~ wt, data = cars)
+
+# JavaScript ----
+const cars_r = await R.csv("cars");          // an R variable as an array of objects
+display(await R.image());                    // the plot the R code drew
+display(Inputs.table(cars_r));
+
+# R ----
+r2 <- summary(lm(mpg ~ wt, data = mtcars))$r.squared
+# JavaScript ----
+display("R squared: " + (await R.json("r2")).toFixed(2));
+```
+
+The JavaScript is ordinary JavaScript (`const` makes notebook variables, `display` shows things). The cell runs from top to bottom, and the whole cell runs again when a JavaScript variable it uses changes. **In a hybrid cell JavaScript is in charge:** nothing from R is shown by itself, you `display` what you want (`display(await R.show())` shows what R printed and plotted). The editor colours each part as R or JavaScript. The cell type menu switches a cell between *R* and *R JS Hybrid*; going back to *R* keeps the JavaScript lines as comments.
+
+**In the file** a hybrid cell is an ordinary `text/x-r` cell. Its first line is `#JSHR> R and JavaScript in one cell (LOP)` and every JavaScript line starts with `#JS> ` (a blank one with `#JS>`), so to R, RStudio and the Notebook Kit it is all comments: the R part runs there unchanged. LOP hides the first line and the prefixes in the editor. A `text/x-r` cell without the `#JSHR>` line is a plain R cell, and `#JS>` lines in it are only comments. This is how a Markdown cell with a text layout is saved too: a standard cell with a wrapper that only LOP reads.
+
+**3. R in a JavaScript cell** (Add cell → **R in JavaScript**). An `R` template literal runs R code; the method after it says what you want back. The R code is coloured as R in the editor.
+
+```js
+const cars = await R`
+  cars <- head(mtcars[, c("mpg", "cyl", "hp", "wt")], 12)
+  cars
+`.csv();
+const m = await R`mean(mtcars$mpg[mtcars$cyl == ${n}])`.json();
+```
+
+A hole (dollar sign and braces) inserts a number, text, boolean or array of them as R code.
+
+**What you can get back** (as methods of `R` for the notebook's session, or of an `R` template for that code alone):
+
+| Call | Result |
+|---|---|
+| `R.csv("name")`, `R.tsv("name")` | The R variable `name` (a data frame, matrix, table or vector) as an array of objects, numbers and dates typed. |
+| `R.json("name")`, `R.get("name")` | Any R value as JavaScript data: a data frame as an array of rows, a list as an object (named) or array, a vector as an array, one value as itself. Written without packages. |
+| `R.text()` | What R printed. |
+| `R.image()`, `R.images()` | The plot (or all plots) the R code drew, as `<img>` elements (SVG). `R.image()` throws if nothing was drawn. |
+| `R.show()` | What R printed and drew, as one element to `display`. |
+| ``R`code`.csv()``, ``.tsv()``, ``.json()``, ``.get()``, ``.text()``, ``.image()``, ``.images()``, ``.show()`` | The same for one piece of code. `.csv()`, `.tsv()`, `.json()` and `.get()` take the value of its last expression (or a variable name as the argument). Each call runs the code once. |
+
+In an R JS Hybrid cell, and in a JavaScript cell that uses `R`, `R.image()` and `R.text()` are the plot and the printed text of **that cell's own** latest R code. In any JavaScript cell `R.csv("name")` reads a variable from the session, even if the R code that made it is in another cell.
+
+**Order.** Cells that use R and are run together (Run all, opening a notebook) run one after the other in the order of the notebook; the cell after must wait for the one before it to finish. A cell that uses a variable of another cell runs when that value is there. Running one cell again runs only that cell, so the session holds what the cells have done so far: restart R when in doubt.
+
+**The Notebook Kit's own R cells** (`<script type="text/x-r" format="csv" output="df">`) are understood as well, so that Kit notebooks open: the code's stdout is the value of the cell, read as its `format` (`text`, `csv`, `tsv`, `json`, `html`, `xml`, `svg`, `png`, `jpeg`, `gif`, `webp`, `blob`, `buffer`), and `output` also makes it a notebook variable. LOP never needs these attributes. The Kit itself runs each R cell as a separate `Rscript -` when it builds a page, with no shared session and without the JavaScript lines.
+
+**Limits and safety.** JavaScript values cannot be passed into R yet, except as `${…}` holes. A value that is not a table (a model object) must be converted before `.csv()`, for example with `as.data.frame()`. Exported pages do not run R. R runs with your rights, and the server only accepts the request from its own page on `127.0.0.1` or `localhost`. Open only notebooks you trust.
+
 ### Files and imports
 
 - **`FileAttachment("data.csv")`** reads a file and offers `.csv()`, `.tsv()`, `.json()`, `.text()`, `.blob()`, `.arrayBuffer()`, `.image()`, `.xml()`, `.html()`, `.xlsx()` and `.url()`. Pass `{typed: true}` to `.csv()` or `.tsv()` to get numbers and dates instead of strings. `.xlsx()` returns a workbook with `.sheetNames` and `.sheet(nameOrIndex, {headers: true})` (rows as objects, or arrays with `headers: false`). A full `https://…` address is fetched as it is. Local names are looked up in the `files/` folder first, then next to the notebooks, then in subfolders of both. The notebook `.html` files themselves are never served.
@@ -436,7 +506,7 @@ The **+** button on the bar between two cells opens the Add cell menu. It is mod
 
 - **Open it** with the **+** button of the bar where the new cell should go. A second click on the same **+** closes it again. The menu opens below the button, or above it when there is more room there.
 - **Add an example chart type** with the blue text button **+ Example Chart** in the bar (next to **+ Code**). It opens the same menu, already scrolled down to the *Plot* section; every other entry is one scroll away. Filtering, keyboard use and what happens on a choice are identical. While it is open the button is highlighted.
-- **More examples:** the entry *More examples* (before *Inputs*) opens a second menu to the right of the main one, with 42 further chart types in five groups: *Basic charts* (grouped and stacked bars, heatmap, pie/donut, lollipop, bubble, scatterplot matrix (D3 and Lop), KPI cards), *Distribution and statistics* (violin, ridgeline, strip, ECDF, Q–Q, error bars), *Time and sequence* (calendar heatmap, slope chart, streamgraph, rose chart, candlestick, Gantt), *Multivariate and flow* (parallel coordinates and parallel sets (each D3 and Lop), mosaic plot, linear diagram, burger chart and UpSet plot (each D3 and Lop), Venn and Euler diagram, dendrogram, radar, Sankey, chord, adjacency matrix, waffle) and *Maps* (choropleth, symbol map). Hover the entry, click it, or press **→** or **Enter** on it to open the second menu; **↑ / ↓** move in it, **←** or **Esc** go back. Entries drawn with D3 instead of Plot carry an grey **D3** badge (in both menus). While you filter, the matching entries of the second menu are listed in the main menu under *More examples: …*. The Sankey diagram and the two maps load d3-sankey, topojson-client and the world-atlas map data from the internet (jsDelivr) when they run.
+- **More examples:** the entry *More examples* (before *Inputs*) opens a second menu to the right of the main one, with 42 further chart types in five groups: *Basic charts* (grouped and stacked bars, heatmap, pie/donut, lollipop, bubble, scatterplot matrix (D3 and Lop), KPI cards), *Distribution and statistics* (violin, ridgeline, strip, ECDF, Q–Q, error bars), *Time and sequence* (calendar heatmap, slope chart, streamgraph, rose chart, candlestick, Gantt), *Multivariate and flow* (parallel coordinates and parallel sets (each D3 and Lop), mosaic plot, linear diagram, burger chart and UpSet plot (each D3 and Lop), Venn and Euler diagram, dendrogram, radar, Sankey, chord, adjacency matrix, waffle) and *Maps* (choropleth, symbol map). Hover the entry, click it, or press **→** or **Enter** on it to open the second menu; **↑ / ↓** move in it, **←** or **Esc** go back. Entries drawn with D3 instead of Plot carry a grey **D3** badge and the Lop Charts a grey **Lop** badge (in both menus; the entry names in the templates still end in “(Lop)”). While you filter, the matching entries of the second menu are listed in the main menu under *More examples: …*. The Sankey diagram and the two maps load d3-sankey, topojson-client and the world-atlas map data from the internet (jsDelivr) when they run.
 - **Filter it** by typing. Every word you type must appear somewhere in an entry's name, description, section title or id, so `bar` finds all the bar charts and `time line` finds the line charts that mention time. The first match is selected automatically.
 - **Choose an entry** with the mouse, or move the selection with **↑ / ↓** and press **Enter**.
 - **Close it** with **Esc**, by clicking outside, by scrolling the page, or by resizing the window.
@@ -1143,6 +1213,9 @@ Everything is configured through environment variables, all optional:
 | `NOTEBOOKS` | `./notebooks` | The folder with the notebook `.html` files. |
 | `FILES` | `./files` | The folder for data files and local modules used by `FileAttachment` and `import`. |
 | `TEMPLATES` | `./templates` | The folder with the Add cell menu catalogue. |
+| `RSCRIPT` | `Rscript` | The R to use for R cells (only with the `--rlang` flag; see [R](#r-optional)). |
+
+The one command-line flag is **`--rlang`**: `node server.js --rlang` switches the R cells on (if R is installed).
 
 ```sh
 NOTEBOOKS=~/analysis FILES=~/analysis/data PORT=4000 npm start
@@ -1169,6 +1242,8 @@ The page talks to the server through a small JSON API. You do not need it for no
 | `DELETE /api/notebooks/:name/trash` | Remove all entries of the notebook (the **Delete all** button). |
 | `POST /api/trash/prune` | Remove deleted cells older than 30 days from every notebook's list (at most once every 6 hours; the page asks for it a few seconds after a notebook is shown). Returns `{removed, checked}`. |
 | `POST /api/notebooks/:name/rename` | Rename a notebook's file. Body: `{"to": "new name"}`. Answers 409 if the name is taken. |
+| `POST /api/r/run` | Run R code in the notebook's R session (only with `--rlang`, only from the server's own page). Body `{nb, code, raw?, want?, name?}`; answers `{ok, text, images, data?, out?, err}`: printed text, plots as SVG, and with `want` `csv`/`tsv`/`json` the variable `name` (default: the last value) serialised, with `raw` stdout as base64. |
+| `POST /api/r/restart` | Stop the notebook's R session. Body `{nb}`; answers `{stopped}`. |
 | `POST /api/transpile` | Compile one cell with Notebook Kit's `transpile()`. The result is a generated ES module that the page then loads, so `import.meta` and relative URLs work inside cells. |
 | `GET /api/files` | The `.csv`, `.tsv` and `.json` files that the Data table's source menu offers. |
 | `POST /api/files` | Add a data file to the `files/` folder: body `{name, data}` with the file content as base64. With `dir` (a folder of the project, `"."` for the project folder itself) it goes there instead. Never overwrites (`x.csv` becomes `x-2.csv`); returns the stored name. |
@@ -1219,6 +1294,7 @@ Then *Extensions → … → Install from VSIX…*. For development, open the `v
 | File or folder | Purpose |
 |---|---|
 | `server.js` | The HTTP server: static routes, file and module serving; the API itself comes from `core.js`. |
+| `rlang.js` | The R sessions of `--rlang` (one `Rscript` process per notebook, requests one after the other, plots and serialisers). Only the server uses it. |
 | `core.js` | What the page asks of "the other side", independent of how it is reached: the API routes, cell compilation, data files, templates, fork. Used by `server.js` and by the VS Code extension. |
 | `tools/libs.mjs` | Downloads the page's libraries (runtime, d3, Plot, …) for offline use; the extension's build uses it. |
 | `vscode/` | The VS Code extension ([Using it in VS Code](#11-using-it-in-vs-code)): `src/extension.js`, `build.mjs`, tests. Its `dist/` and `media/` folders are build output. |
@@ -1238,7 +1314,7 @@ Then *Extensions → … → Install from VSIX…*. For development, open the `v
 
 - **Classic `viewof` and `mutable` cells** are not supported. Rewrite them as `const x = view(Inputs.…)` and `const x = Mutable(…)` in a JavaScript cell.
 - **Importing from other Observable notebooks** (`import … from "@user/notebook"`) is not supported. Use an `npm:` import, or put a module into `files/`.
-- **Not supported yet (Notebook Kit format):** **SQL cells** (`application/sql`, `application/sql+view`, `database`) and **data loader cells** (the `node`, `python` and `r` types, `output`, `format`). They are read and written back unchanged, but LOP runs them as JavaScript, so they fail or do nothing. There is no *Convert to SQL* either, and the *SQL query* template only provides sample data. Google and Microsoft cloud-file pickers are not available.
+- **Not supported yet (Notebook Kit format):** **SQL cells** (`application/sql`, `application/sql+view`, `database`) and **data loader cells** of the `node` and `python` types (the `r` type works with `--rlang`, see [R](#r-optional)). They are read and written back unchanged, but LOP runs them as JavaScript, so they fail or do nothing. There is no *Convert to SQL* either, and the *SQL query* template only provides sample data. Google and Microsoft cloud-file pickers are not available.
 - **TypeScript cells** only have their types removed: there is no type checking, and `enum`, `namespace` and constructor parameter properties are not supported (see [TypeScript cells](#typescript-cells)).
 - **`readonly` notebooks** only have their editing controls hidden: keyboard shortcuts that change the notebook still work, and the server does not refuse changes from other tools (see [Readonly notebooks](#readonly-notebooks)).
 - **Data table:** resizing a chart selection after it has been made, and the ⋮ column menu of the original, are not implemented.

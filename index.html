@@ -158,7 +158,7 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 .cell.deleting{border-left-color:var(--c-c0392b, #c0392b)!important}   /* while "Click again to delete this cell" is showing: the cell's line turns red, and back to its own colour when the pointer leaves the button */
 .cell.haserr{border-left-color:var(--c-8a1020, #8a1020)!important}   /* a cell whose code failed: a red line in the banner's red, gone once it runs cleanly */
 .gutter .del.armed::after{content:"Click again to delete this cell";position:absolute;left:36px;top:50%;transform:translateY(-50%);white-space:nowrap;background:var(--c-c0392b, #c0392b);color:var(--c-ffffff, #fff);font:12px/1 var(--sans);padding:6px 9px;border-radius:7px;box-shadow:0 2px 8px #0003;pointer-events:none;z-index:5}
-.gutter .hid.off{color:var(--c-bbbbbb, #bbb)}
+.gutter .hid.outoff{color:var(--c-bbbbbb, #bbb)}
 .gutter .gout{visibility:hidden}.cell.tools[data-lv=cell] .gutter .gcellcol,.cell.tools[data-lv=layout] .gutter .glaycol{visibility:visible}   /* the left column is opened and closed by the "⋯" button of that cell; only one cell has it open, and that cell keeps its buttons showing while the pointer is elsewhere; the column's space stays reserved so nothing moves */
 .cell.tools{z-index:4}.cell.tools .gutter{opacity:1;pointer-events:auto}   /* above the hovered neighbour (z-index 3): the open column is never covered, so it can always be closed */
 .cell.tools[data-lv=cell] .gutter .gmore,.cell.tools[data-lv=layout] .gutter .glay{background:var(--c-e8eefc, #e8eefc);color:var(--blue)}
@@ -313,7 +313,7 @@ body.vs a,body.vs a:hover{color:-webkit-link}
 
 <script type="module">
 import {Runtime, Inspector, Library} from "https://cdn.jsdelivr.net/npm/@observablehq/runtime@5.9.9/dist/runtime.js";
-import {highlight, sourceItems, filterItems, scanDecl, esc, OJS, TS, isCode} from "./editor.js";
+import {highlight, sourceItems, filterItems, scanDecl, esc, OJS, TS, isCode, rToFile, rFromFile} from "./editor.js";
 import {mountDataTable, DataTable, Stats} from "./datatable.js";
 import {createLop, Coordinator} from "./lop-marks.js";
 import {titanic} from "./lop-data.js";   // sample data that the Notebook Kit does not have
@@ -321,7 +321,12 @@ import {patchDataTable, dataArgOf} from "./dtcode.js";
 
 const DT = "application/x-datatable"; // Data table cell: its "code" is a small JSON settings object (source, filters, sort, …)
 const TYPES = {"module": "JavaScript", [TS]: "TypeScript", [OJS]: "Observable JS (classic)", "text/markdown": "Markdown", "text/html": "HTML", "application/x-tex": "TeX", "text/vnd.graphviz": "DOT", [DT]: "Data table"};
-const BADGE = {"module": "JS", [TS]: "TS", "text/markdown": "MD", "text/html": "HTML", "application/x-tex": "TeX", "text/vnd.graphviz": "DOT", [OJS]: "OJS", [DT]: "DT"};
+const RT = "text/x-r";   // an R cell (the Notebook Kit's own): only offered by the Add menus, and only when the server runs with --rlang and finds R
+const HR_MARK = "#JSHR> R and JavaScript in one cell (LOP)";   // first line of a hybrid R cell in the file (a comment to R); the cell itself is an ordinary text/x-r cell
+const hrFile = (text) => HR_MARK + "\n" + rToFile(text);
+const hrText = (file) => { const i = file.indexOf("\n"); return i < 0 ? "" : rFromFile(file.slice(i + 1)); };
+const R_ON = globalThis.__LOP_R__ ?? null;   // {version} when this server has R switched on
+const BADGE = {"module": "JS", [RT]: "R", [TS]: "TS", "text/markdown": "MD", "text/html": "HTML", "application/x-tex": "TeX", "text/vnd.graphviz": "DOT", [OJS]: "OJS", [DT]: "DT"};
 const EYE = (slash) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/>${slash ? '<path d="M3 3l18 18"/>' : ""}</svg>`;
 const KIND = {function: "ƒ", variable: "v", property: "p", builtin: "b", global: "g", keyword: "k", text: "w"};
 const NOOP = {pending() {}, fulfilled() {}, rejected() {}};
@@ -519,9 +524,66 @@ document.addEventListener("datatable-save", (e) => {
   c.ta.value = r; c.value = r; grow(c.ta); paint(c); save(); run(c); status("Settings saved into the cell's options");
 });
 let lopLib;   // Lop (lop-marks.js): charts built from Plot marks; made when a cell first asks for it, with the Plot and d3 of the notebook
-const runtime = new Runtime({...lib, Mutable: () => Mutable, DataTable: () => DataTable, Stats: () => Stats, titanic: () => titanic, Coordinator: () => Coordinator, Lop: () => (lopLib ??= Promise.all([builtinValue("Plot"), builtinValue("d3")]).then(([P, d3]) => createLop(P, d3))), FileAttachment: () => FileAttachment, width});
+// ---------- R (node server.js --rlang): the notebook's R session; see rlang.js ----------
+// `R` in a cell is made for that cell when it runs (makeR), so the cell can wait for the R cells before it and `R.image()` is the plot of its own R code.
+const rGates = new Map();   // cell id -> {gate, open}: cells that use R and run together (Run all, a reload) go one after the other in the order of the notebook
+const rOpen = (id) => { const g = rGates.get(id); if (g) { rGates.delete(id); g.open(); } };
+async function rPost(body) {
+  if (!R_ON) throw new Error(VS ? "R is not available in the VS Code extension" : "R is off: start the server with  node server.js --rlang  (R must be installed)");
+  const r = await api("r/run", {method: "POST", body: {nb: name, ...body}});
+  if (r.error) throw new Error(r.error);
+  if (r.err?.trim()) { if (r.ok) console.warn("R:\n" + r.err.trim()); else throw new Error(r.err.trim().replace(/^Error: /, "")); }
+  if (!r.ok) throw new Error("R stopped with an error");
+  return r;
+}
+const svgImage = (svg) => Object.assign(new Image(), {src: URL.createObjectURL(new Blob([svg], {type: "image/svg+xml"})), style: "max-width:100%"});
+const rShow = (r) => {   // what R printed and the plots it drew, as one element
+  const d = el("div");
+  if (r.text?.trim()) d.append(Object.assign(el("pre"), {textContent: r.text.replace(/\s+$/, ""), style: "white-space:pre-wrap;margin:0"}));
+  for (const svg of r.images ?? []) { const w = el("div"); w.append(svgImage(svg)); d.append(w); }
+  return d;
+};
+const rLit = (v) => v == null ? "NULL" : typeof v === "boolean" ? (v ? "TRUE" : "FALSE")
+  : typeof v === "number" ? (Number.isNaN(v) ? "NaN" : Number.isFinite(v) ? String(v) : v > 0 ? "Inf" : "-Inf") : typeof v === "string" ? JSON.stringify(v)
+  : Array.isArray(v) && v.every((x) => x == null || ["number", "string", "boolean"].includes(typeof x)) ? `c(${v.map(rLit).join(", ")})`
+  : (() => { throw new Error("R`…` can insert numbers, text, booleans and arrays of them, not " + (Array.isArray(v) ? "this array" : typeof v)); })();
+const rParse = {csv: async (t) => (await builtinValue("d3")).csvParse(t, (await builtinValue("d3")).autoType), tsv: async (t) => (await builtinValue("d3")).tsvParse(t, (await builtinValue("d3")).autoType), json: (t) => JSON.parse(t)};
+function makeR(cellId) {
+  let entered = false, last = null;   // last: {text, images} of the latest run of this cell's R code
+  const call = async (body) => {
+    if (!entered) { entered = true; await rGates.get(cellId)?.gate; }
+    const r = await rPost(body);
+    if (cellId != null && body.code?.trim() && !body.raw) last = {text: r.text, images: r.images};
+    return r;
+  };
+  const latest = async () => last ?? call({want: "last"});   // the cell's own latest run, else the session's
+  const one = (imgs) => { if (!imgs.length) throw new Error("The R code drew no plot"); return svgImage(imgs[0]); };
+  const ser = (want, name, code) => call({code, want: want === "get" ? "json" : want, name}).then((r) => rParse[want === "get" ? "json" : want](r.data));
+  // what you can ask of the notebook's R session (R.csv("cars")) and of one piece of R code (R`…`.csv())
+  const reads = (code) => ({
+    csv: (name) => ser("csv", name, code), tsv: (name) => ser("tsv", name, code), json: (name) => ser("json", name, code), get: (name) => ser("get", name, code),
+  });
+  class RCall {
+    constructor(code) { this.code = code; Object.assign(this, reads(code)); }
+    text() { return call({code: this.code}).then((r) => r.text); }
+    image() { return call({code: this.code}).then((r) => one(r.images)); }
+    images() { return call({code: this.code}).then((r) => r.images.map(svgImage)); }
+    show() { return call({code: this.code}).then(rShow); }
+    then(ok, no) { return call({code: this.code}).then((r) => ({text: r.text, images: r.images.map(svgImage), ok: r.ok}), no).then(ok, no); }
+  }
+  const R = (strings, ...vals) => new RCall(strings.reduce((a, str, i) => a + str + (i < vals.length ? rLit(vals[i]) : ""), ""));
+  return Object.assign(R, reads(""), {
+    run: (code) => call({code}).then((r) => ({text: r.text, images: r.images.map(svgImage), ok: r.ok})),
+    text: async () => (await latest()).text,
+    image: async () => one((await latest()).images),
+    images: async () => (await latest()).images.map(svgImage),
+    show: async (code) => (code == null ? rShow(await latest()) : rShow(await call({code}))),
+    raw: async (code, mime = "application/octet-stream") => { const r = await call({code, raw: true}); return new Response(new Blob([Uint8Array.from(atob(r.out), (ch) => ch.charCodeAt(0))], {type: mime})); },   // stdout as bytes (the Notebook Kit's own R cells)
+  });
+}
+const runtime = new Runtime({...lib, R: () => makeR(null), Mutable: () => Mutable, DataTable: () => DataTable, Stats: () => Stats, titanic: () => titanic, Coordinator: () => Coordinator, Lop: () => (lopLib ??= Promise.all([builtinValue("Plot"), builtinValue("d3")]).then(([P, d3]) => createLop(P, d3))), FileAttachment: () => FileAttachment, width});
 const main = runtime.module();
-const builtinSet = new Set([...Object.keys(lib), "DataTable", "Stats", "Lop", "Coordinator", "titanic", "display", "view", "invalidation"]);
+const builtinSet = new Set([...Object.keys(lib), "DataTable", "Stats", "Lop", "Coordinator", "titanic", "display", "view", "invalidation", "R"]);
 const values = new Map(); // last value of every top-level name, for member completion
 
 const render = (v) => { const d = el("div"); new Inspector(d).fulfilled(v); return d; };
@@ -547,7 +609,7 @@ function unwrapLayout(v) {
 }
 const layoutStyle = (l) => [l.measure && `max-width:${l.measure}ch`, l.measure && l.center && "margin-inline:auto", l.columns > 1 && `column-count:${l.columns};column-gap:2.5em`].filter(Boolean).join(";");
 const wrapLayout = (value, l) => l ? `<div class="lop-text" style="${layoutStyle(l)}">\n\n${value}\n\n</div>` : value;
-const fullValue = (c) => c.type === "text/markdown" ? wrapLayout(c.value, c.layout) : c.value;   // what is saved, run and exported
+const fullValue = (c) => c.type === "text/markdown" ? wrapLayout(c.value, c.layout) : c.type === RT && c.hybrid ? hrFile(c.value) : c.value;   // what is saved, run and exported
 const snapshot = () => ({title: $("#title").value || "Untitled", cells: cells.map((c) => ({type: c.type, value: fullValue(c), pinned: c.pinned, hidden: c.hidden, attrs: c.attrs}))});
 let saving = false;   // a change that has not been sent yet
 function save() {
@@ -559,8 +621,8 @@ function save() {
   }, 400);
 }
 
-// Cmd+S / Ctrl+S: an extra, immediate save. It only stops the browser's "Save page as…" dialog from opening;
-// the debounced autosave above is untouched and keeps running.
+// Cmd+S / Ctrl+S runs the current cell (the one with the caret, or the one on the Stage). In the browser it also saves at once (the debounced autosave above is untouched
+// and keeps running) and keeps the "Save page as…" dialog from opening. In VS Code the key is left alone: VS Code saves the file itself (and asks this page for its latest changes first).
 async function saveNow() {
   if (!name) return;
   sstat("Saving…"); clearTimeout(timer); saving = false;
@@ -570,11 +632,14 @@ async function saveNow() {
   } catch (e) { status("Save failed: " + e.message); }
 }
 addEventListener("keydown", (e) => {
-  if (VS) return;   // VS Code saves the file itself (and asks this page for its latest changes first)
-  if ((e.metaKey || e.ctrlKey) && (e.code === "KeyS" || e.key?.toLowerCase() === "s")) { e.preventDefault(); saveNow(); }
+  if (!((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && (e.code === "KeyS" || e.key?.toLowerCase() === "s"))) return;
+  const el = e.target.closest?.(".cell"), c = cells.find((x) => x.ta === e.target) ?? cells.find((x) => x.el === el) ?? (typeof qCell !== "undefined" ? qCell : null);
+  if (c) run(c);
+  if (VS) return;
+  e.preventDefault(); saveNow();
 });
 
-function undefine(c) { c.vars.forEach((v) => v.delete()); c.vars = []; c.dtName = null; c.dgen++; c.last = undefined; c.compiled.forEach((n) => values.delete(n)); }
+function undefine(c) { rOpen(c.id); c.vars.forEach((v) => v.delete()); c.vars = []; c.dtName = null; c.dgen++; c.last = undefined; c.compiled.forEach((n) => values.delete(n)); }
 // Where in the cell's code did it go wrong? A line and a column, or null. The code of a module cell reaches the page unchanged: after one header line
 // ("(inputs) => {") in the compiled function, so line k of the stack trace is line k - 1 of the cell.
 function errorLocation(c, e) {
@@ -698,15 +763,17 @@ function define(c, t, fn) {
   }
   const inputs = t.inputs.map((i) => (i === "display" ? dn : i === "view" ? vn : i));
   // with the console on, every evaluation of the cell starts with an empty console (the runtime calls pending() more than once, so this is not the place)
-  const evaluate = c.consoleOn ? function (...a) { if (c.consoleOn && c.cons) clearConsole(c); return fn.apply(this, a); } : fn;
+  let evaluate = c.consoleOn ? function (...a) { if (c.consoleOn && c.cons) clearConsole(c); return fn.apply(this, a); } : fn;
+  const ri = inputs.indexOf("R");   // the cell gets its own R (its plots, its place in the order of the R cells)
+  if (ri >= 0) { const f = evaluate; evaluate = function (...a) { a[ri] = makeR(c.id); return f.apply(this, a); }; }
   mk(direct ?? (outputs.length ? `cell ${c.id}` : null), inputs, evaluate, {
     pending() { c.out.classList.add("pending"); },
     fulfilled(v) {
-      c.out.className = "out"; c.err = null; if (c.errLoc) { c.errLoc = null; paint(c); } refreshProblems();
+      rOpen(c.id); c.out.className = "out"; c.err = null; if (c.errLoc) { c.errLoc = null; paint(c); } refreshProblems();
       if (direct) values.set(direct, v);
       if (!hasView && !outputs.length && v !== undefined && v !== c.last) c.out.replaceChildren(render(v));
     },
-    rejected(e) { fail(c, e); }
+    rejected(e) { rOpen(c.id); fail(c, e); }
   });
   for (const o of outputs) mk(o, [`cell ${c.id}`], (x) => x[o], {...NOOP, fulfilled: (v) => values.set(o, v)});
 }
@@ -756,7 +823,8 @@ function defineTable(c, cfg0) {
 // (no half-defined notebook, no dependence on the order in which cells finish compiling).
 async function prepare(c) {
   const tok = (c.runTok = (c.runTok ?? 0) + 1);
-  if (!(c.type in TYPES)) return {c, tok, clear: `Unsupported cell type: ${c.type}`};
+  if (c.type === RT && !R_ON) return {c, tok, clear: VS ? "R cells are not available in the VS Code extension." : "R cells need the server to run with  node server.js --rlang  (and R installed)."};
+  if (!(c.type in TYPES) && c.type !== RT) return {c, tok, clear: `Unsupported cell type: ${c.type}`};
   if (c.type === DT) {
     try { return {c, tok, dt: JSON.parse(c.value.trim() || "{}")}; }
     catch (e) { return {c, tok, error: new SyntaxError("The Data table settings are not valid JSON: " + e.message)}; }
@@ -764,7 +832,7 @@ async function prepare(c) {
   if (!c.value.trim()) return {c, tok, clear: ""};
   c.out.classList.add("pending");
   let t;
-  try { t = await api("transpile", {method: "POST", body: {id: c.id, type: c.type, value: fullValue(c)}}); } catch (error) { return {c, tok, error}; }
+  try { t = await api("transpile", {method: "POST", body: {id: c.id, type: c.type, value: fullValue(c), attrs: c.attrs}}); } catch (error) { return {c, tok, error}; }
   c.debug = t.error ? t.source : `// name: ${t.name ?? "-"}\n// inputs: ${t.inputs}\n// outputs: ${t.outputs}\n${t.body}`;
   if (t.error) return {c, tok, error: Object.assign(new SyntaxError(t.error), {syntax: true})};
   try {
@@ -786,6 +854,14 @@ async function runCells(list) {
   const done = await Promise.all(list.map((c) => prepare(c).catch((error) => ({c, tok: c.runTok, error}))));
   const current = done.filter((p) => p.tok === p.c.runTok); // drop results of runs that were superseded meanwhile
   current.forEach((p) => undefine(p.c));
+  {  // the cells of this run that use R (and need no other cell's value) wait for the one before them
+    const k = known(); let prev = Promise.resolve();
+    for (const p of current.filter((p) => p.t?.inputs.includes("R") && !p.error).sort((a, b) => cells.indexOf(a.c) - cells.indexOf(b.c))) {
+      if (!p.t.inputs.every((n) => n === "R" || !k.declared.has(n))) continue;
+      let open; const done = new Promise((ok) => (open = ok));
+      rGates.set(p.c.id, {gate: prev, open}); prev = done;
+    }
+  }
   for (const p of current) {
     const {c} = p;
     c.el.classList.add("ran"); // from now on an empty output may show the code peek (avoids a flash while loading)
@@ -851,10 +927,10 @@ function showErrorInCode(c) {   // opens the code of the cell and puts the curso
   requestAnimationFrame(() => { c.ta.focus(); c.ta.setSelectionRange(r.tok[0], r.tok[1]); c.code.querySelector(".errtok")?.scrollIntoView({block: "center", behavior: "smooth"}); });
 }
 const paint = (c, k = known()) => {
-  c.code.innerHTML = highlight(c.value, c.type, k) + "\n"; markMatches(c.code, query);
+  c.code.innerHTML = highlight(c.value, c.hybrid ? "text/x-r+js" : c.type, k) + "\n"; markMatches(c.code, query);
   const er = errorRanges(c); if (er) { markRanges(c.code, [er.line], "errline"); markRanges(c.code, [er.tok], "errtok"); }
   const first = c.value.split("\n").find((l) => l.trim())?.trim(); // first non-blank line: shown when the cell is closed and has no output
-  c.peek.innerHTML = first ? highlight(first, c.type, k) : "";
+  c.peek.innerHTML = first ? highlight(first, c.hybrid ? "text/x-r+js" : c.type, k) : "";
 };
 const paintAll = () => { const k = known(); cells.forEach((c) => paint(c, k)); };
 
@@ -1049,14 +1125,23 @@ function startResize(c, e) {   // dragging the left border of a cell moves the l
 const typeMenu = el("div"); typeMenu.id = "typemenu"; document.body.append(typeMenu);
 let menuFor = null; // the cell whose type menu is open
 const closeTypeMenu = () => { typeMenu.style.display = "none"; menuFor = null; };
-function setType(c, t) { if (c.layout) { c.value = fullValue(c); c.layout = null; c.ta.value = c.value; } c.type = t; syncUI(c); paint(c); run(c); save(); outlineSoon(); }
+function setType(c, t) {
+  if (c.layout) { c.value = fullValue(c); c.layout = null; c.ta.value = c.value; }
+  if (t === "hr") { c.type = RT; c.hybrid = true; c.value = rFromFile(c.value); c.ta.value = c.value; }   // R -> R JS Hybrid: "#JS>" comment lines become JavaScript again
+  else {
+    if (c.hybrid) { c.value = rToFile(c.value); c.ta.value = c.value; c.hybrid = false; }   // back to plain R: the JavaScript lines stay as comments
+    c.type = t;
+  }
+  syncUI(c); paint(c); run(c); save(); outlineSoon();
+}
 function openTypeMenu(c, btn = c.typeBtn) {
   menuFor = c;
-  const types = Object.fromEntries(Object.entries(c.type in TYPES ? TYPES : {...TYPES, [c.type]: c.type}).filter(([k]) => k !== DT));
-  typeMenu.innerHTML = Object.entries(types).map(([k, v]) => `<div data-t="${esc(k)}" class="${k === c.type ? "sel" : ""}">${esc(v)}</div>`).join("");
+  const cur = c.hybrid ? "hr" : c.type;
+  const types = Object.fromEntries(Object.entries(c.type === RT ? {...TYPES, [RT]: "R", hr: "R JS Hybrid"} : c.type in TYPES ? TYPES : {...TYPES, [c.type]: c.type}).filter(([k]) => k !== DT));
+  typeMenu.innerHTML = Object.entries(types).map(([k, v]) => `<div data-t="${esc(k)}" class="${k === cur ? "sel" : ""}">${esc(v)}</div>`).join("");
   const r = btn.getBoundingClientRect();
   Object.assign(typeMenu.style, {display: "block", left: r.right + 8 + "px", top: Math.min(r.top, innerHeight - 220) + "px"});
-  typeMenu.onmousedown = (e) => { e.preventDefault(); const t = e.target.dataset.t; closeTypeMenu(); if (t && t !== c.type) setType(c, t); };
+  typeMenu.onmousedown = (e) => { e.preventDefault(); const t = e.target.dataset.t; closeTypeMenu(); if (t && t !== cur) setType(c, t); };
 }
 document.addEventListener("mousedown", (e) => { if (!typeMenu.contains(e.target) && !e.target.closest(".typebtn, .qtype")) closeTypeMenu(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeTypeMenu(); closeLayMenu(); } });
@@ -1107,11 +1192,12 @@ function syncUI(c) {
   c.el.classList.toggle("prose", isProse(c));
   c.el.classList.toggle("mdcell", c.type === "text/markdown");   // the text size setting of the View menu applies to these
   c.el.classList.toggle("hiddenout", c.hidden);
-  c.typeBtn.textContent = BADGE[c.type] ?? "?"; c.typeBtn.title = `Cell type: ${TYPES[c.type] ?? c.type} (click to change)`;
+  c.typeBtn.textContent = c.hybrid ? "HR" : BADGE[c.type] ?? "?"; c.typeBtn.title = `Cell type: ${c.hybrid ? "R JS Hybrid" : TYPES[c.type] ?? (c.type === RT ? "R" : c.type)} (click to change)`;
   c.layBtn.hidden = c.type !== "text/markdown"; c.layBtn.classList.toggle("on", !!c.layout);
+  c.rstBtn.hidden = c.type !== RT;   // R cells: restart the notebook's R session
   c.consBtn.hidden = !isJs(c.type);   // the console is for JavaScript and TypeScript cells
   if (!isJs(c.type) && c.consoleOn) consoleOff(c);
-  c.hidBtn.classList.toggle("off", c.hidden); c.hidBtn.innerHTML = EYE(c.hidden); c.hidBtn.title = c.hidden ? "Show output" : "Hide output";
+  c.hidBtn.classList.toggle("outoff", c.hidden); c.hidBtn.innerHTML = EYE(c.hidden); c.hidBtn.title = c.hidden ? "Show output" : "Hide output";
   requestAnimationFrame(() => grow(c.ta));
 }
 function setEditing(c, on) { c.el.classList.toggle("editing", on); syncUI(c); }
@@ -1134,6 +1220,16 @@ async function loadTemplates() {
   return tplCatalog;
 }
 
+// The R cell of the Add menus (not a template file, not in the type menu): only when this server runs with --rlang and found R
+const rIcon = (inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 50" width="50" height="50" fill="none" stroke="#6b6b6b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="1" width="48" height="48" rx="6" fill="#f3f3f3" stroke="none"/>${inner}</svg>`;
+const R_ITEMS = [
+  {id: "r", name: "R", description: "", type: RT, icon: rIcon('<path d="M17 37V13h9.5a6.5 6.5 0 0 1 0 13H17M26 26l8 11" stroke-width="3"/>'),
+    starter: 'x <- c(2, 4, 6, 8, 11)\nsummary(x)\nplot(x, type = "b")\n\n# What R prints and plots is shown. To use R results in JavaScript, choose "R JS Hybrid" in the cell type menu,\n# or call  R.csv("name")  from a JavaScript cell.'},
+  {id: "r-hybrid", name: "R JS Hybrid", description: "", type: RT, icon: rIcon('<path d="M10 36V14h7a4.5 4.5 0 0 1 0 9h-7M16 23l5 13M30 13c-3 0-3 3-3 5v2c0 2-1 3-3 3 2 0 3 1 3 3v2c0 2 0 5 3 5M40 13c3 0 3 3 3 5v2c0 2 1 3 3 3-2 0-3 1-3 3v2c0 2 0 5-3 5" stroke-width="2.5"/>'),
+    starter: hrFile('cars <- head(mtcars[, c("mpg", "cyl", "hp", "wt")], 12)\nplot(mpg ~ wt, data = cars)\n\n# JavaScript ----\nconst cars_r = await R.csv("cars");\ndisplay(await R.image());\ndisplay(Inputs.table(cars_r));')},
+  {id: "r-js", name: "R in JavaScript", description: "", type: "module", icon: rIcon('<path d="M13 37V13h7a5 5 0 0 1 0 10h-7M19 23l6 14M32 12c-3 0-3 3-3 5v2c0 2-1 3-3 3 2 0 3 1 3 3v2c0 2 0 5 3 5M38 12c3 0 3 3 3 5v2c0 2 1 3 3 3-2 0-3 1-3 3v2c0 2 0 5-3 5" stroke-width="2.5"/>'),
+    starter: 'const cars = await R`\n  cars <- head(mtcars[, c("mpg", "cyl", "hp", "wt")], 12)\n  cars\n`.csv();\n\ndisplay(Inputs.table(cars));'}
+];
 const addMenu = el("div"); addMenu.id = "addmenu";
 addMenu.innerHTML = '<div class="mh" hidden>Add Example Chart Type</div><input class="filter" placeholder="Filter…" spellcheck="false" autocomplete="off"><div class="list"></div>';
 document.body.append(addMenu);
@@ -1143,10 +1239,12 @@ const flyList = flyMenu.querySelector(".list");
 const amFilter = addMenu.querySelector(".filter"), amList = addMenu.querySelector(".list"), amHead = addMenu.querySelector(".mh");
 const am = {bar: null, getIndex: null, flat: [], sel: 0, mode: null, fly: null, flat2: [], flySel: -1};
 
+const nameHtml = (it) => { const lop = / \(Lop\)$/.test(it.name); return esc(lop ? it.name.replace(/ \(Lop\)$/, "") : it.name) + (lop ? '<i class="d3b" title="Lop Chart: Plot marks with linked selection (Coordinator)">Lop</i>' : "") + (it.d3 ? '<i class="d3b" title="Drawn with D3 instead of Plot">D3</i>' : ""); };
+
 function renderAddMenu() {
   const cat = tplCatalog ?? {sections: []}, words = amFilter.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   am.flat = []; let html = tplError ? `<div class="note">Templates unavailable (${esc(tplError)}) – showing basic cells only.</div>` : "";
-  const row = (it, attr, i) => `<div class="mi ${it.description ? "" : "basic"}" ${attr}="${i}"><div class="mt"><b>${esc(it.name)}${it.d3 ? '<i class="d3b" title="Drawn with D3 instead of Plot">D3</i>' : ""}</b>${it.description ? `<small>${esc(it.description)}</small>` : ""}</div><span class="ico">${it.icon}</span></div>`;
+  const row = (it, attr, i) => `<div class="mi ${it.description ? "" : "basic"}" ${attr}="${i}"><div class="mt"><b>${nameHtml(it)}</b>${it.description ? `<small>${esc(it.description)}</small>` : ""}</div><span class="ico">${it.icon}</span></div>`;
   const add = (title, list) => {
     const items = list.filter((it) => words.every((w) => `${it.name} ${it.description} ${title} ${it.id}`.toLowerCase().includes(w)));
     if (!items.length) return;
@@ -1154,7 +1252,7 @@ function renderAddMenu() {
     for (const it of items) { html += row(it, "data-i", am.flat.length); am.flat.push(it); }
   };
   for (const sec of cat.sections) {
-    if (!sec.submenu) { add(sec.title, sec.items); continue; }
+    if (!sec.submenu) { add(sec.title, !sec.title && R_ON ? [...sec.items, ...R_ITEMS] : sec.items); continue; }
     if (words.length) { for (const sub of sec.submenu) add(`${sec.title}: ${sub.title}`, sub.items); continue; }   // while filtering, the second menu's matches are listed like any other section
     html += `<div class="sec" data-sec="${esc(sec.title)}">${esc(sec.title)}</div><div class="mi more" data-i="${am.flat.length}"><div class="mt"><b>More examples</b><small>${sec.submenu.reduce((n, sub) => n + sub.items.length, 0)} more chart types</small></div><span class="arr">▸</span></div>`;
     am.flat.push({more: sec});
@@ -1178,7 +1276,7 @@ function openFly(rowEl, keyboard = false) {
   am.fly = sec; am.flySel = keyboard ? 0 : -1; am.flat2 = []; let html = "";
   for (const sub of sec.submenu) {
     html += `<div class="sec">${esc(sub.title)}</div>`;
-    for (const it of sub.items) { html += `<div class="mi" data-j="${am.flat2.length}"><div class="mt"><b>${esc(it.name)}${it.d3 ? '<i class="d3b" title="Drawn with D3 instead of Plot">D3</i>' : ""}</b><small>${esc(it.description)}</small></div><span class="ico">${it.icon}</span></div>`; am.flat2.push(it); }
+    for (const it of sub.items) { html += `<div class="mi" data-j="${am.flat2.length}"><div class="mt"><b>${nameHtml(it)}</b><small>${esc(it.description)}</small></div><span class="ico">${it.icon}</span></div>`; am.flat2.push(it); }
   }
   flyList.innerHTML = html; flyList.scrollTop = 0; rowEl.classList.add("flyopen");
   flyMenu.style.maxHeight = Math.min(580, innerHeight - 20) + "px"; flyMenu.classList.add("show");
@@ -1241,6 +1339,7 @@ addEventListener("scroll", (e) => { if (am.bar && !addMenu.contains(e.target) &&
 // Insert a template at position i. Sample data that the template needs (penguins, cars, …) is added in front of it if no cell defines it yet.
 function chooseTemplate(it, at0 = am.getIndex()) {
   const i = at0; closeAddMenu();
+  if (it.starter != null) { const c = insert(i, {type: it.type, value: it.starter, pinned: true, open: true}); return runCells([c]); }
   if (it.action === "image-file") return pickDataFile(() => i, true);   // not a template: choose a picture, save it in files/images, show it
   if (!it.code) return insert(i, {type: it.type, value: "", pinned: isJs(it.type)});   // plain JavaScript / Markdown / HTML cell
   const have = known().declared, made = [], spec = (type, value) => ({type, value, pinned: type === "module" && it.id !== "data-table", open: it.id !== "data-table"});
@@ -1308,15 +1407,16 @@ function makeBar(getIndex) {
 const topBar = makeBar(() => 0);
 
 function makeCell(spec, before) {
-  const un = spec.type === "text/markdown" ? unwrapLayout(spec.value) : {value: spec.value, layout: null};
-  const c = {id: ++uid, type: spec.type, value: un.value, layout: un.layout, pinned: spec.pinned ?? isJs(spec.type), open: spec.open ?? false, hidden: !!spec.hidden, attrs: spec.attrs ?? {}, vars: [], dgen: 0, compiled: []};
+  const hybrid = spec.type === RT && spec.value.startsWith("#JSHR>");   // an R cell that also holds JavaScript (see HR_MARK)
+  const un = spec.type === "text/markdown" ? unwrapLayout(spec.value) : {value: hybrid ? hrText(spec.value) : spec.value, layout: null};
+  const c = {id: ++uid, type: spec.type, hybrid, value: un.value, layout: un.layout, pinned: spec.pinned ?? isJs(spec.type), open: spec.open ?? false, hidden: !!spec.hidden, attrs: spec.attrs ?? {}, vars: [], dgen: 0, compiled: []};
   if (c.type === DT) c.open = false;
   c.pinned = c.open;       // `pinned` in the file = the code is open (one state, saved)
   c.el = el("section", c.type === DT ? "cell cell-dt" : "cell");
-  c.el.innerHTML = `<div class="cellnum"></div><div class="linehit" title="Show / hide code"></div><div class="gutter"><div class="gslot"><div class="gcol gout gcellcol"><button class="qbtn tool" title="Stage: show the output big, and edit the cell there (Space over the cell, Alt+Space while editing)"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 1.5h5v5M14.5 1.5L9 7M6.5 14.5h-5v-5M1.5 14.5L7 9"/></svg></button><button class="hid tool" title="Hide output"></button><button class="typebtn" title="Cell type"></button><button class="cons tool" title="Console: show what this cell logs under its output (turning it on runs the cell again)" aria-pressed="false"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M4.5 6.3l2.2 1.7-2.2 1.7M8.4 10h3"/></svg></button><button class="lay tool" title="Text layout: width of the text and columns" hidden><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M8 2.5v11M3.8 5.5h2.5M3.8 8h2.5M9.7 5.5h2.5M9.7 8h2.5"/></svg></button><button class="del tool" title="Delete cell">✕</button></div><div class="gcol gout glaycol"><button class="up tool" title="Move up">↑</button><button class="down tool" title="Move down">↓</button><button class="left tool" title="Move left">←</button><button class="right tool" title="Move right">→</button><button class="merge tool" title="Merge with the row above: side by side"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><rect x="1.5" y="1.5" width="5.5" height="6.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="6.5" rx="1"/><path d="M8 14.5v-4M5.8 12.6L8 10.4l2.2 2.2"/></svg></button><button class="mergedown tool" title="Merge with the row below: side by side"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><g transform="translate(0 16) scale(1 -1)"><rect x="1.5" y="1.5" width="5.5" height="6.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="6.5" rx="1"/><path d="M8 14.5v-4M5.8 12.6L8 10.4l2.2 2.2"/></g></svg></button></div></div>
+  c.el.innerHTML = `<div class="cellnum"></div><div class="linehit" title="Show / hide code"></div><div class="gutter"><div class="gslot"><div class="gcol gout gcellcol"><button class="qbtn tool" title="Stage: show the output big, and edit the cell there (Space over the cell, Alt+Space while editing)"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 1.5h5v5M14.5 1.5L9 7M6.5 14.5h-5v-5M1.5 14.5L7 9"/></svg></button><button class="hid tool" title="Hide output"></button><button class="typebtn" title="Cell type"></button><button class="cons tool" title="Console: show what this cell logs under its output (turning it on runs the cell again)" aria-pressed="false"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M4.5 6.3l2.2 1.7-2.2 1.7M8.4 10h3"/></svg></button><button class="rst tool" title="Restart R: stop this notebook's R session (its variables are gone; run the R cells again to rebuild them)" hidden><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8a5 5 0 1 1-1.6-3.7"/><path d="M13 2.5v2.8h-2.8"/></svg></button><button class="lay tool" title="Text layout: width of the text and columns" hidden><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M8 2.5v11M3.8 5.5h2.5M3.8 8h2.5M9.7 5.5h2.5M9.7 8h2.5"/></svg></button><button class="del tool" title="Delete cell">✕</button></div><div class="gcol gout glaycol"><button class="up tool" title="Move up">↑</button><button class="down tool" title="Move down">↓</button><button class="left tool" title="Move left">←</button><button class="right tool" title="Move right">→</button><button class="merge tool" title="Merge with the row above: side by side"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><rect x="1.5" y="1.5" width="5.5" height="6.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="6.5" rx="1"/><path d="M8 14.5v-4M5.8 12.6L8 10.4l2.2 2.2"/></svg></button><button class="mergedown tool" title="Merge with the row below: side by side"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><g transform="translate(0 16) scale(1 -1)"><rect x="1.5" y="1.5" width="5.5" height="6.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="6.5" rx="1"/><path d="M8 14.5v-4M5.8 12.6L8 10.4l2.2 2.2"/></g></svg></button></div></div>
     <div class="gcol gin"><button class="run" title="Run (Shift-Enter)">▶</button><button class="tog" title="Show / hide code">‹›</button><button class="gmore tool" title="Cell tools: output, type, console, delete"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><circle cx="3.2" cy="8" r="1.9"/><circle cx="8" cy="8" r="1.9"/><circle cx="12.8" cy="8" r="1.9"/></svg></button><button class="glay tool" title="Layout: move and merge cells"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5v13M1.5 8h13M8 1.5L6 3.5M8 1.5l2 2M8 14.5l-2-2M8 14.5l2-2M1.5 8l2-2M1.5 8l2 2M14.5 8l-2-2M14.5 8l-2 2"/></svg></button></div></div>
     <div class="out"></div><div class="editor"><pre class="hl"><code></code></pre><textarea spellcheck="false" rows="1" autocapitalize="off" autocomplete="off"></textarea></div><div class="peek"></div>`;
-  Object.assign(c, {ta: c.el.querySelector("textarea"), code: c.el.querySelector("code"), out: c.el.querySelector(".out"), num: c.el.querySelector(".cellnum"), peek: c.el.querySelector(".peek"), typeBtn: c.el.querySelector(".typebtn"), hidBtn: c.el.querySelector(".hid"), layBtn: c.el.querySelector(".lay"), consBtn: c.el.querySelector(".cons")});
+  Object.assign(c, {ta: c.el.querySelector("textarea"), code: c.el.querySelector("code"), out: c.el.querySelector(".out"), num: c.el.querySelector(".cellnum"), peek: c.el.querySelector(".peek"), typeBtn: c.el.querySelector(".typebtn"), hidBtn: c.el.querySelector(".hid"), layBtn: c.el.querySelector(".lay"), consBtn: c.el.querySelector(".cons"), rstBtn: c.el.querySelector(".rst")});
   c.ta.value = c.value; c.ta.readOnly = readonlyNb;
   c.out.addEventListener("input", (e) => {   // a Lop chart whose attributes were put in a new order (drag, arrows): the order in the code follows
     const d = e.detail; if (!d?.lopAttr || readonlyNb) return;
@@ -1384,6 +1484,10 @@ function makeCell(spec, before) {
   c.el.querySelector(".qbtn").onclick = () => quickLook(c);
   c.layBtn.onclick = () => (layFor === c ? closeLayMenu() : openLayMenu(c));
   c.el.querySelector(".hid").onclick = () => { c.hidden = !c.hidden; syncUI(c); save(); };
+  c.rstBtn.onclick = async () => {
+    const r = await api("r/restart", {method: "POST", body: {nb: name}}).catch((e) => ({error: e.message}));
+    showToast(r.error ? r.error : r.stopped ? "R session stopped: run the R cells again (a new session starts with the first one)" : "No R session was running", false);
+  };
   c.consBtn.onclick = () => (c.consoleOn ? consoleOff(c) : consoleOn(c));
   // the second level: the cell tools (⋯) or the layout tools, one at a time and in the same place; the button of the other one closes this one and opens that one
   const level = (lv) => { document.querySelectorAll(".cell.tools").forEach((x) => { if (x !== c.el) { x.classList.remove("tools"); delete x.dataset.lv; } }); if (c.el.classList.contains("tools") && c.el.dataset.lv === lv) { c.el.classList.remove("tools"); delete c.el.dataset.lv; } else { c.el.classList.add("tools"); c.el.dataset.lv = lv; } };
@@ -1787,7 +1891,7 @@ function renderLecture() {
     const shut = lecShut(g) && !words.length;   // while filtering, every topic with a match is open
     html += `<div class="topic${shut ? " collapsed" : ""}"><h4 data-title="${esc(g.title)}" title="${shut ? "Open" : "Close"} this topic"><span class="chev"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></span>${esc(g.title)}<span class="ct">${items.length}</span></h4>`;
     if (shut) { html += "</div>"; continue; }
-    for (const it of items) { html += `<div class="li" data-i="${lec.flat.length}" title="${esc(it.description)}"><span class="ico">${it.icon}</span><span class="nm">${esc(it.name)}${it.d3 ? '<i class="d3b" title="Drawn with D3 instead of Plot">D3</i>' : ""}</span></div>`; lec.flat.push(it); }
+    for (const it of items) { html += `<div class="li" data-i="${lec.flat.length}" title="${esc(it.description)}"><span class="ico">${it.icon}</span><span class="nm">${nameHtml(it)}</span></div>`; lec.flat.push(it); }
     html += "</div>";
   }
   lecCols.innerHTML = html || `<div class="none">${tplCatalog ? "No matching examples" : "Loading…"}</div>`;
@@ -1943,10 +2047,11 @@ function outlineSpy() {
   for (const it of outlineItems.children) { if (it._h && targetOf(it._h).getBoundingClientRect().top <= 90) cur = it; else if (it._h) break; }
   for (const it of outlineItems.children) it.classList.toggle("active", it === cur);
 }
-const OUTLINE_KIND = {md: "MD", html: "HTML", tex: "TeX", dot: "DOT", ojs: "OJS", js: "JS", chart: "Chart", table: "Table", input: "Input", data: "Data", import: "Import"};
+const OUTLINE_KIND = {r: "R", md: "MD", html: "HTML", tex: "TeX", dot: "DOT", ojs: "OJS", js: "JS", chart: "Chart", table: "Table", input: "Input", data: "Data", import: "Import"};
 function kindOf(c) {          // what a cell is, judged from its type and, for code, from what it uses
   const v = c.value;
   if (c.type === "text/markdown") return "md"; if (c.type === "text/html") return "html"; if (c.type === "application/x-tex") return "tex"; if (c.type === "text/vnd.graphviz") return "dot"; if (c.type === DT) return "table";
+  if (c.type === RT) return "r";
   if (c.type === OJS) return "ojs";            // classic Observable JavaScript cells say so, whatever they contain
   if (/\b(DataTable|Stats)\s*\(/.test(v)) return "table";
   if (/\bview\s*\(|\bInputs\.[a-z]/i.test(v)) return "input";

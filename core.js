@@ -16,6 +16,45 @@ export const MIME = {".csv": "text/csv", ".tsv": "text/tab-separated-values", ".
 const TPL_EXT = {"module": ".js", "text/markdown": ".md", "text/html": ".html", "application/x-tex": ".tex", "text/vnd.graphviz": ".dot", "application/x-datatable": ".json"};
 const OJS_TYPE = "application/vnd.observable.javascript";
 const TS_TYPE = "text/x-typescript";   // a TypeScript cell: the Notebook Kit's "ts" mode strips the types (no type checking)
+const R_TYPE = "text/x-r";   // an R cell. If its first line is "#JSHR>" (an R JS Hybrid), the lines that start with "#JS>" are JavaScript and the rest is R; to R and to the Notebook Kit all of that is comments.
+// How the Kit's own R cells read their stdout when the cell says so (`format`, `output`); `R.raw(code)` answers with a Response
+const R_FORMAT = {
+  text: "r.text()", json: "r.json()", blob: "r.blob()", xml: "r.text().then((t) => new DOMParser().parseFromString(t, 'text/xml'))", buffer: "r.arrayBuffer()",
+  csv: "r.text().then((t) => d3.csvParse(t, d3.autoType))", tsv: "r.text().then((t) => d3.tsvParse(t, d3.autoType))", html: "r.text().then((t) => htl.html({raw: [t]}))"
+};
+for (const f of ["svg", "png", "jpeg", "gif", "webp"]) R_FORMAT[f] = `r.blob().then((b) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("R did not write a ${f} image")); i.src = URL.createObjectURL(b); }))`;
+const R_MIME = {svg: "image/svg+xml", png: "image/png", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp"};
+// The cell's text (as saved) -> parts [{js: bool, text}] in order; a part is R code or JavaScript (the "#JS> " prefix removed)
+export function splitR(value) {
+  const parts = [];
+  for (const line of value.split("\n")) {
+    const js = line.startsWith("#JS>"), text = js ? line.slice(line.startsWith("#JS> ") ? 5 : 4) : line, last = parts.at(-1);
+    if (last && last.js === js) last.lines.push(text); else parts.push({js, lines: [text]});
+  }
+  return parts.map((p) => ({js: p.js, text: p.lines.join("\n"), n: p.lines.length}));
+}
+const hasRCode = (t) => t.split("\n").some((l) => l.trim() && !l.trim().startsWith("#"));   // a part of only comments and blank lines runs nothing
+const pre = (v) => "htl.html`<pre style=\"white-space:pre-wrap;margin:0\">${" + v + "}</pre>`";
+function rSource(value, attrs = {}) {
+  if (value.startsWith("#JSHR>")) {   // R JS Hybrid: R and JavaScript in one cell. The JavaScript stays as written, every R part becomes one call of the notebook's R session (the line count stays the same)
+    const lines = [];
+    for (const p of splitR("\n" + value.slice(value.indexOf("\n") + 1))) {
+      if (p.js) lines.push(p.text);
+      else { lines.push(hasRCode(p.text) ? `await R.run(${JSON.stringify(p.text)});` : ""); for (let k = 1; k < p.n; k++) lines.push(""); }
+    }
+    return lines.join("\n");
+  }
+  const format = attrs.format, out = attrs.output;
+  if (format || out) {   // the Notebook Kit's own R cell: what the code writes to stdout is the value, read as its format
+    const f = format || "text";
+    if (!(f in R_FORMAT)) throw new Error(`Unknown format "${f}" of the R cell (use ${Object.keys(R_FORMAT).join(", ")})`);
+    if (out && !/^[A-Za-z_$][\w$]*$/.test(out)) throw new Error(`Invalid output name "${out}" of the R cell`);
+    const expr = `R.raw(${JSON.stringify(value)}, ${JSON.stringify(R_MIME[f] ?? "application/octet-stream")}).then((r) => ${R_FORMAT[f]})`;
+    if (out) return `const ${out} = await ${expr};\ndisplay(${f === "text" ? pre(out) : out});`;
+    return f === "text" ? `${expr}.then((t) => ${pre("t")})` : expr;
+  }
+  return `R.show(${JSON.stringify(value)})`;   // an R cell without JavaScript shows what R printed and the plots it drew
+}
 const cdn = (s) => `https://cdn.jsdelivr.net/npm/${s}${/\.m?js$/.test(s) ? "" : "/+esm"}`;
 const tag = (name, v) => `${name}\`${v.replace(/[\\`]/g, "\\$&")}\``; // keeps ${…} interpolation
 const wrap = (type, v) => ({
@@ -174,12 +213,13 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
   // A Markdown cell can be wrapped in <div class="lop-text" style="…"> (the Text layout of the editor). The runtime's Markdown does not read
   // Markdown inside an HTML block, so the inner text is compiled alone and the style is put on the rendered result.
   const LOP_TEXT = /^<div class="lop-text" style="([^"]*)">\n\n([\s\S]*?)\n*<\/div>\s*$/;
-  async function compileCell({id, type, value}) {
+  async function compileCell({id, type, value, attrs}) {
     let name = null, textStyle = null;
     if (type === "text/markdown") { const m = LOP_TEXT.exec(value); if (m) { textStyle = m[1]; value = m[2]; } }
     let source = value;
     try {
       if (type === OJS_TYPE) ({name, expression: source} = ojsToExpression(value)); // classic cell: one named variable
+      else if (type === R_TYPE) source = rSource(value, attrs);
       else source = wrap(type, value);
       if (type === "module" || type === TS_TYPE || (type === OJS_TYPE && !name)) source = rewriteImports(source, local);
       const t = await transpile({id: +id || 1, mode: type === TS_TYPE ? "ts" : "js", value: source, pinned: false, hidden: false});
