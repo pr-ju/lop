@@ -982,6 +982,10 @@ async function showAC(c, force = false) {
   const req = ++acReq, ta = c.ta, pos = ta.selectionStart, before = ta.value.slice(0, pos);
   const m = /(?:([\w$]+(?:\.[\w$]+)*)\.)?([\w$]*)$/.exec(before), path = m[1], word = m[2];
   const line = before.slice(before.lastIndexOf("\n") + 1);
+  if (c.hybrid && ta.selectionStart === ta.selectionEnd && !ta.value.slice(pos).split("\n")[0].trim()) {   // an R JS Hybrid cell: "#js", "#javascript" or "#r" alone on a line offer the whole section line
+    const sw = /^#\s*(js>?|javascript)$/i.test(line) ? {label: "# JavaScript ----", detail: "switch to JavaScript"} : /^#\s*r$/i.test(line) ? {label: "# R ----", detail: "switch to R"} : null;
+    if (sw) { Object.assign(ac, {open: true, c, items: [{...sw, type: "keyword", insert: sw.label + "\n"}], i: 0, from: pos - line.length}); drawAC(); return; }
+  }
   if (!isCode(c.type) || ta.selectionStart !== ta.selectionEnd || (!path && !word && !force) || /^\d/.test(word)
     || /\/\//.test(line) || (line.match(/"/g) || []).length % 2 || (line.match(/'/g) || []).length % 2) return hideAC();
   const pool = path ? await members(path) : sourceItems(cells, cells.indexOf(c), builtinSet, values);
@@ -993,7 +997,7 @@ async function showAC(c, force = false) {
 }
 function acceptAC() {
   const {c, items, i, from} = ac, it = items[i];
-  c.ta.setRangeText(it.label, from, c.ta.selectionStart, "end");
+  c.ta.setRangeText(it.insert ?? it.label, from, c.ta.selectionStart, "end");
   hideAC(); c.noAC = true; c.ta.dispatchEvent(new Event("input"));
 }
 acBox.addEventListener("mousedown", (e) => { e.preventDefault(); const j = e.target.closest("[data-j]")?.dataset.j; if (j != null) { ac.i = +j; acceptAC(); } });

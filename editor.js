@@ -31,7 +31,7 @@ function highlightRTemplate(t) {
 // An R cell may contain JavaScript. In the editor the two kinds of lines are told apart by section lines, in the file by a prefix:
 //   editor:  R code …  /  # JavaScript ----  /  JavaScript code …  /  # R ----  /  R code …
 //   file:    the JavaScript lines start with "#JS> " (a blank one with "#JS>"), so that R and the Notebook Kit see only comments
-const JS_DIV = /^# JavaScript ----\s*$/, R_DIV = /^# R ----\s*$/;
+const JS_DIV = /^#\s*(?:javascript|js)\s*-{4,}\s*$/i, R_DIV = /^#\s*r\s*-{4,}\s*$/i;   // the section lines as typed: any case and spacing (the editor writes "# JavaScript ----" and "# R ----")
 export function rToFile(text) {
   let js = false;
   return text.split("\n").map((line) => {

@@ -452,6 +452,8 @@ r2 <- summary(lm(mpg ~ wt, data = mtcars))$r.squared
 display("R squared: " + (await R.json("r2")).toFixed(2));
 ```
 
+You do not have to type the section line: at the start of a line, `#js` (or `#js>`, `#javascript`) offers **`# JavaScript ----`** and `#r` offers **`# R ----`**; Tab or Enter completes the line and moves to the next one, Esc closes the popup. A line you type yourself may be in any case and spacing, for example `#js ----`; it needs the four dashes at the end. A normal comment such as `# javascript is fun` is left alone.
+
 The JavaScript is ordinary JavaScript (`const` makes notebook variables, `display` shows things). The cell runs from top to bottom, and the whole cell runs again when a JavaScript variable it uses changes. **In a hybrid cell JavaScript is in charge:** nothing from R is shown by itself, you `display` what you want (`display(await R.show())` shows what R printed and plotted). The editor colours each part as R or JavaScript. The cell type menu switches a cell between *R* and *R JS Hybrid*; going back to *R* keeps the JavaScript lines as comments.
 
 **In the file** a hybrid cell is an ordinary `text/x-r` cell. Its first line is `#JSHR> R and JavaScript in one cell (LOP)` and every JavaScript line starts with `#JS> ` (a blank one with `#JS>`), so to R, RStudio and the Notebook Kit it is all comments: the R part runs there unchanged. LOP hides the first line and the prefixes in the editor. A `text/x-r` cell without the `#JSHR>` line is a plain R cell, and `#JS>` lines in it are only comments. This is how a Markdown cell with a text layout is saved too: a standard cell with a wrapper that only LOP reads.
