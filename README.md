@@ -75,6 +75,8 @@ A large part of analytical work happens before the final visualization exists. L
 
 Unlike many visual table tools, DataTable has no hidden state. Changes can be written back into notebook code, allowing the notebook itself to remain the complete and readable representation of the analysis.
 
+The **Basic statistics** cell (`Stats(data, options)`, in the Add cell menu under Tables) goes with it: count, missing values, mean, standard deviation, median and quartiles of the numeric columns, for the whole data or per group. See [Statistics](#statistics-statsdata-options).
+
 ### Lop Charts
 
 **Lop** (`Lop.splom`, `Lop.paracoords`, `Lop.star`, `Lop.parasets`, `Lop.upset`, `Lop.burger`) extends [Observable Plot](https://observablehq.com/plot/) with chart types that Plot does not provide directly, but are essential both for teaching and visual analytics : a scatterplot matrix, parallel coordinates, a star plot, parallel sets, an UpSet plot and a burger chart. They are not separate drawings; each one is a **mark**, like `Plot.dot` or `Plot.line`, that goes into the `marks` of an ordinary `Plot.plot`. So the colour scale and legend, tooltips, `fill` and `stroke` channels, titles and the other plot options work as in any Plot chart, and a Lop Chart can sit in the same notebook, theme and layout as the rest.
@@ -101,9 +103,9 @@ Press **Space** over a cell and its output opens on the **Stage**, a big frame o
 
 <img src="docs/screenshots/quick-look-code.png" alt="The Edit Stage: a chart with the code area and the console open below it" width="100%">
 
-### Basic statistics
+### Data Integration with R and Python
 
-The **Basic statistics** cell (`Stats(data, options)`, from the Add cell menu under Tables) describes the numeric columns of a table: count, missing values, mean, standard deviation, median, quartiles and more, for the whole data or per group (for example per species). Below the result is a toolbar like the Data table's, where you choose the data, the columns, the group and the measures; **Save** writes the choices into the options in the code. The result rows can be named and used by other cells. See [Statistics](#statistics-statsdata-options).
+Optional R and Python cells run next to your JavaScript cells, in one session per notebook and language. Their results (tables, values, plots) come into JavaScript with one call, for example `await R.csv("cars")` or `await Py.json("x")`, and JavaScript data goes back with `R.set` and `Py.set`. So R or pandas can prepare or model the data while Plot, the Data table and the Lop charts show it, and JavaScript is the meeting point of the two languages. There are plain cells, hybrid cells that mix the language with JavaScript, and `R` / `Py` templates inside JavaScript cells. Both are off by default (`npm run start:all`, or the settings in the VS Code extension); see [Data Integration with R and Python](#8-data-integration-with-r-and-python).
 
 ### VS Code extension
 
@@ -124,7 +126,7 @@ LOP is open source and free for noncommercial use (see [License](#license)). It 
 5. [Lop Charts](#5-lop-charts)
 6. [The Data table](#6-the-data-table)
 7. [Customising the template catalogue](#7-customising-the-template-catalogue)
-8. [R and Python Integration](#8-r-and-python-integration)
+8. [Data Integration with R and Python](#8-data-integration-with-r-and-python)
 9. [The notebook file format](#9-the-notebook-file-format)
 10. [Configuration](#10-configuration)
 11. [HTTP API](#11-http-api)
@@ -421,7 +423,7 @@ LOP uses the Notebook Kit's own TypeScript mode for this, which **removes the ty
 - **Positions:** a syntax error is marked in the code like in a JavaScript cell. For an error that happens while the cell runs, the message does not point to a place in the code.
 - The editor colours TypeScript keywords (`interface`, `type`, `as`, the type names `string`, `number`, …), but it is the JavaScript highlighter, so complex type expressions look plain.
 
-**R and Python cells** (types `text/x-r` and `text/x-python`) are described in [R and Python Integration](#8-r-and-python-integration).
+**R and Python cells** (types `text/x-r` and `text/x-python`) are described in [Data Integration with R and Python](#8-data-integration-with-r-and-python).
 
 ### Files and imports
 
@@ -1113,7 +1115,7 @@ This is how a new example gets into the Add cell menu and into the Chart Collect
 
 ---
 
-## 8. R and Python Integration
+## 8. Data Integration with R and Python
 
 R and Python cells are optional. They run on your computer in one session per notebook and per language, next to the JavaScript cells, and can hand their results (tables, values, plots) to JavaScript. Both are **off by default**: switch them on with `--rlang` and `--python` when you start the server, or with the settings `lop.r.enabled` and `lop.python.enabled` in the VS Code extension (see [Using it in VS Code](#12-using-it-in-vs-code)). The cell types are listed in [Cell types](#cell-types). Both languages offer the same three ways to write code (a plain cell, a JS Hybrid cell with JavaScript in it, and a template inside a JavaScript cell) and the same methods for the results; the sections below describe them.
 
