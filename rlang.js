@@ -4,6 +4,7 @@ import {createSession} from "./session.js";
 
 const DRIVER = String.raw`
 args <- commandArgs(trailingOnly = TRUE); nonce <- args[1]
+local({ r <- getOption("repos"); if (is.null(r) || isTRUE(unname(r["CRAN"]) %in% c("@CRAN@", NA))) options(repos = c(CRAN = "https://cloud.r-project.org")) })   # install.packages() needs a mirror; Rscript has none
 options(warn = 1, device = function(...) grDevices::pdf(NULL), width = 100)   # warnings at once; a plot without a device does not write Rplots.pdf
 
 # a value as a table: data frames as they are, matrices and tables converted, a vector as one column

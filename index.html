@@ -534,8 +534,11 @@ const rGates = new Map();   // cell id -> {gate, open}: cells that use R or Py a
 const rOpen = (id) => { const g = rGates.get(id); if (g) { rGates.delete(id); g.open(); } };
 const errText = (t) => {   // the error of the code as the message of the cell: a Python traceback gets its last line (the error) first, which is what the problem list shows
   t = t.trim();
-  if (!t.startsWith("Traceback")) return t.replace(/^Error: /, "");
-  const lines = t.split("\n"); return lines.at(-1) + "\n\n" + lines.slice(0, -1).join("\n");
+  const lines = t.split("\n");
+  if (t.startsWith("Traceback")) return lines.at(-1) + "\n\n" + lines.slice(0, -1).join("\n");
+  const k = lines.findLastIndex((l) => /^Error\b/.test(l));   // R: what came before the last "Error" (install log, warnings) follows it, so the error is read first
+  if (k <= 0) return t.replace(/^Error: /, "");
+  return lines.slice(k).join("\n").replace(/^Error: /, "") + "\n\n" + lines.slice(0, k).join("\n").trim();
 };
 async function rPost(L, body) {
   if (!L.on) throw new Error(VS ? VS.langOff?.[L.id] ?? `${L.name} is not available` : L.off);
@@ -933,7 +936,10 @@ async function runCells(list) {
     if (p.error) fail(c, p.error);
     else if (p.dt) { c.compiled = /^[A-Za-z_$][\w$]*$/.test(p.dt.name ?? "") ? [p.dt.name] : []; defineTable(c, p.dt); }
     else if (p.clear != null) { c.out.className = "out"; if (p.clear) c.out.textContent = p.clear; else c.out.replaceChildren(); }
-    else { c.compiled = p.t.name ? [p.t.name] : p.t.outputs; define(c, p.t, p.fn); }
+    else {
+      if (c.out.querySelector(".observablehq--error, .errloc")) { c.out.className = "out pending"; c.out.replaceChildren(); }   // the old error goes; a cell without output would otherwise keep showing it
+      c.compiled = p.t.name ? [p.t.name] : p.t.outputs; define(c, p.t, p.fn);
+    }
   }
   paintAll(); refreshProblems();
 }
