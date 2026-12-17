@@ -7,114 +7,98 @@
 
 # LOP: Local Observable Plot
 
-LOP is a local notebook environment that combines the modern Observable Notebook Kit format with many of the workflows that made earlier versions of Observable especially effective for learning, analysis, prototyping and data exploration.
+LOP is a local notebook environment for the Observable Notebook Kit format. It brings back many of the workflows that made earlier versions of Observable so effective for learning, analysis, prototyping and data exploration.
 
-LOP is meant for teaching and research and provides a low-threshold entry point for Visual Data Analytics. It edits Observable Notebook Kit files (`.onb.html` or `.onb`) and runs on your own machine, so notebooks and data stay local. It is made for beginners as well as experts: beginners get a more **visually and interactively guided** approach to data exploration, while experts can still focus on code-based work with all the regular library features available from Observable.
+LOP is made for teaching and research, where it offers an easy start into Visual Data Analytics. It edits Notebook Kit files (`.onb.html`) on your own computer, so your notebooks and data stay local. Beginners get a **visually and interactively guided** way to explore data, while experts can work in code with all the regular features of the Observable libraries.
 
-LOP is **not affiliated with Observable, Inc.** and is not a replacement for the official online editor. However, it provides some new features that are not included in the official Observable libraries, such as **full-width cells**, **side-by-side cells** and a **deleted cells bin**, as well as replacements for the abandoned **Data Table** and **Example Chart Menu/Library**. If the official libraries add similar features later, LOP will try to adopt those instead.
+LOP is **not affiliated with Observable, Inc.** Rather than replacing the official online editor, it adds features that the official libraries lack, such as **full-width cells**, **side-by-side cells** and a **bin for deleted cells**. It also brings back two tools of classic Observable that the Notebook Kit no longer offers: the **Data Table** and the **example chart menu**. If the official libraries add similar features later, LOP will try to adopt them.
 
-It is compatible with the Observable ecosystem. Notebooks are stored in the standard Notebook Kit HTML format used by Observable Notebook Kit and Observable Desktop. They can be version-controlled, diffed, copied, renamed, shared and edited with ordinary tools. There is no account system, database or proprietary storage layer sitting between you and your work.
+LOP is compatible with the Observable ecosystem: it stores notebooks in the standard HTML format of the Notebook Kit and Observable Desktop. You can version, diff, copy, rename, share and edit the files with ordinary tools, and no account, database or proprietary storage sits between you and your work.
 
-> **Not supported yet.** These parts of the Notebook Kit format are read and kept when LOP saves a notebook, but LOP does not run or apply them:
+> **Not supported yet.** LOP reads these parts of the Notebook Kit format and keeps them when it saves a notebook, but it does not run them:
 >
 > - **SQL cells** (`application/sql` and `application/sql+view`, with the `database` attribute)
-> - **Data loader cells**: the `node`, `python` and `r` cell types, and the `output` and `format` attributes
+> - **Data loader cells** of the `node` type. The `r` and `python` types run when you switch on R or Python (see [Data Integration with R and Python](#8-data-integration-with-r-and-python)).
 >
-> The `readonly` attribute of the `<notebook>` element is **only partly supported**: the browser version hides the controls that change a notebook, but keyboard shortcuts still work and nothing stops another tool from changing the file. See [Readonly notebooks](#readonly-notebooks).
+> LOP runs these cells as JavaScript, so they fail with an error or do nothing. Because they stay unchanged in the file, you can still open such a notebook in LOP, edit it elsewhere and open it again.
 >
-> LOP treats the cells above as JavaScript, so they fail with an error or do nothing when run. In the file they stay exactly as they are, so a notebook that uses them can still be opened here, edited elsewhere and opened again. See [Known limitations](#14-known-limitations).
+> The `readonly` attribute of the `<notebook>` element is **only partly supported**. The browser version hides the controls that change a notebook, but keyboard shortcuts still work, and nothing stops another tool from changing the file. See [Readonly notebooks](#readonly-notebooks) and [Known limitations](#14-known-limitations).
 
 
 <img src="docs/screenshots/overview.png" alt="A notebook in LOP: an input, two charts side by side and a Data table" width="100%">
 
 ### Designed for exploration
 
-Several parts of the UI deliberately differ from Observable where those changes make exploratory work faster or reduce friction. The interface prioritizes rapid iteration, experimentation and visual feedback. Examples include:
+Some parts of the interface deliberately differ from Observable to make exploratory work faster, so that you can try things out quickly and see the results at once. Examples include:
 
-- Using the entire width of a notebook
-- Cells that can sit side by side in rows of adjustable width
-- Streamlined cell operations
-- A global code toggle
-- Integrated data exploration tools
-- The Stage: one cell big over the page, and the Edit Stage to change its code right there
-- A large built-in template catalogue
-- Optional R cells that share one R session with the notebook's JavaScript (switched on with `--rlang`), and the same for Python with pandas and matplotlib (`--python`)
+- cells that use the full width of the window
+- cells side by side, in rows whose widths you can adjust
+- fewer steps for common cell operations
+- one switch that shows or hides the code of all cells
+- built-in tools for exploring data
+- the Stage, which shows one cell big over the page, and the Edit Stage, where you change its code right there
+- a large catalogue of templates
+- optional R and Python cells that share one session per notebook with the JavaScript (`--rlang`, `--python`)
 
-### Add Cell Menu
+### Visual overviews of all charts and templates
 
-LOP includes a large catalogue of ready-to-run notebook components. Instead of starting from a blank cell and a documentation search, you can insert working examples for:
+LOP comes with a large catalogue of ready-to-run examples, so you can start from working code instead of a blank cell and a search through the documentation. The catalogue covers charts, maps and network diagrams, D3 graphics, tables and basic statistics, inputs, text elements, sample datasets, data files, imports and utilities. Each example is self-contained, editable and written for learning, so it serves as a starting point for real work rather than as a static example.
 
-- charts,
-- maps,
-- network diagrams,
-- D3 visualizations,
-- inputs,
-- text layouts,
-- sample datasets,
-- imports and utilities.
-
-Templates are designed to be self-contained, editable and educational. They serve as starting points for real work rather than static examples.
-
-### Chart Collection
-
-The **Chart Collection** is a wide panel across the window that sorts all the examples **by topic**, in several columns: *Basic Plots*, *Statistics*, *Multi-Attribute*, *Set-Based*, *Trees and Hierarchies*, *Node-Link and Graphs*, *Map-Based*, *Time Series*, *Glyph-Based* and more, next to the tables, inputs and data tools. Where the Add cell menu is a long list, the collection is for browsing: you see at a glance which charts exist for which kind of data. Click an example to insert it, filter by words, open and close topics, and change the topics in `templates/menu.json`. See [The Chart Collection](#the-chart-collection).
+You can browse the catalogue in two ways, and both show an icon for every example. The **Add cell menu** opens from the **+** between two cells. It is a compact list with a filter field, and it inserts the example at that spot. The **Chart Collection** gives you the full picture. It shows all examples at once in a wide panel across the window, sorted **by topic** in several columns: *Basic Plots*, *Statistics*, *Multi-Attribute*, *Set-Based*, *Trees and Hierarchies*, *Node-Link and Graphs*, *Map-Based*, *Time Series*, *Glyph-Based* and more, next to the tables, inputs and data tools. That way you see at a glance which charts exist for which kind of data, and a click on an example inserts it. Both the menu sections and the topics are defined in `templates/menu.json`, where you can change them. See [The Add cell menu](#4-the-add-cell-menu) and [The Chart Collection](#the-chart-collection).
 
 <img src="docs/screenshots/chart-collection.png" alt="The Chart Collection: topics in several columns, each with its examples and their icons" width="100%">
 
 ### Data Table
 
-A large part of analytical work happens before the final visualization exists. LOP includes a new DataTable component inspired by the classic Observable Data Table experience. It combines:
+A large part of analytical work happens before the final chart exists. For this phase LOP has a new **Data table**, inspired by the Data Table of classic Observable. It combines:
 
-- filtering,
-- sorting,
-- profiling,
-- column summaries,
+- filtering and sorting,
+- profiling with summary charts for every column,
 - derived columns,
-- data inspection,
-- reactive outputs.
+- inspection of the data,
+- reactive output that other cells can use.
 
-Unlike many visual table tools, DataTable has no hidden state. Changes can be written back into notebook code, allowing the notebook itself to remain the complete and readable representation of the analysis.
+The table keeps no hidden state. Its settings are written back into the cell's code, so the notebook itself remains a complete and readable record of the analysis.
 
-The **Basic statistics** cell (`Stats(data, options)`, in the Add cell menu under Tables) goes with it: count, missing values, mean, standard deviation, median and quartiles of the numeric columns, for the whole data or per group. See [Statistics](#statistics-statsdata-options).
+The **Basic statistics** cell (`Stats(data, options)`, Add cell → Tables) complements the table. For the numeric columns it shows count, missing values, mean, standard deviation, median and quartiles, either for all the data or per group. See [Statistics](#statistics-statsdata-options).
 
 ### Lop Charts
 
-**Lop** (`Lop.splom`, `Lop.paracoords`, `Lop.star`, `Lop.parasets`, `Lop.upset`, `Lop.burger`) extends [Observable Plot](https://observablehq.com/plot/) with chart types that Plot does not provide directly, but are essential both for teaching and visual analytics : a scatterplot matrix, parallel coordinates, a star plot, parallel sets, an UpSet plot and a burger chart. They are not separate drawings; each one is a **mark**, like `Plot.dot` or `Plot.line`, that goes into the `marks` of an ordinary `Plot.plot`. So the colour scale and legend, tooltips, `fill` and `stroke` channels, titles and the other plot options work as in any Plot chart, and a Lop Chart can sit in the same notebook, theme and layout as the rest.
+**Lop** extends [Observable Plot](https://observablehq.com/plot/) with chart types that are essential for teaching and visual analytics: the scatterplot matrix (`Lop.splom`), parallel coordinates (`Lop.paracoords`), the star plot (`Lop.star`), parallel sets (`Lop.parasets`), the UpSet plot (`Lop.upset`) and the burger chart (`Lop.burger`). Each one is not a separate drawing but a **mark**, like `Plot.dot` or `Plot.line`, that goes into the `marks` of an ordinary `Plot.plot`. As a result, the colour scale and legend, tooltips, the `fill` and `stroke` channels, titles and the other plot options work as in any Plot chart, and a Lop chart fits into the same notebook, theme and layout as the rest.
 
 ```js
 Plot.plot({color: {legend: true}, marks: [Lop.paracoords(penguins, {attr: ["flipper_length_mm", "body_mass_g"], stroke: "species"})]})
 ```
 
-The marks bring along the plot settings they need (no axes, the size of a matrix; `Lop.plot` is `Plot.plot` with those settings) and let you reorder the attributes by dragging their names. Add cell → *More examples* has a ready-to-run entry for each (*Scatterplot matrix (Lop)*, *Parallel coordinates (Lop)*, *Star plot (Lop)*, *Parallel sets (Lop)*, *UpSet plot (Lop)*, *Burger chart (Lop)*). The code is in `lop-marks.js`; `createLop(Plot, d3)` gives it the libraries of the notebook.
+Each mark brings the plot settings it needs, such as hidden axes or the size of a matrix (`Lop.plot` is `Plot.plot` with these settings). You can reorder the attributes by dragging their names. Add cell → *More examples* has a ready-to-run entry for each chart, marked *(Lop)*. The code is in `lop-marks.js`, and `createLop(Plot, d3)` passes it the libraries of the notebook.
 
-All six charts, their options and the two ways to give the sets of the set charts are described in [Lop Charts](#5-lop-charts) below the contents.
-
-Lop is also the base for the coordination below: hand a Coordinator instead of the data to a Lop mark and the chart takes part in the shared selection. The Lop Charts, their options and how to interact with them are described in [Linked Charts and Coordinated Interactions (the Coordinator)](#linked-charts-and-coordinated-interactions-the-coordinator) in the chapter on the Data table.
+[Lop Charts](#5-lop-charts) describes all six charts, their options and the two ways to give the sets of the set charts. The Lop charts are also the basis for linked charts: if you pass a Coordinator to a Lop mark instead of the data, the chart takes part in a shared selection.
 
 ### Linked Charts and Coordinated Interactions
 
-Charts and the Data table of one dataset can work together. One **Coordinator** holds the shared state: brush rows in parallel coordinates or a scatterplot matrix, click a ribbon or category in parallel sets, or click a row in the table, and the selection shows in every chart and in the summary charts of the table. The row under the pointer is highlighted everywhere, and the charts can be coloured by a column. Plain `Plot.plot` charts can join in with two helpers, `Lop.highlight` and `Lop.brush`. How selections combine (AND, OR, latest wins) and which interactions are on are options of the Coordinator. See [Linked Charts and Coordinated Interactions](#linked-charts-and-coordinated-interactions-the-coordinator).
+Charts and the Data table of one dataset can work together through a **Coordinator**, which holds their shared state. You can brush rows in parallel coordinates or a scatterplot matrix, click a ribbon or category in parallel sets, or click a row in the table. The selection then shows in every chart and in the summary charts of the table. The row under the pointer is highlighted everywhere, and the charts can be coloured by a column. Plain `Plot.plot` charts can join in through two helpers, `Lop.highlight` and `Lop.brush`. The options of the Coordinator decide how selections combine (AND, OR, or the latest wins) and which interactions are on. See [Linked Charts and Coordinated Interactions](#linked-charts-and-coordinated-interactions-the-coordinator).
 
 <img src="docs/screenshots/linked-charts-options.png" alt="Parallel coordinates, a scatterplot matrix and a Data table sharing one selection made with a Coordinator, whose code cell with its colour and other static options is shown: a brush on an axis selects rows in all of them" width="100%">
 
 ### Stage and Edit Stage
 
-Press **Space** over a cell and its output opens on the **Stage**, a big frame over the page: charts use the full width, tall ones scroll. The output is the real one, not a picture: charts, tables and inputs stay interactive, so you can brush a Lop Chart on the Stage and the other charts and the Data table follow. Open the code with **‹›** and the Stage becomes the **Edit Stage**: the cell's code and, if you like, its console appear below the output, and every run (▶ or Shift+Enter) updates the output above. The code you type is the cell's own code, so it is in the cell when you close the Edit Stage with **✕** (the only way to close it while you edit). The toolbar of the frame also has the cell type and, for Markdown cells, the text layout. See [Cells and their gutter](#cells-and-their-gutter).
+The **Stage** shows the output of one cell in a big frame over the page, where charts use the full width and tall ones scroll. To open it, press **Space** while the mouse is over a cell. The output on the Stage is the real one, not a picture, so charts, tables and inputs stay interactive. If you brush a Lop chart on the Stage, for example, the other charts and the Data table follow.
+
+When you open the code with **‹›**, the Stage becomes the **Edit Stage**. The cell's code, and its console if you like, appear below the output, and every run (▶ or Shift+Enter) updates the output above. Because you are editing the cell's own code, your changes stay in the cell when you close the Edit Stage. While the code is open, only the **✕** closes it. The toolbar of the frame also offers the cell type and, for Markdown cells, the text layout. See [Cells and their gutter](#cells-and-their-gutter).
 
 <img src="docs/screenshots/quick-look-code.png" alt="The Edit Stage: a chart with the code area and the console open below it" width="100%">
 
 ### Data Integration with R and Python
 
-Optional R and Python cells run next to your JavaScript cells, in one session per notebook and language. Their results (tables, values, plots) come into JavaScript with one call, for example `await R.csv("cars")` or `await Py.json("x")`, and JavaScript data goes back with `R.set` and `Py.set`. What R and Python print is coloured, with p-values green or red by significance, so statistics output reads at a glance. So R or pandas can prepare or model the data while Plot, the Data table and the Lop charts show it, and JavaScript is the meeting point of the two languages. There are plain cells, hybrid cells that mix the language with JavaScript, and `R` / `Py` templates inside JavaScript cells. Both are off by default (`npm run start:all`, or the settings in the VS Code extension); see [Data Integration with R and Python](#8-data-integration-with-r-and-python).
+Optional R and Python cells run next to your JavaScript cells, in one session per notebook and language. That way, R or pandas can prepare and model the data, while Plot, the Data table and the Lop charts show it. JavaScript connects the languages. One call brings a result (a table, a value or a plot) into JavaScript, for example `await R.csv("cars")` or `await Py.json("x")`, and `R.set` and `Py.set` send JavaScript data back. You can write plain R or Python cells, hybrid cells that mix the language with JavaScript, or `R` and `Py` templates inside JavaScript cells. The printed output is coloured, with p-values green or red by significance, which makes statistics output easy to read. Both languages are off by default. You switch them on when you start the server (`npm run start:all`) or in the settings of the VS Code extension. See [Data Integration with R and Python](#8-data-integration-with-r-and-python).
 
 ### VS Code extension
 
-The project also provides code for a VS Code extension that lets you edit Notebook Kit files in VS Code (see [Using it in VS Code](#12-using-it-in-vs-code)). The extension is not yet published on the VS Code Marketplace, but it can be installed from source. Deliberately, it does not use the official VS Code notebook API, so that it can provide the new features described above.
+The project also contains a VS Code extension, so you can edit Notebook Kit files in VS Code as well (see [Using it in VS Code](#12-using-it-in-vs-code)). It is not yet on the VS Code Marketplace, but you can install it from source. It deliberately does not use VS Code's own notebook API, so that it can offer the features described above.
 
 ### Status and feedback
 
-LOP is open source and free for noncommercial use (see [License](#license)). It is a side project, mainly for InfoVis teaching, and still in an early stage of development. Feedback and bug reports are welcome as GitHub issues. If you are interested in contributing or discussing future features, please contact the author via GitHub. Please forgive slow replies to issues.
-
+The source code of LOP is public, and LOP is free for noncommercial use (see [License](#license)). It is a side project, mainly for teaching information visualization, and it is still at an early stage of development. Feedback and bug reports are welcome as GitHub issues, although replies may take a while. If you would like to contribute or discuss future features, please contact the author via GitHub.
 
 
 ## Contents
@@ -469,7 +453,7 @@ The new cell is inserted where the **+** was clicked, with the type of the templ
 
 ### The Chart Collection
 
-The **Chart Collection** button in the header (next to **Add Example Chart**) offers the same examples in a different way. The Add cell menu is a long list in the order of the catalogue; the Chart Collection is a wide panel that sorts the examples **by topic** in several columns. It is meant for browsing: you see at a glance which charts exist for which kind of data.
+The **Chart Collection** button in the header (next to **Add Example Chart**) shows the same examples as a visual overview. It is a wide panel that sorts them **by topic** in several columns, so you see at a glance which charts exist for which kind of data.
 
 <img src="docs/screenshots/chart-collection.png" alt="The Chart Collection: topics in several columns, each with its examples and their icons" width="100%">
 
