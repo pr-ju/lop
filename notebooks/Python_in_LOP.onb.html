@@ -4,11 +4,13 @@
   <script id="1" type="text/markdown">
     # Python in LOP
 
-    Start the server with `node server.js --python` (once before: `npm run setup:python`, which makes the Python environment `.venv-lop` with pandas, matplotlib and numpy). All Python code of a notebook runs in **one Python session**: variables and imports stay from cell to cell. There are three ways to write Python, and they can be mixed.
+    LOP runs Python alongside JavaScript. Each notebook gets its own Python session, so variables, imports and data frames stay available from one cell to the next, as in a Jupyter notebook. You can write Python in three ways: in a Python cell, in a hybrid cell that mixes Python and JavaScript, or inline in a JavaScript cell. All three use the same session, so you can mix them freely.
+
+    Python is off by default and runs in its own environment, `.venv-lop`. Create it once with `npm run setup:python`, which also installs pandas, matplotlib and numpy. After that, start the server with `node server.js --python`.
   </script>
   <script id="2" type="text/markdown">
-    ## 1. A Python cell
-    Add cell → **Python**. What Python prints, the value of its last expression and every matplotlib figure are shown under the cell, as in a Jupyter notebook.
+    ## 1. Python cells
+    A Python cell holds only Python code and works like a Jupyter cell: what the code prints appears below the cell, followed by the value of its last expression and the matplotlib figures it draws. You add one with *Add cell → Python*.
   </script>
   <script id="3" type="text/x-python" pinned>
     import pandas as pd
@@ -25,10 +27,12 @@
     cars.head(3)
   </script>
   <script id="4" type="text/markdown">
-    ## 2. Python JS Hybrid: Python and JavaScript in one cell
-    Add cell → **Python JS Hybrid** (badge **HP**). A line `# JavaScript ----` switches to JavaScript, `# Python ----` switches back (type `#js` or `#py` and accept the offered line). In a hybrid cell JavaScript is in charge: nothing from Python is shown by itself, you `display` what you want. In the file the cell starts with a line `#JSHR>` and the JavaScript lines with `#JS> `, so Python sees only comments.
+    ## 2. Python JS Hybrid cells
+    A hybrid cell combines Python and JavaScript, so pandas can prepare the data and JavaScript can show it, for example as a Plot chart. The cell starts in Python. A line `# JavaScript ----` switches to JavaScript, and a line `# Python ----` switches back to Python; you can switch as often as you like. As a shortcut, type `#js` or `#py` and press Enter, and LOP inserts the full line for you.
 
-    `Py.csv("name")` is a variable as an array of objects, `Py.json("name")` a list or dict, `Py.image()` the figure the cell drew, `Py.text()` what it printed, `Py.show()` both as one element.
+    In a hybrid cell, JavaScript is in charge of the output of the whole cell, so what Python prints and draws is not shown on its own. Instead, you fetch it from the session and pass it to `display`: `Py.text()` returns what the cell printed, `Py.image()` the figure it drew, and `Py.show()` both together. Python variables come over as data: `Py.csv("name")` returns a DataFrame or a list of dicts as an array of objects, and `Py.json("name")` returns a list or dict.
+
+    In the saved file, the JavaScript lines are stored as Python comments (each prefixed with `#JS> `, after a first line `#JSHR>`). That way the Python part still runs unchanged outside LOP. A hybrid cell carries the badge **HP**; you add one with *Add cell → Python JS Hybrid*.
   </script>
   <script id="5" type="text/x-python" pinned>
     #JSHR> Python and JavaScript in one cell (LOP)
@@ -50,8 +54,10 @@
     #JS> display(`slope ${slope.toFixed(2)} mpg per 1000 lb`);
   </script>
   <script id="6" type="text/markdown">
-    ## 3. Python inside a JavaScript cell
-    A `Py` template literal runs the Python code in the session; the method says what you want back: `.csv()` / `.json()` the value of the last Python expression (or the last assignment), `.text()` what it printed, `.image()` the figure, `.show()` both. A hole in the template (dollar sign and braces, as in any JavaScript template) inserts a number, text, boolean, array or plain object as Python code.
+    ## 3. Python inside JavaScript cells
+    Sometimes you want just one Python result inside JavaScript code. Rather than adding a separate cell, write the Python code in a `Py` template literal; it runs in the same session. The method you call on it decides what you get back: `.csv()` or `.json()` return the value of the last expression (or of the last assignment), `.text()` the printed output, `.image()` the figure, and `.show()` output and figure together. Multi-line code can be indented to match the surrounding JavaScript, because LOP removes the common indentation before Python runs it.
+
+    You can also insert JavaScript values with placeholders (a dollar sign followed by braces, as in any template literal). LOP converts them to Python the same way as `Py.set`, which is described below. The second example uses this to turn an array of objects into a pandas DataFrame.
   </script>
   <script id="7" type="module" pinned>
     const n = 5;
@@ -70,12 +76,16 @@
     display(await Py`cars.describe().round(1)`.show());
   </script>
   <script id="10" type="text/markdown">
-    ## Any JavaScript cell can read the session
-    This cell has no Python code at all; it reads the variable `cars` that cell 3 made.
+    ## Reading the session from any JavaScript cell
+    Because the session belongs to the notebook, not to a single cell, every JavaScript cell can read from it. The next cell contains no Python code, yet it shows the DataFrame `cars` that the first Python cell created.
+  </script>
+  <script id="13" type="module" pinned>
+    const cars_again = await Py.csv("cars");
+    display(Inputs.table(cars_again, {rows: 5}));
   </script>
   <script id="11" type="text/markdown">
-    ## JavaScript data into Python
-    `Py.set("name", value)` makes a Python variable from a JavaScript value, the counterpart of `Py.csv("name")`. Rows (an array of objects) become a **list of dicts**, an array a list, an object a dict, a `Date` a `datetime`, `null` `None`. For a pandas DataFrame add the option `{as: "dataframe"}`.
+    ## Passing JavaScript data to Python
+    Data can also go the other way. `Py.set("name", value)` creates a Python variable from a JavaScript value, so it is the counterpart of `Py.csv("name")`. By default, an array of objects becomes a **list of dicts**; with the option `{as: "dataframe"}` it becomes a pandas DataFrame instead. A plain array becomes a list, an object a dict, a `Date` a `datetime`, and `null` becomes `None`.
   </script>
   <script id="12" type="module" pinned>
     const trips = [
@@ -88,13 +98,9 @@
     display(await Py`type(trips).__name__ + " / " + type(trips_df).__name__`.json());
     display(await Py`trips_df.groupby("mode").km.mean()`.show());
   </script>
-  <script id="13" type="module" pinned>
-    const cars_again = await Py.csv("cars");
-    display(Inputs.table(cars_again, {rows: 5}));
-  </script>
   <script id="14" type="text/markdown">
     ## Compatibility with Notebook Kit Python cells
-    This is not a fourth way to write Python, it is only about notebooks that were written for the official Notebook Kit. There a Python cell is a separate run: what the code writes to stdout is the value of the cell, read as the cell's `format` attribute (csv, json, svg, png, html, …), and `output="name"` makes that value a variable. LOP understands those cells so that such notebooks open and run, but it runs them in the shared session.
+    The official Notebook Kit runs Python differently, and LOP supports its way so that notebooks written for it still work. In Notebook Kit, each Python cell runs as a separate process. Whatever the code writes to stdout becomes the value of the cell, read according to the cell's `format` attribute (csv, json, svg, png, html, …), and `output="name"` stores that value in a variable. The next two cells show such a cell and a JavaScript cell that reads its value. One difference remains: LOP runs these cells in the shared session too, so they can use variables from other cells. In new notebooks you don't need these attributes, because a plain Python cell together with `Py.csv("name")` does the same.
   </script>
   <script id="15" type="text/x-python" pinned format="json" output="data_py">
     import json
@@ -105,7 +111,7 @@
   </script>
   <script id="17" type="text/markdown">
     ## Errors
-    A Python error is the error of the cell (its last line first, the traceback below); the session stays alive.
+    If Python code fails, the error appears in the cell where it happened, just like a JavaScript error. The message shows the exception first and the traceback below it. The session keeps running, so the variables you defined before stay available.
   </script>
   <script id="18" type="text/x-python" pinned>
     print(1 / 0)

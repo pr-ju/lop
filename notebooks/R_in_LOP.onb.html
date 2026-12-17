@@ -4,11 +4,13 @@
   <script id="1" type="text/markdown">
     # R in LOP
 
-    Start the server with `node server.js --rlang`. All R code of a notebook runs in **one R session**: variables, packages and models stay from cell to cell. There are three ways to write R, and they can be mixed.
+    LOP runs R alongside JavaScript. Each notebook gets its own R session, so variables, loaded packages and fitted models stay available from one cell to the next, as in the R console. You can write R in three ways: in an R cell, in a hybrid cell that mixes R and JavaScript, or inline in a JavaScript cell. All three use the same session, so you can mix them freely.
+
+    R is off by default. To turn it on, start the server with `node server.js --rlang`.
   </script>
   <script id="2" type="text/markdown">
-    ## 1. An R cell
-    Add cell → **R**. What R prints and plots is shown under the cell, as in the R console.
+    ## 1. R cells
+    An R cell holds only R code and works like the R console: what the code prints appears below the cell, followed by the plots it draws. You add one with *Add cell → R*.
   </script>
   <script id="3" type="text/x-r" pinned>
     # R code
@@ -17,10 +19,12 @@
     plot(x, type = "b", col = "steelblue")
   </script>
   <script id="4" type="text/markdown">
-    ## 2. R JS Hybrid: R and JavaScript in one cell
-    Add cell → **R JS Hybrid** (badge **HR**). A line `# JavaScript ----` switches to JavaScript, `# R ----` switches back. In a hybrid cell JavaScript is in charge: nothing from R is shown by itself, you `display` what you want. In the file the cell starts with a line `#JSHR>` and the JavaScript lines with `#JS> ` (all comments for R), so the R part runs in RStudio as it is.
+    ## 2. R JS Hybrid cells
+    A hybrid cell combines R and JavaScript, so R can prepare the data and JavaScript can show it, for example as a Plot chart. The cell starts in R. A line `# JavaScript ----` switches to JavaScript, and a line `# R ----` switches back to R; you can switch as often as you like. As a shortcut, type `#js` or `#r` and press Enter, and LOP inserts the full line for you.
 
-    `R.csv("name")` is an R variable as an array of objects, `R.json("name")` a list or vector, `R.image()` the plot the cell drew, `R.text()` what it printed, `R.show()` both as one element.
+    In a hybrid cell, JavaScript is in charge of the output of the whole cell, so what R prints and plots is not shown on its own. Instead, you fetch it from the session and pass it to `display`: `R.text()` returns what the cell printed, `R.image()` the plot it drew, and `R.show()` both together. R variables come over as data: `R.csv("name")` returns a data frame as an array of objects, and `R.json("name")` returns a list or vector.
+
+    In the saved file, the JavaScript lines are stored as R comments (each prefixed with `#JS> `, after a first line `#JSHR>`). That way the R part of the notebook still runs unchanged in RStudio. A hybrid cell carries the badge **HR**; you add one with *Add cell → R JS Hybrid*.
   </script>
   <script id="5" type="text/x-r" pinned>
     #JSHR> R and JavaScript in one cell (LOP)
@@ -41,8 +45,10 @@
     #JS> display(`slope ${coefs.wt.toFixed(2)} mpg per 1000 lb`);
   </script>
   <script id="6" type="text/markdown">
-    ## 3. R inside a JavaScript cell
-    An `R` template literal runs the R code in the session; the method says what you want back: `.csv()` / `.json()` the value of the last R expression, `.text()` what it printed, `.image()` the plot, `.show()` both. A hole in the template (dollar sign and braces, as in any JavaScript template) inserts a number, text, boolean or array of them into the R code.
+    ## 3. R inside JavaScript cells
+    Sometimes you want just one R result inside JavaScript code. Rather than adding a separate cell, write the R code in an `R` template literal; it runs in the same session. The method you call on it decides what you get back: `.csv()` or `.json()` return the value of the last expression, `.text()` the printed output, `.image()` the plot, and `.show()` output and plot together.
+
+    You can also insert JavaScript values with placeholders (a dollar sign followed by braces, as in any template literal). LOP converts them to R the same way as `R.set`, which is described below.
   </script>
   <script id="7" type="module" pinned>
     const cyl = 6;
@@ -53,23 +59,23 @@
     display(await R`summary(mtcars$hp)`.show());
   </script>
   <script id="9" type="text/markdown">
-    ## Any JavaScript cell can read the session
-    This cell has no R code at all; it reads the variable `cars` that cell 5 made.
+    ## Reading the session from any JavaScript cell
+    Because the session belongs to the notebook, not to a single cell, every JavaScript cell can read from it. The next cell contains no R code, yet it shows the variable `cars` that the hybrid cell above created.
   </script>
   <script id="10" type="module" pinned>
     const cars_again = await R.csv("cars");
     display(Inputs.table(cars_again, {rows: 5}));
   </script>
   <script id="18" type="text/markdown">
-    ### R result in a Data table
-    The same R variable in a **Data table** (sort, filter, column statistics), with no file in between: R does the processing, JavaScript shows the result. Use `R.csv("name")` for any data frame, then `DataTable(...)` here or Observable Plot for a chart.
+    ### R results in a Data table
+    This lets you split the work: R does the analysis, and LOP's own tools present the result. A data frame that you fetch with `R.csv("name")` can go straight into a **Data table**, with sorting, filtering and column statistics, or into a Plot chart. No intermediate file is needed.
   </script>
   <script id="19" type="module" pinned>
     display(DataTable(await R.csv("cars"), {height: 260}));
   </script>
   <script id="20" type="text/markdown">
-    ### Coloured output
-    What R prints is coloured a little, so that statistics output reads at a glance: table headers in black above grey values, `NA` pink, negative numbers red, names of tests blue, and **p-values green when they are below 0.05 and red otherwise** (the stars of an ANOVA row take the colour of their row's p-value). Only the colours are added, the text is exactly what R printed. This cell uses made-up data.
+    ## Coloured output
+    Statistical output is dense and hard to scan, so LOP colours what R prints. Table headers are black and the values below them grey, `NA` is pink, negative numbers are red, and names of tests are blue. P-values are coloured by significance: green below 0.05, red otherwise. The stars of an ANOVA row take the colour of that row's p-value. LOP only adds colour; the text stays exactly as R printed it. The example below uses simulated data.
   </script>
   <script id="21" type="text/x-r" pinned>
     set.seed(42)
@@ -96,8 +102,8 @@
     summary(d$score)
   </script>
   <script id="11" type="text/markdown">
-    ## JavaScript data into R
-    `R.set("name", value)` makes an R variable from a JavaScript value, the counterpart of `R.csv("name")`. Rows (an array of objects) become a `data.frame`, an array a vector, an object a list, a `Date` a `POSIXct`, and `null` becomes `NA`. The data travels in the request, so large tables are fine.
+    ## Passing JavaScript data to R
+    Data can also go the other way. `R.set("name", value)` creates an R variable from a JavaScript value, so it is the counterpart of `R.csv("name")`. An array of objects becomes a `data.frame`, a plain array a vector, an object a named list, a `Date` a `POSIXct` value, and `null` becomes `NA`. The data is sent in the body of the request, so large tables are no problem.
   </script>
   <script id="12" type="module" pinned>
     const trips = [
@@ -111,7 +117,7 @@
   </script>
   <script id="13" type="text/markdown">
     ## Compatibility with Notebook Kit R cells
-    This is not a fourth way to write R, it is only about notebooks that were written for the official Notebook Kit. There an R cell is a separate `Rscript` run: what the code writes to stdout is the value of the cell, read as the cell's `format` attribute (csv, json, svg, png, html, …), and `output="name"` makes that value a variable. LOP reads these attributes so that such notebooks open and run, as in the next cell. You never need them in LOP: use a plain R cell and `R.csv("name")` instead.
+    The official Notebook Kit runs R differently, and LOP supports its way so that notebooks written for it still work. In Notebook Kit, each R cell runs as a separate `Rscript` process. Whatever the code writes to stdout becomes the value of the cell, read according to the cell's `format` attribute (csv, json, svg, png, html, …), and `output="name"` stores that value in a variable. The next two cells show such a cell and a JavaScript cell that reads its value. One difference remains: LOP runs these cells in the shared session too, so they can use variables from other cells. In new notebooks you don't need these attributes, because a plain R cell together with `R.csv("name")` does the same.
   </script>
   <script id="14" type="text/x-r" pinned format="csv" output="iris_r">
     write.csv(head(iris, 4), stdout(), row.names = FALSE)
@@ -121,7 +127,7 @@
   </script>
   <script id="16" type="text/markdown">
     ## Errors
-    An R error is the error of the cell; the session stays alive.
+    If R code fails, the error appears in the cell where it happened, just like a JavaScript error. The session keeps running, so the variables you defined before stay available.
   </script>
   <script id="17" type="text/x-r" pinned>
     stop("this cell fails on purpose")

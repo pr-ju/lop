@@ -152,7 +152,13 @@ npm start
 
 Open <http://127.0.0.1:3000> in your browser.
 
-**What happens on the first start.** The server creates a `notebooks/` folder and a `files/` folder next to `server.js`. The repository ships a first notebook, `notebooks/hello.onb.html` ("Hello LOP"), a short tour with examples: open it first. More example notebooks ship with it: `notebooks/penguin-explorer.onb.html` (a data table, a scatterplot, a histogram with a bins slider and a scatterplot matrix over the built-in `penguins` data), and `notebooks/R_in_LOP.onb.html` (R in LOP: the three ways to write R, with plots and tables; it needs the `--rlang` flag and R, see [R](#r-optional)), and `notebooks/Python_in_LOP.onb.html` (the same for Python; it needs `--python` and the Python environment, see [Python](#python-optional)).  If `notebooks/` contains no notebook at all, the server writes a small `hello.html` instead. That sample notebook has a Markdown heading, a slider (`view(Inputs.range(…))`) whose value is the number of bars in a Plot bar chart in the next cell, a LaTeX formula, and a button that increments a counter kept in a `Mutable` variable. It is worth opening once: it shows that changing the slider re-runs only the cells that depend on it.
+**What happens on the first start.** The server creates the folders `notebooks/` and `files/` next to `server.js` if they do not exist yet. The repository ships a few example notebooks in `notebooks/`. Start with `hello.onb.html` ("Hello LOP"), a short tour of the editor. The others are:
+
+- `penguin-explorer.onb.html`: a Data table, a scatterplot, a histogram with a slider for the bins, and a scatterplot matrix of the built-in `penguins` data.
+- `coordinator-demo.onb.html`: several charts and a Data table that share one selection (see [Linked Charts](#linked-charts-and-coordinated-interactions-the-coordinator)).
+- `R_in_LOP.onb.html` and `Python_in_LOP.onb.html`: the ways to use R and Python in a notebook. They need R or the Python environment, and the server flag `--rlang` or `--python`; see [R](#r-optional) and [Python](#python-optional).
+
+If the notebooks folder contains no notebook at all, for example because you pointed `NOTEBOOKS` at a new folder, the server writes a small `hello.html` into it. Its slider sets the number of bars in a chart in the next cell, and moving it shows the core idea of a reactive notebook: only the cells that depend on the slider run again. The notebook also has a LaTeX formula and a button that counts clicks in a `Mutable`.
 
 > **A word on security.** A notebook cell is arbitrary JavaScript, and the server can read and write files in its folders. For that reason it only listens on `127.0.0.1`. Do not change `HOST` to expose it to a network, and only open notebooks you trust.
 
@@ -164,9 +170,9 @@ Open <http://127.0.0.1:3000> in your browser.
 |---|---|
 | **Notebooks** (book icon) | Opens a list of the notebooks in the notebooks folder. Click one to open it, or choose **+ New notebook**. Hover a row and click its **✕** to delete that notebook: the first click turns the button into a red **Delete?** (it disarms after three seconds or when the pointer leaves the row), the second click removes the file. The deletion is permanent. If you delete the notebook you are in, the editor switches to another one, or creates an empty `Untitled` notebook if none is left. |
 | **Add Example Chart** | Opens the chart and example chooser (the same menu as the **+ Example Chart** button in the bars between cells) and inserts the chosen cell after the cell you last clicked or typed in, or at the end of the notebook if you have not touched a cell yet. |
-| **Chart Collection** (board icon) | Opens a wide menu with several columns that sorts the examples by topic: *Add Data*, *Sample Data*, *Tables*, *Basic Graphics*, *UI Elements*, *Text Elements*, *Basic Plots*, *Statistics*, *Multi-Attribute*, *Set-Based*, *Trees and Hierarchies*, *Node-Link and Graphs*, *Map-Based*, *Time Series*, *Glyph-Based* and *Misc*. An example can appear under several topics. Click a topic's heading to close or open it (the header has **Expand all** and **Collapse all**; *Text Elements* starts closed, what you open or close is remembered, and while you filter, every topic with a match is open). A click (or **Enter** after filtering) inserts it where **Add Example Chart** would; **Esc** closes the menu. The topics are the `lecture` list in `templates/menu.json`. |
+| **Chart Collection** (board icon) | Opens a wide menu with several columns that sorts the examples by topic: *Add Data*, *Sample Data*, *Tables*, *Basic Graphics*, *UI Elements*, *Text Elements*, *Basic Plots*, *Statistics*, *Multi-Attribute*, *Set-Based*, *Trees and Hierarchies*, *Node-Link and Graphs*, *Map-Based*, *Time Series*, *Glyph-Based* and *Misc*. An example can appear under several topics. Click a topic's heading to close or open it (the header has **Expand all** and **Collapse all**; *Text Elements* starts closed, what you open or close is remembered, and while you filter, every topic with a match is open). Click an example, or press **Enter** after filtering, to insert it where **Add Example Chart** would; **Esc** closes the menu. The topics are the `lecture` list in `templates/menu.json`. |
 | **Add Data File** | Choose one or more files (CSV, TSV, JSON, Excel, XML, images, …). They are copied into the `files/` folder (an existing file is never overwritten: `x.csv` becomes `x-2.csv`). CSV, TSV and JSON files appear as a **Data table** cell; Excel (`.xlsx`), XML and image files as a code cell that reads them; other files only get a message with the `FileAttachment("name")` line to use. The cell goes after the cell you last clicked in, or at the end. The **+ Data File** button in the bars between cells does the same at that place. |
-| **Fork** (copy icon) | Makes a copy of the notebook and opens it, with the cursor in the title field so you can rename it right away. The copy's title is the old title plus ` Fork` (`Pre Post Lecture Fork`; `Fork 2`, `Fork 3`, … if that already exists). Its file name follows the title rules above and is a `.onb` notebook: `Pre_Post_Lecture_Fork.onb.html`. The copy is a plain file copy, so nothing else is shared with the original. |
+| **Fork** (copy icon) | Makes a copy of the notebook and opens it, with the cursor in the title field so you can rename it right away. The copy's title is the old title plus ` Fork` (`Pre Post Lecture Fork`; `Fork 2`, `Fork 3`, … if that already exists). Its file name follows the rules of the title field (next row) and is a `.onb` notebook: `Pre_Post_Lecture_Fork.onb.html`. The copy is a plain file copy, so nothing else is shared with the original. |
 | **Search** | Searches the *source code* of every cell (case-insensitive). See below. |
 | **Title field** (centred) | The title of the notebook. It is stored as typed in the file's `<title>` and shown in the browser tab; spaces and most characters are fine. These are not accepted: `/ \ : * ? " < > | # %` and the dot `.` (the `.html` extension is added to the file name automatically). A refused character never enters the title; it flashes in red in the field, where it was typed, and a small bubble below names it (for example “/” is not allowed in a title). The same applies to pasted text. When you finish editing (leave the field or press Enter), the notebook's **file is renamed** to match. The file name is made from the title: spaces and any character other than letters, digits, `_` and `-` become `_` (repeated `_` collapse, and `_` and `-` at the start and end are dropped), so `Penguin study (v2)` becomes `Penguin_study_v2.html`. A notebook whose file name ends in `.onb` (every fork does) keeps that ending: `Penguin_study_v2.onb.html`. The name is at most 100 characters. If a notebook with that name already exists, the file keeps its name and a message says so. |
 | **Status** | A small ring with a symbol inside: a check mark when saved, a turning arc while a save is pending (`Saving…`), a red exclamation mark if something failed. Edits are saved automatically a moment after you stop typing. In VS Code the status is not shown, because VS Code's own editor shows what is saved. |
@@ -176,9 +182,11 @@ Open <http://127.0.0.1:3000> in your browser.
 | **View** (sliders icon) | A small panel with the settings of the page, remembered in this browser: **Theme** (Light, the default; Dark; Auto, which follows the system; in VS Code the page always follows the VS Code theme), **Cell Marker** (**Always**: the grey line at the left of every closed cell; **On hover**: no line until the pointer is over the cell; a blue line for open code stays in both), **Toolbar** (**Auto**: labels while they fit, icons when the window is narrow; **Icons + text**; **Icons**), and **Text size** (**A−** and **A+** change the base size of the text in Markdown cells in steps of 1 px, between 10 and 32 px; the headings, lists and code in them follow in proportion; the middle button shows the size and resets it to 16 px). Esc or a click outside closes it. |
 | **Outline** | Slides a panel in from the right edge that lists **every cell** of the notebook in order. The panel lies *over* the notebook, so the cells underneath keep their width. Headings (Markdown `#` headings and HTML `<h1>`–`<h6>`) are shown as text, indented by level. Every other cell is shown under the heading it belongs to, with a badge naming its kind, and a one-line preview (a leading `//` comment if there is one, otherwise the first line). Every entry starts with the number of its cell. Badges: `MD`, `HTML`, `TeX`, `DOT`, `OJS` (classic Observable JavaScript cells), `JS` (plain code), `Chart` (uses Plot, D3, SVG, canvas, Mermaid), `Table` (`DataTable`, `Stats`), `Input` (`view(...)` and `Inputs.…`), `Data` (`FileAttachment`, `fetch`, `d3.csv`, …) and `Import`. Click an entry to scroll to it; the entry you are reading is marked, and the list updates while you type. Close it with **✕** or by clicking **Outline** again. |
 
-At the very end of a notebook, below a thin line, are the **Deleted cells** button and, at the right end of that line, a small rabbit with "LOP - Local Observable Plot" (decoration only, not part of the notebook file):
+At the end of every notebook, below a thin line, is the **Deleted cells** button. (The rabbit with "LOP - Local Observable Plot" at the right end of that line is decoration and not part of the notebook file.)
 
-- **Deleted cells:** Unfolds a list, right below the button, with every cell you deleted from this notebook, newest first: when it was deleted, which position it had, and its code. **Restore** puts the cell back at its old position (or at the end if the notebook got shorter) and runs it; the small **✕** removes it from the list for good, and **Delete all** (top right of the list, two clicks like deleting a cell: the first arms it) empties the whole list. Entries older than **30 days** are removed for real: a few seconds after a notebook is shown (never while it opens) the page asks the server to check, and the server does so at most once every 6 hours. The list is kept in a file (`notebooks/.trash/<notebook>.json`, the last 200 cells), so it survives a reload and later sessions; renaming the notebook moves it along. The button, the ✕ in the list's title or Esc closes it again. In the VS Code version the list is kept in the workspace's `.vscode/lop/trash/` and entries older than 30 days are removed for real.
+**Deleted cells** unfolds a list of every cell you deleted from this notebook, newest first, with the time of the deletion, the old position and the code. **Restore** puts a cell back at its old position (or at the end, if the notebook has become shorter) and runs it. The small **✕** removes an entry for good, and **Delete all** at the top right empties the list; like deleting a cell, it needs two clicks. The button, the ✕ in the list's title or Esc closes the list again.
+
+The list is kept in a file, `notebooks/.trash/<notebook>.json` (the last 200 cells), so it survives reloads, and when you rename the notebook, the list moves with it. Entries older than **30 days** are removed: a few seconds after a notebook is shown, the page asks the server to check, and the server does this at most once every 6 hours. In the VS Code version the list is kept in the workspace's `.vscode/lop/trash/` instead.
 
 <img src="docs/screenshots/deleted-cells.png" alt="The list of deleted cells with Restore buttons" width="640">
 
@@ -198,13 +206,15 @@ At the very end of a notebook, below a thin line, are the **Deleted cells** butt
 
 ### Cells and their gutter
 
-Move the mouse into the left margin of a cell and a column of small buttons appears, the first one 15 px from the window's edge. Next to the cell are the everyday buttons. Two more buttons open a **second level**, to the left of them: **⋯** opens the *cell tools*, the four-way arrow below it opens the *layout tools*. Only one second level is open at a time, and they share the same space: clicking the button of the other level closes the open one and opens the other, clicking the same button closes it.
+A cell's code is **open** or **closed**. A closed cell shows only its output, or the first line of its code in grey if it has no output yet. An open cell also shows its code and has a blue left border. Whether a cell is open is saved in the file as the `pinned` attribute, so a notebook reopens as you left it.
+
+When the mouse is over a cell, a column of small buttons appears in its left margin. The buttons right next to the cell are for everyday use. Two of them open a **second level** further left: **⋯** opens the *cell tools*, and the four-way arrow below it opens the *layout tools*. Both levels use the same space, so only one is open at a time: clicking the button of the other level switches to it, and clicking the same button again closes it.
 
 <img src="docs/screenshots/cell-gutter.png" alt="The gutter of a cell with the cell tools open (left) and with the layout tools open (right)" width="100%">
 
 | Button | Where | Action |
 |---|---|---|
-| ▶ | next to the cell | Run this cell. |
+| ▶ | next to the cell | Run this cell. While the cell runs, the button turns into a spinner and stays visible even when the mouse is elsewhere. |
 | ‹› | next to the cell | Show or hide this cell's code. (Clicking the thin line to the left of the cell does the same.) |
 | ⋯ | next to the cell | Open or close the **cell tools**. Only one cell has a second level open at a time; that cell keeps its buttons showing while the mouse is elsewhere, and they are drawn above the neighbouring cells' buttons so the buttons can always be reached. |
 | Four-way arrow | next to the cell | Open or close the **layout tools** of this cell. |
@@ -219,11 +229,11 @@ Move the mouse into the left margin of a cell and a column of small buttons appe
 | Merge icon, arrow up | layout tools | Put this cell **side by side** with the row above (see below). Greyed out in the first row. |
 | Merge icon, arrow down | layout tools | The same with the row below: the cell joins it at its start. Greyed out in the last row. |
 
-**Stage and Edit Stage.** Press **Space** while the mouse is over a cell (and you are not typing in a field), or **Alt+Space** while you edit its code, or click the Stage button, and the output of that cell opens on the **Stage**, a big frame over the page, about 95% of the width and height. Charts always use the full width of the frame, however tall they are; a tall chart scrolls vertically instead of shrinking. Tables and other HTML scroll inside it too. **Esc**, **Space**, a click outside the frame or the ✕ closes it. The frame shows a *copy* of the output, so inputs, sliders and other controls in it do not work, and a tooltip that was showing is left out; cells without output do nothing.
+**Stage and Edit Stage.** The **Stage** shows the output of one cell large, in a frame over the page that takes about 95% of its width and height. To open it, press **Space** while the mouse is over the cell (and you are not typing in a field), press **Alt+Space** while you edit the cell's code, or click the Stage button in the cell tools. Charts always use the full width of the frame; a tall chart scrolls instead of shrinking, and so do tables and other HTML. The frame shows a *copy* of the output, so inputs and other controls in it do not work, and a tooltip that was showing is left out. A cell without output does not open the Stage. **Esc**, **Space**, a click outside the frame or the ✕ closes it.
 
 <img src="docs/screenshots/quick-look-code.png" alt="The Edit Stage with the code area and the console open below the chart" width="100%">
 
-The title bar of the frame says **Stage**, or **Edit Stage** while the code area is open, followed by the cell number. Left of it is a small toolbar, left of the cell's name, with the same kind of buttons as the cell gutter:
+The title bar of the frame says **Stage**, or **Edit Stage** while the code area is open, followed by the cell number. To the left of the title is a small toolbar with the same kind of buttons as the cell gutter:
 
 | Button | What it does |
 |---|---|
@@ -234,19 +244,19 @@ The title bar of the frame says **Stage**, or **Edit Stage** while the code area
 | **Text layout** | For Markdown cells only: the width and columns menu (see *Text layout* below); the text in the frame changes while you drag the slider. |
 
 
-**Console of a cell.** `console.log` and its relatives normally only write to the browser's developer tools, which a notebook user rarely has open (and in VS Code they are hidden). Turn the console button on for a cell and a **Console** strip appears under its output; the cell is run again, with a `console` of its own. The strip shows what *this* cell logs, one row per call: `log`, `info`, `debug` (grey), `warn` (yellow) and `error` (red), objects and arrays as expandable trees, `%s %d %f` placeholders, `count`, `time` / `timeEnd`, `group` / `groupEnd` (indented), `assert`, `table` (as a tree) and `clear`. An error of the cell is added as a line as well. The messages are still sent to the browser's console too. Each run starts with an empty strip, and **Clear** empties it by hand. Turning the button off removes the strip from the page; the cell keeps running as before and is not run again. The state is not saved in the file. Cells that use `import.meta` cannot get their own console; their messages reach the browser's console only (the strip says so).
+**Console of a cell.** `console.log` and its relatives normally write only to the browser's developer tools, which a notebook user rarely has open (and in VS Code they are hidden). To see the messages in the notebook, turn on the console button of a cell: a **Console** strip appears under its output, and the cell runs again with a `console` of its own. The strip shows what *this* cell logs, one row per call: `log`, `info`, `debug` (grey), `warn` (yellow) and `error` (red), objects and arrays as expandable trees, `%s %d %f` placeholders, `count`, `time` / `timeEnd`, `group` / `groupEnd` (indented), `assert`, `table` (as a tree) and `clear`. An error of the cell is added as a line as well. The messages are still sent to the browser's console too. Each run starts with an empty strip, and **Clear** empties it by hand. Turning the button off removes the strip; the cell is not run again. Whether the console is on is not saved in the file. Cells that use `import.meta` cannot get their own console; their messages reach the browser's console only (the strip says so).
 
 <img src="docs/screenshots/cell-console.png" alt="A cell with the console turned on: the Console strip with three messages sits under the chart, the console button is highlighted in the cell tools of the gutter" width="100%">
 
-**Undo a deletion.** After a cell is deleted a message "Cell N deleted · **Undo**" appears at the bottom left for 12 seconds. Besides its button, **Cmd/Ctrl+Z** (when the cursor is not inside a text field) restores the most recently deleted cell at its old position, and again for the one before, up to 50 cells. The Undo button and Cmd/Ctrl+Z know the cells deleted since the page was opened; older deletions are in **Deleted cells** (the button at the end of the notebook, see above), which also survives reloads. In the VS Code version the editor's own **Edit ▸ Undo** (Cmd+Z) brings a deleted cell back as well, because deleting a cell is an ordinary edit of the file.
+**Undo a deletion.** When you delete a cell, a message "Cell N deleted · **Undo**" appears at the bottom left for 12 seconds. Its **Undo** button puts the cell back at its old position, and so does **Cmd/Ctrl+Z** when the cursor is not in a text field. Pressing it again restores the cell deleted before that, up to 50 cells. Both only know the cells deleted since the page was opened; older deletions are in **Deleted cells** at the end of the notebook (see above), which also survives reloads. In the VS Code version the editor's own **Edit ▸ Undo** (Cmd+Z) brings a deleted cell back as well, because deleting a cell is an ordinary edit of the file.
 
-**Cells side by side.** A cell can have a **width** (a percentage, the `width` attribute in the file: `<script id="2" type="module" width="50">`). A cell without a width, or with 100, has a row of its own, as always. Cells with a width are placed next to each other, left to right, until their widths add up to 100; a cell that does not fit starts the next row. A row of 100 is full.
+**Cells side by side.** Cells can share a row. For that, a cell gets a **width**, a percentage that is saved as the `width` attribute (`<script id="2" type="module" width="50">`). Cells with a width are placed next to each other, from left to right, until their widths add up to 100; a cell that does not fit starts the next row. A cell without a width, or with 100, has a row of its own. You rarely set a width by hand, because the layout tools do it for you:
 
 <img src="docs/screenshots/side-by-side.png" alt="Three cells side by side (34 / 33 / 33), with the layout tools of the middle cell open in the gap" width="100%">
 
 - **Merge:** the merge buttons of the layout tools move the cell into the row above (or, with the other button, into the row below), and all cells of that row get the same width: two cells 50 / 50, three 34 / 33 / 33, then 25 each, up to six per row. If the cell was in the middle of its own row it jumps to the end of the row above; the cells it leaves share its width.
 - **Resize:** hover a cell's left border where it touches the cell before it: the pointer becomes ↔. Drag it to move the line between the two cells; their total stays the same (minimum 10% each). A click on that border without dragging still shows or hides the code.
-- **Space between cells:** every cell keeps a strip of 90 px at its left for its buttons, so in a row the buttons of the second cell appear in the gap between the two cells. Equal widths give equal content.
+- **Space between cells:** every cell keeps a strip of 90 px at its left for its buttons, so in a row the buttons of the second cell appear in the gap between the two cells. Because every cell has this strip, cells of equal width also have equal room for their content.
 - **Tidying:** when a cell is deleted, moved or merged, a lone cell goes back to full width and a row that no longer adds up to 100 is scaled to 100. Undo after a delete puts the row back as it was. A new cell is always added below a row, never into it, and the "add" bar sits below the last cell of each row.
 - **Not covered:** the page's `width` (for charts) is still the width of the whole notebook, not of the cell, so give a chart in a narrow cell an explicit width. A standalone HTML export keeps the layout (side by side above 700 px, stacked below).
 
@@ -273,13 +283,11 @@ The cell updates while you move the slider, without running again. Nothing about
 
 Anyone who opens the file elsewhere just sees Markdown inside a styled block, and the settings are plain CSS you can also edit by hand (the blank lines around the Markdown are required). LOP recognises only a `<div>` with `class="lop-text"` as its own wrapper; any other `<div>` you write in a cell is left alone. The runtime's Markdown does not read Markdown inside an HTML block, so LOP renders the inner text alone and puts the style on the result; the exported HTML page does the same and has the column rules. A cell that is changed to another type keeps the `<div>` in its text and loses the layout settings.
 
-A cell's code is **open** or **closed**. A closed cell shows only its output. If it has no output yet, it shows the first line of its code in grey. An open cell has a blue left border. Whether a cell is open is saved in the file as the `pinned` attribute, so a notebook reopens exactly as you left it.
-
 ### Light and dark
 
 <img src="docs/screenshots/overview-dark.png" alt="The same notebook in the dark theme" width="100%">
 
-The page follows the **browser's setting** (`prefers-color-scheme`): with a dark system theme the whole editor is dark, and it switches live when the system does, without a reload. In **VS Code** it follows the VS Code theme instead: the page takes the editor's own background and text colours, so it matches any theme (dark, light, high contrast), and it changes when you switch themes.
+The editor has a light and a dark theme, which you choose under **View → Theme**: *Light* (the default), *Dark*, or *Auto*. *Auto* follows the system setting (`prefers-color-scheme`) and switches live when the system does. In **VS Code** the page always follows the VS Code theme: it takes the editor's own background and text colours, so it matches any theme (dark, light, high contrast) and changes when you switch themes.
 
 - Charts drawn with Plot, the inspector's object output, Inputs, KaTeX and the Data table all follow the theme. Plot's default marks use the text colour (light on dark); give a mark an explicit `fill` to choose its own.
 - Libraries that draw their own white background (Vega-Lite, Mermaid, Graphviz) keep it.
@@ -287,11 +295,11 @@ The page follows the **browser's setting** (`prefers-color-scheme`): with a dark
 
 ### Adding cells
 
-Between any two cells (and above the first and below the last) there is a thin bar with **+**, **+ Code**, **+ Markdown** and **+ HTML**. The last three insert an empty cell of that type at once. The **+** button opens the [Add cell menu](#4-the-add-cell-menu).
+Between any two cells, and above the first and below the last, there is a thin bar with buttons for adding a cell at that place. **+** opens the [Add cell menu](#4-the-add-cell-menu) with every kind of cell, and **+ Example Chart** opens the same menu at the charts. **+ Data Table** inserts a Data table, and **+ Data File** adds a data file like the header's **Add Data File**. **+ Code**, **+ Markdown** and **+ HTML** insert an empty cell of that type.
 
 ### Keyboard shortcuts
 
-The shortcuts follow [Observable's](https://observablehq.github.io/documentation/misc/keyboard-shortcuts); only the features that are LOP's own have keys of their own (marked *LOP*). **Mod** is Cmd on a Mac and Ctrl elsewhere. Browsers keep some keys for themselves (for example Cmd-1 / 2 / 3 switch browser tabs in Chrome); inside VS Code the editor may do the same.
+The shortcuts follow [Observable's](https://observablehq.github.io/documentation/misc/keyboard-shortcuts). Keys for features that only LOP has are marked *LOP*. **Mod** is Cmd on a Mac and Ctrl elsewhere. Browsers keep some keys for themselves (for example Cmd-1 / 2 / 3 switch browser tabs in Chrome); inside VS Code the editor may do the same.
 
 **In a cell's code**
 
@@ -395,7 +403,7 @@ This is a first version, and it only hides things:
 | `text/vnd.graphviz` | DOT | A Graphviz diagram written in DOT. |
 | `text/x-typescript` | TS | TypeScript: the same as a JavaScript cell, with type annotations allowed. The types are removed, not checked. See [TypeScript cells](#typescript-cells). |
 | `text/x-r` | R | An R cell (the Notebook Kit's own type); with the `#JSHR>` first line an R JS Hybrid (badge HR). Only with `node server.js --rlang`; see [R](#r-optional). |
-| `text/x-python` | Python | A Python cell (the Notebook Kit's own type); with the `#JSHR>` first line a Python JS Hybrid (badge HP). Only with `node server.js --python`; see [Python](#python-optional). |
+| `text/x-python` | Py | A Python cell (the Notebook Kit's own type); with the `#JSHR>` first line a Python JS Hybrid (badge HP). Only with `node server.js --python`; see [Python](#python-optional). |
 | `application/vnd.observable.javascript` | OJS | Classic Observable JavaScript, such as `name = expression`. See [Known limitations](#14-known-limitations). |
 | `application/x-datatable` | DT | The legacy stand-alone Data table cell. It is kept only so that older notebooks still open. New tables are made with `DataTable(…)` in a JS cell. |
 
@@ -406,7 +414,7 @@ Markdown and HTML cells render when you leave them. Use the cell's ‹› button
 A JavaScript cell is the body of an ES module. The rules that matter in day-to-day use:
 
 - **Variables are shared and reactive.** Top-level `const`, `let`, `function` and `class` declarations become *notebook variables*. Other cells can use them, in any order. When a variable changes, every cell that uses it runs again automatically.
-- **Showing results.** Call `display(value)`. The value of the last expression is *not* shown on its own.
+- **Showing results.** A cell that consists of a single expression, such as `1 + 1` or `Plot.plot({…})`, shows its value. In a cell with statements, call `display(value)` for everything you want to show, because the value of the last expression is not shown on its own.
 - **Inputs.** `const n = view(Inputs.range([1, 20]))` shows the input and makes its current value the variable `n`.
 - **State.** `const count = Mutable(0)` creates a variable that the *declaring* cell can assign with `count.value = 1`. Other cells see each new value.
 - **Blocks.** A cell that only contains a `{ … }` block keeps its local variables private. This is why the sample-chart templates are wrapped in braces: they do not leak names such as `penguins` into your notebook.
@@ -427,7 +435,7 @@ LOP uses the Notebook Kit's own TypeScript mode for this, which **removes the ty
 
 ### Files and imports
 
-- **`FileAttachment("data.csv")`** reads a file and offers `.csv()`, `.tsv()`, `.json()`, `.text()`, `.blob()`, `.arrayBuffer()`, `.image()`, `.xml()`, `.html()`, `.xlsx()` and `.url()`. Pass `{typed: true}` to `.csv()` or `.tsv()` to get numbers and dates instead of strings. `.xlsx()` returns a workbook with `.sheetNames` and `.sheet(nameOrIndex, {headers: true})` (rows as objects, or arrays with `headers: false`). A full `https://…` address is fetched as it is. Local names are looked up in the `files/` folder first, then next to the notebooks, then in subfolders of both. The notebook `.html` files themselves are never served.
+- **`FileAttachment("data.csv")`** reads a file and offers `.csv()`, `.tsv()`, `.json()`, `.text()`, `.blob()`, `.arrayBuffer()`, `.image()`, `.xml()`, `.html()`, `.xlsx()` and `.url()`. Pass `{typed: true}` to `.csv()` or `.tsv()` to get numbers and dates instead of strings. `.xlsx()` returns a workbook with `.sheetNames` and `.sheet(nameOrIndex, {headers: true})` (rows as objects, or arrays with `headers: false`). A full `https://…` address is fetched as it is. A local name is looked up next to the notebook first (for a notebook in a subfolder), then in the `files/` folder, then in the notebooks folder; if it is not found there, a file of the same name in any of their subfolders is used. The notebook `.html` files themselves are never served.
 - **`import`** declarations are rewritten so that they work in the browser:
   - `import * as d3array from "npm:d3-array"` loads from jsDelivr (`/+esm`); a bare name such as `"d3-array"` is treated the same way. Packages that jsDelivr cannot bundle fall back to esm.sh.
   - `jsr:` specifiers load through esm.sh, and `https://…` URLs are used unchanged.
@@ -443,25 +451,25 @@ The **+** button on the bar between two cells opens the Add cell menu. It is mod
 <img src="docs/screenshots/add-cell-menu.png" alt="The Add cell menu with its filter field and sections" width="360">
 
 - **Open it** with the **+** button of the bar where the new cell should go. A second click on the same **+** closes it again. The menu opens below the button, or above it when there is more room there.
-- **Add an example chart type** with the blue text button **+ Example Chart** in the bar (next to **+ Code**). It opens the same menu, already scrolled down to the *Plot* section; every other entry is one scroll away. Filtering, keyboard use and what happens on a choice are identical. While it is open the button is highlighted.
-- **More examples:** the entry *More examples* (before *Inputs*) opens a second menu to the right of the main one, with 42 further chart types in five groups: *Basic charts* (grouped and stacked bars, heatmap, pie/donut, lollipop, bubble, scatterplot matrix (D3 and Lop), KPI cards), *Distribution and statistics* (violin, ridgeline, strip, ECDF, Q–Q, error bars), *Time and sequence* (calendar heatmap, slope chart, streamgraph, rose chart, candlestick, Gantt), *Multivariate and flow* (parallel coordinates and parallel sets (each D3 and Lop), mosaic plot, linear diagram, burger chart and UpSet plot (each D3 and Lop), Venn and Euler diagram, dendrogram, radar, Sankey, chord, adjacency matrix, waffle) and *Maps* (choropleth, symbol map). Hover the entry, click it, or press **→** or **Enter** on it to open the second menu; **↑ / ↓** move in it, **←** or **Esc** go back. Entries drawn with D3 instead of Plot carry a grey **D3** badge and the Lop Charts a grey **Lop** badge (in both menus; the entry names in the templates still end in “(Lop)”). While you filter, the matching entries of the second menu are listed in the main menu under *More examples: …*. The Sankey diagram and the two maps load d3-sankey, topojson-client and the world-atlas map data from the internet (jsDelivr) when they run.
+- **Add an example chart** with the blue text button **+ Example Chart** in the bar, right after the **+**. It opens the same menu, already scrolled down to the *Plot* section, so every other entry is still one scroll away. Filtering, keyboard use and what happens on a choice are identical. While it is open the button is highlighted.
+- **More examples:** the entry *More examples* (before *Inputs*) opens a second menu to the right of the main one, with 42 further chart types in five groups: *Basic charts* (grouped and stacked bars, heatmap, pie/donut, lollipop, bubble, scatterplot matrix (D3 and Lop), KPI cards), *Distribution and statistics* (violin, ridgeline, strip, ECDF, Q–Q, error bars), *Time and sequence* (calendar heatmap, slope chart, streamgraph, rose chart, candlestick, Gantt), *Multivariate and flow* (parallel coordinates and parallel sets (each D3 and Lop), star plot (Lop), mosaic plot, linear diagram, burger chart and UpSet plot (each D3 and Lop), Venn and Euler diagram, dendrogram, radar, Sankey, chord, adjacency matrix, waffle) and *Maps* (choropleth, symbol map). Hover the entry, click it, or press **→** or **Enter** on it to open the second menu; **↑ / ↓** move in it, **←** or **Esc** go back. Entries drawn with D3 instead of Plot carry a grey **D3** badge and the Lop Charts a grey **Lop** badge (in both menus; the entry names in the templates still end in “(Lop)”). While you filter, the matching entries of the second menu are listed in the main menu under *More examples: …*. The Sankey diagram and the two maps load d3-sankey, topojson-client and the world-atlas map data from the internet (jsDelivr) when they run.
 - **Filter it** by typing. Every word you type must appear somewhere in an entry's name, description, section title or id, so `bar` finds all the bar charts and `time line` finds the line charts that mention time. The first match is selected automatically.
 - **Choose an entry** with the mouse, or move the selection with **↑ / ↓** and press **Enter**.
 - **Close it** with **Esc**, by clicking outside, by scrolling the page, or by resizing the window.
 
 ### What a choice does
 
-The new cell is inserted exactly where the **+** was clicked, and its type is set from the template. A few details make the generated cells pleasant to work with:
+The new cell is inserted where the **+** was clicked, with the type of the template. A few details make the new cells easy to work with:
 
 - **Templates run immediately** so that you see a result right away. Four entries are inserted but *not* run, because they need something from you first: *SQL query*, *File attachment*, *Cloud file* and *Import notebook*.
-- **Templates use the built-in sample datasets.** The Notebook Kit provides 12 sample datasets as ready-made variables (`penguins`, `cars`, `olympians`, `pizza`, `aapl`, `flare`, `miserables`, …; see *Sample data* below), so a template needs no data cell and no file: it simply uses the variable. The datasets are real data. In the browser version they are loaded from the internet the first time a cell uses one; the VS Code extension has them built in and needs no connection. Replace the variable with your own data to adapt an example. A few examples use small hand-made data, which the catalogue mentions (Gantt chart, Symbol map, Mermaid, Graphviz).
+- **Templates use the built-in sample datasets.** The Notebook Kit provides 12 sample datasets as ready-made variables (`penguins`, `cars`, `olympians`, `pizza`, `aapl`, `flare`, `miserables`, …), and LOP adds `titanic` (see *Sample data* below). A template therefore needs no data cell and no file; it simply uses the variable. The datasets are real data. In the browser version the Kit's datasets are loaded from the internet the first time a cell uses one; the VS Code extension has them built in and needs no connection. Replace the variable with your own data to adapt an example. A few examples use small hand-made data, which the catalogue mentions (Gantt chart, Symbol map, Mermaid, Graphviz).
 - **No name clashes.** Input templates declare a variable such as `checkbox`. If a cell with that name already exists, the new one is called `checkbox2`, then `checkbox3`, and so on.
 - **The Data table is inserted with its code closed**, so you see the table first. Every other JavaScript template is inserted with its code open.
 - **Edits to the catalogue are picked up without a restart**: the templates are read from disk every time the menu opens (see [Customising the template catalogue](#7-customising-the-template-catalogue)).
 
 ### The Chart Collection
 
-The **Chart Collection** button in the header (next to **Add Example Chart**) opens a second kind of menu for the same examples: a wide panel across the window, with the examples sorted **by topic** in several columns. Where the Add cell menu is a long list in the order of the catalogue, the Chart Collection is meant for browsing: you see at a glance which charts exist for which kind of data.
+The **Chart Collection** button in the header (next to **Add Example Chart**) offers the same examples in a different way. The Add cell menu is a long list in the order of the catalogue; the Chart Collection is a wide panel that sorts the examples **by topic** in several columns. It is meant for browsing: you see at a glance which charts exist for which kind of data.
 
 <img src="docs/screenshots/chart-collection.png" alt="The Chart Collection: topics in several columns, each with its examples and their icons" width="100%">
 
@@ -474,7 +482,7 @@ The **Chart Collection** button in the header (next to **Add Example Chart**) op
 
 ### The catalogue
 
-The main menu has 87 entries in 12 sections; the entry *More examples* opens a second menu with 37 more, in five groups.
+The main menu has 89 entries in 12 sections, and the entry *More examples* opens a second menu with 42 more, in five groups.
 
 #### Basic cells
 
@@ -557,7 +565,7 @@ All of these use [Observable Plot](https://observablehq.com/plot/) with the buil
 
 #### More examples
 
-One entry, *More examples*, which opens a second menu with 37 further chart types in five groups (see [Using the menu](#using-the-menu)). Entries marked **D3** are drawn with D3 instead of Plot and carry a grey **D3** badge in the menu. Every template uses a built-in sample dataset (`penguins`, `pizza`, `olympians`, `aapl`, `miserables`, `flare`, …) and runs at once; replace the variable with your own data.
+One entry, *More examples*, which opens a second menu with 42 further chart types in five groups (see [Using the menu](#using-the-menu)). Entries marked **D3** are drawn with D3 instead of Plot and carry a grey **D3** badge in the menu. Every template uses a built-in sample dataset (`penguins`, `pizza`, `olympians`, `aapl`, `miserables`, `flare`, …) and runs at once; replace the variable with your own data.
 
 **Basic charts**
 
@@ -670,13 +678,14 @@ These insert Markdown, HTML or TeX cells.
 
 #### Sample data
 
-The Notebook Kit provides these 12 datasets as ready-made variables, in every notebook and without any import (see [its system guide](https://observablehq.github.io/notebook-kit/system-guide)). They are real data, from the npm package `@observablehq/sample-datasets`, and are loaded from the internet the first time a cell uses one. Each entry inserts a cell that shows the variable in a [Data table](#6-the-data-table); the other templates use the variables directly.
+The Notebook Kit provides 12 of these datasets as ready-made variables, in every notebook and without any import (see [its system guide](https://observablehq.github.io/notebook-kit/system-guide)). They are real data, from the npm package `@observablehq/sample-datasets`, and are loaded from the internet the first time a cell uses one. LOP adds a 13th, `titanic`, which is built in. Each entry inserts a cell that shows the variable in a [Data table](#6-the-data-table); the other templates use the variables directly.
 
 | Entry | Variable | Rows and columns |
 |---|---|---|
 | Penguins | `penguins` | 344 penguins of the Palmer Archipelago: species, island, culmen length and depth, flipper length, body mass, sex. |
 | Olympians | `olympians` | 11,538 athletes of the 2016 Olympic Games: name, nationality, sex, date of birth, height, weight, sport, gold, silver, bronze. |
 | Cars | `cars` | 406 car models, 1970 to 1982: name, economy (mpg), cylinders, displacement, power, weight, 0-60 mph, year. |
+| Titanic | `titanic` | The 2,201 people on board the RMS Titanic, passengers and crew: class, sex, age group, survived. Built into LOP. |
 | Pizza Paradise | `pizza` | 29,853 order lines of a pizza shop, 2020 to 2022: order date, day of week, category, name, price, orders, revenue. |
 | AAPL stock prices | `aapl` | 1,260 trading days of the Apple share: open, high, low, close, volume. |
 | Alphabet | `alphabet` | The relative frequency of the 26 letters in English text. |
@@ -855,7 +864,7 @@ The count on each tab (for example "Filter 2") tells you how many filters, visib
 
 **Save.** In a table made with `DataTable(…)`, **Save** writes the current state into your code (see below). It is greyed out while there is nothing to save.
 
-**Export.** The **Export** button next to **Save** downloads the table as a CSV file, named after the table's `name` (or `table.csv`). Where **Save** writes into the notebook, **Export** is external and writes nothing back. The file contains what you currently see, with all of these applied: the visible columns in table order (columns you excluded are left out, and derived columns are included with their computed values), every row that passes the filters, the search and the chart selections, in the current sort order. The slice is *not* applied: it limits what is shown (by default the first 1,000 rows), so the file contains all matching rows. Values are written as plain text without number formatting: numbers with full precision, dates as `YYYY-MM-DD` (with `HH:MM` when there is a time), booleans as `true`/`false`, nested objects as JSON, missing values as empty fields. Fields with commas, quotes or line breaks are quoted as usual, lines end with CRLF, and the file is UTF-8 without a byte order mark.
+**Export.** The **Export** button next to **Save** downloads the table as a CSV file, named after the table's `name` (or `table.csv`). Where **Save** writes into the notebook, **Export** is external and writes nothing back. The file contains what you currently see, with all of these applied: the visible columns in table order (columns you excluded are left out, and derived columns are included with their computed values), every row that passes the filters, the search and the chart selections, in the current sort order. The slice is *not* applied, because it only limits what is shown, so the file contains all matching rows. Values are written as plain text without number formatting: numbers with full precision, dates as `YYYY-MM-DD` (with `HH:MM` when there is a time), booleans as `true`/`false`, nested objects as JSON, missing values as empty fields. Fields with commas, quotes or line breaks are quoted as usual, lines end with CRLF, and the file is UTF-8 without a byte order mark.
 
 ### Headers: sorting, resizing and types
 
@@ -968,7 +977,7 @@ Several charts and a Data table of the same dataset can work together: select ro
 const co = Coordinator(penguins);        // one Coordinator for one dataset
 ```
 
-Give `co` instead of the data to the charts and to the table. The charts are the **Lop Charts** (Add cell → *More examples* → *Multivariate and flow*: *Parallel coordinates (Lop)*, *Star plot (Lop)*, *Parallel sets (Lop)*, *UpSet plot (Lop)* and *Burger chart (Lop)* under *Set-Based*, and *Scatterplot matrix (Lop)* under *Basic charts*). They are built from Plot's own marks, so the colour scale, legend and tooltips work as in any Plot chart.
+Give `co` instead of the data to the charts and to the table. The charts are the **Lop Charts**. You find them in Add cell → *More examples*: the *(Lop)* versions of *Parallel coordinates*, *Star plot*, *Parallel sets*, *UpSet plot* and *Burger chart* under *Multivariate and flow*, and of *Scatterplot matrix* under *Basic charts*. They are built from Plot's own marks, so the colour scale, legend and tooltips work as in any Plot chart.
 
 ```js
 display(Plot.plot({color: {legend: true}, marks: [Lop.paracoords(co, {attr: ["flipper_length_mm", "body_mass_g"], stroke: "species"})]}));
@@ -988,7 +997,7 @@ display(DataTable(co));
 
 **Combining the selections.** When several charts hold a selection, the option `resolve` decides how they combine: `Coordinator(penguins, {resolve: "intersect"})` (the default, AND: a row must be in every selection), `"union"` (OR: a row in any selection counts) or `"single"` (the latest selection replaces the others). Picking a row in the table always replaces the other selections.
 
-**Tiers.** Coordination has two tiers that can be switched off: `highlight` (the row under the pointer) and `select` (brushing and picking). Both are on by default: `Coordinator(penguins, {highlight: false})`. With a tier off, the charts do not offer it. A third tier, `filter`, is planned and not built yet.
+**Tiers.** Coordination has two tiers that can be switched off: `highlight` (the row under the pointer) and `select` (brushing and picking). Both are on by default; `Coordinator(penguins, {highlight: false})` switches the first one off, and the charts then do not offer it. A third tier, `filter`, is planned and not built yet.
 
 **One colour for all charts: `dye`.** `Coordinator(penguins, {dye: "species"})` gives every Lop chart that has no `fill` or `stroke` of its own the same colouring, and the same colours, even if a chart shows only some of the values (`colorBy` is the same option under another name: colour by a column). Each chart applies it to its own channel: as `stroke` in parallel coordinates and the star plot, as `fill` in the others. A `fill` or `stroke` written in a chart wins over it. It takes what Plot's `fill` takes: a column name, a function of the row `(d) => …`, an array with one value per row, a CSS colour, or `{value, scale}` (`scale: null`: the values are colours themselves, not categories for the colour scale). In the set charts it applies to the `attr` form only (with `sets` as tests the layers keep the colours of their sets), and parallel sets and the diagonal of the scatterplot matrix colour by a column. **`dyeScale`** holds the options of the colour scale for all of them, as in a Plot `color` scale, all optional: `domain` (the values and their order; by default the sorted values), `range` or `scheme` (the colours), `legend` (a legend in every dyed chart) and the rest of Plot's colour options. A `color` written in a plot itself wins, key by key.
 
@@ -1085,7 +1094,7 @@ A section may carry a `submenu` instead of `items`: a list of groups, each with 
 | `d3` | Set to `true` to show a grey **D3** badge beside the name: the template is drawn with D3 instead of Plot. |
 | `run` | Set to `false` if the cell needs your input first. It is inserted but not run. |
 
-The extension of the source file follows the type: `module` → `.js`, `text/markdown` → `.md`, `text/html` → `.html`, `application/x-tex` → `.tex`, `text/vnd.graphviz` → `.dot`, `application/x-datatable` → `.json`. An entry whose source file is missing or empty inserts an empty cell of that type.
+The extension of the source file follows the type: `module` → `.js`, `text/markdown` → `.md`, `text/html` → `.html`, `application/x-tex` → `.tex`, `text/vnd.graphviz` → `.dot`, `application/x-datatable` → `.json`; any other type uses `.js`. An entry whose source file is missing or empty inserts an empty cell of that type.
 
 #### Adding a template step by step
 
@@ -1117,28 +1126,30 @@ This is how a new example gets into the Add cell menu and into the Chart Collect
 
 ## 8. Data Integration with R and Python
 
-R and Python cells are optional. They run on your computer in one session per notebook and per language, next to the JavaScript cells, and can hand their results (tables, values, plots) to JavaScript. Both are **off by default**: switch them on with `--rlang` and `--python` when you start the server, or with the settings `lop.r.enabled` and `lop.python.enabled` in the VS Code extension (see [Using it in VS Code](#12-using-it-in-vs-code)). The cell types are listed in [Cell types](#cell-types). Both languages offer the same three ways to write code (a plain cell, a JS Hybrid cell with JavaScript in it, and a template inside a JavaScript cell) and the same methods for the results; the sections below describe them.
+R and Python run next to the JavaScript cells, on your computer, in one session per notebook and language. Their results (tables, values, plots) can go to JavaScript, and JavaScript data can go back to them. Both languages are optional and **off by default**. You switch them on with the flags `--rlang` and `--python` when you start the server, or with the settings `lop.r.enabled` and `lop.python.enabled` in the VS Code extension (see [Using it in VS Code](#12-using-it-in-vs-code)). Both offer the same three ways to write code (a plain cell, a hybrid cell that mixes the language with JavaScript, and a template inside a JavaScript cell) and the same methods to get results. The R section describes them in full; the Python section describes what is different.
 
 ### R (optional)
 
-R is **off by default**. Start the server with the flag `--rlang`:
+To use R, start the server with the flag `--rlang`:
 
 ```sh
 node server.js --rlang          # or: npm run start:r
                                 # or: npm start -- --rlang
 ```
 
-The notebook `notebooks/R_in_LOP.onb.html` shows everything below with running examples. The server looks for `Rscript` (set `RSCRIPT=/path/to/Rscript` to name another one) and prints `R 4.x enabled`. If R is not installed it says so, and R stays off. With R on, three entries appear in the Add cell menu (the toolbar's *Add cell* and the **+** between the rows), after HTML: **R**, **R JS Hybrid** and **R in JavaScript**. They are not in the cell type menu and not in the *Add Example Chart* menu. The VS Code extension offers R with its own settings (see above).
+The server looks for `Rscript` (set `RSCRIPT=/path/to/Rscript` to use another one) and prints `R 4.x enabled`. If R is not installed, it says so, and R stays off. With R on, the Add cell menu (the **+** between the cells) offers three more entries after HTML: **R**, **R JS Hybrid** and **R in JavaScript**. The cell type menu offers *R* and *R JS Hybrid* only in a cell that is already an R cell, so a new R cell always comes from the Add cell menu. The notebook `notebooks/R_in_LOP.onb.html` shows everything below with running examples.
 
-**One R session per notebook.** All R code of a notebook runs in the same R process: variables, loaded packages and models stay from cell to cell, as in a Jupyter notebook. The session starts when the first R code runs (a notebook that never uses R never starts R) and stops after 60 minutes without use, when the server stops, or with the **↻ Restart R** button of an R cell (then run the cells again). R's working directory is the folder of the notebook, so `read.csv("data.csv")` finds a file beside it.
+**One R session per notebook.** All R code of a notebook runs in the same R process, so variables, loaded packages and models stay available from cell to cell. The session starts when the notebook first runs R code; a notebook that never uses R never starts R. It stops after 60 minutes without use, when the server stops, or when you click the **Restart** button in the cell tools of an R cell; after a restart, run the cells again to rebuild their variables. R's working directory is the folder of the notebook, so `read.csv("data.csv")` finds a file next to the notebook, but not one in `files/`.
 
-There are three ways to write R. They share the session and can be mixed.
+You can write R in three ways, and all three share the session.
 
-**1. An R cell** (type `text/x-r`, badge *R*): write R, and nothing else. What R prints and the plots it draws are shown under the cell, as in the R console. No settings.
+**1. An R cell** (type `text/x-r`, badge *R*) holds only R code and works like the R console: what the code prints appears below the cell, followed by the plots it draws.
 
-What R and Python print is **coloured** (the text itself is not changed, so copying it gives the same text): table headers in black above grey values, row numbers and `[1]` muted, `NA` / `NaN` / `None` pink, negative numbers red, `TRUE` green and `FALSE` red, strings green, names of tests and corrections (Friedman, Wilcoxon, ANOVA, Greenhouse-Geisser, Shapiro-Wilk, Holm, …) blue. For statistics output the **p-values** are coloured by significance: below 0.05 green, otherwise red. That applies to a column called `p`, `p.adj`, `p.value` or `Pr(>F)` and to text like `p = 0.012`. The significance stars of an ANOVA row take the colour of the p-value of that row, and `yes` / `no` in a column called `significant` are green / red. LOP finds the columns by the place of their headers. A colouring that goes wrong changes only a colour, never the text.
+The printed output of R and Python is **coloured**, which makes dense statistics output easier to read. Table headers are black above grey values, and row numbers and `[1]` are muted. `NA`, `NaN` and `None` are pink, negative numbers red, strings green, `TRUE` green and `FALSE` red, and the names of tests and corrections (Friedman, Wilcoxon, ANOVA, Greenhouse-Geisser, Shapiro-Wilk, Holm, …) blue. **P-values** are coloured by significance: green below 0.05, red otherwise. This applies to columns called `p`, `p.adj`, `p.value` or `Pr(>F)` and to text such as `p = 0.012` or `p-value = 0.03`. The significance stars of an ANOVA row take the colour of that row's p-value, and `yes` and `no` in a column called `significant` are green and red. LOP recognises tables by the shape of the text and finds a column by the position of its header, so an unusual output may be coloured imperfectly. The text itself is never changed.
 
-**2. An R JS Hybrid cell** (badge *HR*; Add cell → **R JS Hybrid**): R and JavaScript in one cell. A line `# JavaScript ----` switches to JavaScript, a line `# R ----` switches back, and the two can alternate:
+<img src="docs/screenshots/r-output.png" alt="Printed R output: negative numbers red, an ANOVA table with a green p-value and its stars, a blue test name and a red p-value" width="560">
+
+**2. An R JS Hybrid cell** (badge *HR*; Add cell → **R JS Hybrid**) combines R and JavaScript, so R can prepare the data and JavaScript can show it. The cell starts in R. A line `# JavaScript ----` switches to JavaScript, and a line `# R ----` switches back, as often as you like:
 
 ```r
 cars <- head(mtcars[, c("mpg", "cyl", "hp", "wt")], 12)
@@ -1155,13 +1166,13 @@ r2 <- summary(lm(mpg ~ wt, data = mtcars))$r.squared
 display("R squared: " + (await R.json("r2")).toFixed(2));
 ```
 
-You do not have to type the section line: at the start of a line, `#js` (or `#js>`, `#javascript`) offers **`# JavaScript ----`** and `#r` offers **`# R ----`**; Tab or Enter completes the line and moves to the next one, Esc closes the popup. A line you type yourself may be in any case and spacing, for example `#js ----`; it needs the four dashes at the end. A normal comment such as `# javascript is fun` is left alone.
+As a shortcut, you don't have to type the section lines. At the start of a line, type `#js` (or `#js>`, `#javascript`) for **`# JavaScript ----`** or `#r` for **`# R ----`**, and press Tab or Enter: LOP completes the line and moves to the next one. Esc closes the suggestion instead. A section line you type yourself may use any case and spacing (for example `#js ----`), but it must end with four dashes, so that a normal comment such as `# javascript is fun` stays a comment.
 
-The JavaScript is ordinary JavaScript (`const` makes notebook variables, `display` shows things). The cell runs from top to bottom, and the whole cell runs again when a JavaScript variable it uses changes. **In a hybrid cell JavaScript is in charge:** nothing from R is shown by itself, you `display` what you want (`display(await R.show())` shows what R printed and plotted). The editor colours each part as R or JavaScript. The cell type menu switches a cell between *R* and *R JS Hybrid*; going back to *R* keeps the JavaScript lines as comments.
+The JavaScript parts are ordinary JavaScript: `const` declares notebook variables, and `display` shows things. The cell runs from top to bottom, and it runs again as a whole when a notebook variable it uses changes. **JavaScript is in charge of the output of the whole cell**, so what R prints and plots is not shown on its own. You fetch it from the session and display it, as `display(await R.image())` does in the example above; `display(await R.show())` shows everything R printed and plotted. The editor colours each part as R or JavaScript. The cell type menu switches a cell between *R* and *R JS Hybrid*; when you switch back to *R*, the JavaScript lines are kept as comments.
 
-**In the file** a hybrid cell is an ordinary `text/x-r` cell. Its first line is `#JSHR> R and JavaScript in one cell (LOP)` and every JavaScript line starts with `#JS> ` (a blank one with `#JS>`), so to R, RStudio and the Notebook Kit it is all comments: the R part runs there unchanged. LOP hides the first line and the prefixes in the editor. A `text/x-r` cell without the `#JSHR>` line is a plain R cell, and `#JS>` lines in it are only comments. This is how a Markdown cell with a text layout is saved too: a standard cell with a wrapper that only LOP reads.
+**In the file**, a hybrid cell is an ordinary `text/x-r` cell. Its first line is `#JSHR> R and JavaScript in one cell (LOP)`, and every JavaScript line starts with `#JS> ` (an empty one with `#JS>`). To R, RStudio and the Notebook Kit these lines are comments, so the R part runs there unchanged. LOP hides the first line and the prefixes in the editor. A `text/x-r` cell without the `#JSHR>` line is a plain R cell, in which `#JS>` lines are only comments. LOP saves a Markdown cell with a text layout the same way: as a standard cell with a wrapper that only LOP reads.
 
-**3. R in a JavaScript cell** (Add cell → **R in JavaScript**). An `R` template literal runs R code; the method after it says what you want back. The R code is coloured as R in the editor.
+**3. R in a JavaScript cell** (Add cell → **R in JavaScript**) is the shortest way to get one R result into JavaScript code. An `R` template literal runs the R code in the session, and the method you call on it decides what you get back. The editor colours the R code as R.
 
 ```js
 const cars = await R`
@@ -1171,9 +1182,9 @@ const cars = await R`
 const m = await R`mean(mtcars$mpg[mtcars$cyl == ${n}])`.json();
 ```
 
-A hole (dollar sign and braces) inserts a number, text, boolean, date, array or plain object as R code (rows become a `data.frame`). For more than a few values use `R.set`, below.
+A placeholder (a dollar sign and braces, as in any template literal) inserts a JavaScript value into the R code. It takes a number, text, boolean, date, array or plain object, and turns an array of objects into a `data.frame`. For larger data, `R.set` (below) keeps the code readable.
 
-**What you can get back** (as methods of `R` for the notebook's session, or of an `R` template for that code alone):
+**What you can get back.** The methods of `R` read from the notebook's session; the same methods on an `R` template run that code and read its result:
 
 | Call | Result |
 |---|---|
@@ -1184,7 +1195,7 @@ A hole (dollar sign and braces) inserts a number, text, boolean, date, array or 
 | `R.show()` | What R printed and drew, as one element to `display`. |
 | ``R`code`.csv()``, ``.tsv()``, ``.json()``, ``.get()``, ``.text()``, ``.image()``, ``.images()``, ``.show()`` | The same for one piece of code. `.csv()`, `.tsv()`, `.json()` and `.get()` take the value of its last expression (or a variable name as the argument). Each call runs the code once. |
 
-**Sending data into R.** `R.set("name", value)` makes the variable `name` in the R session from a JavaScript value, the counterpart of `R.csv("name")`. The data travels in the request, so a large table is fine, and any JavaScript cell can read from one language and set into the other.
+**Sending data into R.** Data can also go the other way: `R.set("name", value)` creates the variable `name` in the R session from a JavaScript value, so it is the counterpart of `R.csv("name")`. The data travels in the body of the request, so large tables are fine. Because any JavaScript cell can read from one language and write into the other, JavaScript also connects R and Python:
 
 ```js
 const pens = await Py.csv("df");                  // Python -> JavaScript
@@ -1203,17 +1214,17 @@ await R`summary(lm(mass ~ flipper, data = pens))`.show();
 
 A text that only looks like a date stays text. A column that mixes numbers and text is refused with a message.
 
-In an R JS Hybrid cell, and in a JavaScript cell that uses `R`, `R.image()` and `R.text()` are the plot and the printed text of **that cell's own** latest R code. In any JavaScript cell `R.csv("name")` reads a variable from the session, even if the R code that made it is in another cell.
+In an R JS Hybrid cell, and in a JavaScript cell that uses `R`, `R.image()` and `R.text()` return the plot and the printed output of **that cell's own** latest R code. `R.csv("name")`, by contrast, reads a variable from the session, so it works in any JavaScript cell, even if the R code that created the variable is in another cell.
 
-**Order.** Cells that use R and are run together (Run all, opening a notebook) run one after the other in the order of the notebook; the cell after must wait for the one before it to finish. A cell that uses a variable of another cell runs when that value is there. Running one cell again runs only that cell, so the session holds what the cells have done so far: restart R when in doubt.
+**Order.** When several cells that use R run together (Run all, or opening a notebook), they run one after the other in the order of the notebook, each waiting for the one before it. A cell that needs a variable of another cell waits until that value exists. Running a single cell again runs only that cell, so the session reflects what the cells have done so far; when in doubt, restart R and run all cells.
 
-**The Notebook Kit's own R cells** (`<script type="text/x-r" format="csv" output="df">`) are understood as well, so that Kit notebooks open: the code's stdout is the value of the cell, read as its `format` (`text`, `csv`, `tsv`, `json`, `html`, `xml`, `svg`, `png`, `jpeg`, `gif`, `webp`, `blob`, `buffer`), and `output` also makes it a notebook variable. LOP never needs these attributes. The Kit itself runs each R cell as a separate `Rscript -` when it builds a page, with no shared session and without the JavaScript lines.
+**The Notebook Kit's own R cells** (`<script type="text/x-r" format="csv" output="df">`) are supported as well, so that notebooks written for the Kit open in LOP. In such a cell, what the code writes to stdout is the value of the cell, read according to its `format` (`text`, `csv`, `tsv`, `json`, `html`, `xml`, `svg`, `png`, `jpeg`, `gif`, `webp`, `blob`, `buffer`), and `output` also makes that value a notebook variable. The Kit itself runs each R cell as a separate `Rscript -` when it builds a page, with no shared session and without the JavaScript lines; LOP runs these cells in the shared session. New notebooks don't need these attributes.
 
-**Limits and safety.** JavaScript values go into R with `R.set` or as `${…}` holes. A value that is not a table (a model object) must be converted before `.csv()`, for example with `as.data.frame()`. Exported pages do not run R. R runs with your rights, and the server only accepts the request from its own page on `127.0.0.1` or `localhost`. Open only notebooks you trust.
+**Limits and safety.** A value that is not a table, such as a model object, must be converted before `.csv()`, for example with `as.data.frame()`. Exported pages do not run R. R runs with your user's rights, and the server only accepts requests from its own page on `127.0.0.1` or `localhost`, so open only notebooks you trust.
 
 ### Python (optional)
 
-Python works like R, with the same three ways to write it. It is **off by default** and runs in an environment of its own, so nothing is installed into your system Python. Set it up once, then start the server with `--python`:
+Python works like R, with the same three ways to write it and the same methods; this section describes what is different. Python runs in an environment of its own, `.venv-lop`, so nothing is installed into your system Python. You set up the environment once and then start the server with `--python`:
 
 ```sh
 npm run setup:python            # once: makes .venv-lop (in the project folder) with pandas, matplotlib and numpy
@@ -1222,15 +1233,15 @@ node server.js --python         # or: npm run start:py
 node server.js --rlang --python # both languages: npm run start:all
 ```
 
-`npm run setup:python` needs Python 3.9 or newer on the computer (`python3`) and a network connection; it installs binary packages only (about 200 MB) and can be run again to update them. `.venv-lop` is ignored by git and can be deleted at any time. If the environment is missing, the server says so and Python stays off. If a package is missing in it, the server names it, and the cells work except for what needs it: `pandas` for data frames, `matplotlib` for plots.
+`npm run setup:python` needs Python 3.9 or newer (`python3`) and a network connection. It installs binary packages only (about 200 MB), and you can run it again to update them. `.venv-lop` is ignored by git, and you can delete it at any time. If the environment is missing, the server says so and Python stays off. If a package is missing, the server names it, and everything works except what needs that package: `pandas` for data frames, `matplotlib` for plots.
 
 The notebook `notebooks/Python_in_LOP.onb.html` shows everything below with running examples.
 
-**One Python session per notebook** (started when its first Python code runs, stopped after an hour without use, with the *Restart* button of a Python cell, or when the server stops). Variables and imports stay from cell to cell. The session runs in the folder of the notebook, so modules next to it can be imported.
+**One Python session per notebook.** As with R, the session starts when the notebook first runs Python code, and it stops after 60 minutes without use, when you click the **Restart** button of a Python cell, or when the server stops. Variables and imports stay available from cell to cell. The session runs in the folder of the notebook, so modules next to the notebook can be imported.
 
-- **A Python cell** (type `text/x-python`, badge *Py*; Add cell → **Python**): what it prints is shown, and so is the value of its last expression (as in Jupyter, unless the line ends with `;`), and every matplotlib figure it draws.
-- **A Python JS Hybrid cell** (badge *HP*; Add cell → **Python JS Hybrid**): Python and JavaScript in one cell, written exactly like the R JS Hybrid: `# JavaScript ----` switches to JavaScript, `# Python ----` switches back (`#js` and `#py` offer the section lines). In the file it is a `text/x-python` cell whose first line is `#JSHR> Python and JavaScript in one cell (LOP)` and whose JavaScript lines start with `#JS> `, so that Python and the Notebook Kit see only comments.
-- **Python in a JavaScript cell** (Add cell → **Python in JavaScript**): a `Py` template runs Python code, the method after it says what you want back. The code is coloured as Python, and a template written with indentation works.
+- **A Python cell** (type `text/x-python`, badge *Py*; Add cell → **Python**) works like a Jupyter cell: what the code prints appears below the cell, followed by the value of its last expression (unless the line ends with `;`) and every matplotlib figure it draws.
+- **A Python JS Hybrid cell** (badge *HP*; Add cell → **Python JS Hybrid**) works exactly like the R JS Hybrid, with `# Python ----` instead of `# R ----`; `#js` and `#py` complete the section lines. In the file it is a `text/x-python` cell whose first line is `#JSHR> Python and JavaScript in one cell (LOP)` and whose JavaScript lines start with `#JS> `, so Python and the Notebook Kit see only comments.
+- **Python in a JavaScript cell** (Add cell → **Python in JavaScript**) uses a `Py` template literal. The editor colours the code as Python, and you can indent multi-line code to match the surrounding JavaScript, because LOP removes the common indentation before Python runs it.
 
 ```js
 const cars = await Py`
@@ -1240,13 +1251,13 @@ const cars = await Py`
 const squares = await Py`[i * i for i in range(${n})]`.json();
 ```
 
-A hole (dollar sign and braces) inserts a number, text, boolean, `null` (as `None`), a date, an array or a plain object of them as Python code, so a list of objects becomes a list of dicts.
+A placeholder works as in R but produces Python: `null` becomes `None`, a date a `datetime`, and an array of objects a list of dicts.
 
-**Sending data into Python:** `Py.set("name", value)` makes the variable `name` in the Python session from a JavaScript value, with the same rules as `R.set` (above): rows become a **list of dicts**, an object a `dict`, an array a `list`, a `Date` a `datetime` (UTC), `null` `None`. For a pandas DataFrame add the option: `Py.set("df", rows, {as: "dataframe"})`.
+**Sending data into Python.** `Py.set("name", value)` creates the variable `name` from a JavaScript value, like `R.set` but with Python types: an array of objects becomes a **list of dicts**, an object a `dict`, an array a `list`, a `Date` a `datetime` (UTC), and `null` becomes `None`. If you want a pandas DataFrame instead of a list of dicts, add the option `{as: "dataframe"}`: `Py.set("df", rows, {as: "dataframe"})`.
 
-**What you can get back** is the same as for R, with `Py` instead of `R`: `Py.csv("df")`, `Py.tsv("df")`, `Py.json("name")`, `Py.get("name")`, `Py.text()`, `Py.image()`, `Py.images()`, `Py.show()`, and the same methods on a template (`.csv()` takes the value of the last expression, or of the last assignment, or a variable name). `csv`/`tsv` accept a pandas DataFrame or Series (a named index, as after `groupby`, becomes a column), a list of dicts, a dict of lists, a list of lists, a numpy array or a list of values. `json` also takes dicts, lists, numpy values and dates; `NaN`, `NaT` and `None` become `null`. Plots are written as SVG. Order, `${…}` holes, the Notebook Kit's own cells with `format` and `output`, and the limits are as described for [R](#r-optional); a Python error shows its last line (the error) first and the rest of the traceback below it.
+**What you can get back** is the same as for R, with `Py` instead of `R`: `Py.csv("df")`, `Py.tsv("df")`, `Py.json("name")`, `Py.get("name")`, `Py.text()`, `Py.image()`, `Py.images()` and `Py.show()`, and the same methods on a template. There, `.csv()`, `.tsv()`, `.json()` and `.get()` take the value of the last expression or, if the code ends with an assignment, the assigned value; a variable name as the argument reads that variable instead. `csv` and `tsv` accept a pandas DataFrame or Series (a named index, as after `groupby`, becomes a column), a list of dicts, a dict of lists, a list of lists, a numpy array or a list of values. `json` also takes dicts, lists, numpy values and dates, and turns `NaN`, `NaT` and `None` into `null`. Plots arrive as SVG. The order of the cells and the Notebook Kit's own cells work as described for [R](#r-optional). A Python error shows its last line (the exception) first and the traceback below it.
 
-**Safety.** As with R, Python runs with your rights, the server only accepts requests from its own page, and exported pages do not run Python.
+**Limits and safety** are the same as for R: Python runs with your user's rights, the server only accepts requests from its own page, and exported pages do not run Python.
 
 ---
 
@@ -1275,7 +1286,7 @@ A notebook is a plain HTML file. Cells are `<script>` elements inside `<notebook
 - A Markdown cell with a Text layout is saved as the Markdown inside a `<div class="lop-text" style="…">` (see [Cells and their gutter](#cells-and-their-gutter)); it is part of the cell's text, not an attribute.
 - The `theme` of `<notebook>` is preserved.
 - A literal `</script>` inside a cell's source is escaped when saving and restored when loading. Cell sources are indented by four spaces in the file and unindented on load.
-- Notebook names are the file names without `.html`. They may not contain slashes or start with a dot.
+- A notebook's name is its path in the notebooks folder without `.html`, for example `intro` or `lectures/week1/intro`. No part of the path may be empty or start with a dot.
 
 ## 10. Configuration
 
@@ -1290,7 +1301,7 @@ Everything is configured through environment variables, all optional:
 | `TEMPLATES` | `./templates` | The folder with the Add cell menu catalogue. |
 | `RSCRIPT` | `Rscript` | The R to use for R cells (only with the `--rlang` flag; see [R](#r-optional)). |
 
-Two command-line flags: **`--rlang`** (`node server.js --rlang`) switches the R cells on (if R is installed), **`--python`** switches the Python cells on (after `npm run setup:python`). They can be combined.
+Two command-line flags switch on the optional languages: **`--rlang`** for R cells (if R is installed) and **`--python`** for Python cells (after `npm run setup:python`). You can combine them.
 
 ```sh
 NOTEBOOKS=~/analysis FILES=~/analysis/data PORT=4000 npm start
@@ -1340,7 +1351,7 @@ The editor also exists as a VS Code extension (folder `vscode/`). It opens files
 ```sh
 npm install                 # once, in the project root
 cd vscode && npm install    # once: the test tooling
-npm run package             # builds vscode/lop-0.1.10.vsix
+npm run package             # builds vscode/lop-<version>.vsix
 ```
 
 Then *Extensions → … → Install from VSIX…*. For development, open the `vscode/` folder in VS Code and press F5.
@@ -1355,14 +1366,14 @@ Then *Extensions → … → Install from VSIX…*. For development, open the `v
 | Saving | Autosave to the file | Edits go into the VS Code document (dirty marker, **Cmd/Ctrl+S**, auto save, undo/redo, Source Control diff). Saving first collects what the page has not sent yet. |
 | Fork | Copy next to the original, renamed with the title | Same copy, opened in a new tab. |
 | Data table **Export** (CSV) | Browser download | A *Save As* dialog. |
-| Page **Export** | Hidden button | Command **LOP: Export as HTML Page…** |
+| Page **Export** | **Export ▾** in the header | Command **LOP: Export as HTML Page…** (the button is hidden) |
 | Editing the file elsewhere | – | Changes from the text editor, undo/redo or git appear in the notebook after a moment. |
 | R and Python cells | Flags `--rlang` and `--python` | Settings `lop.r.enabled` and `lop.python.enabled` (and `lop.r.path`, `lop.python.path`), plus the commands *Check R*, *Check Python environment* and *Set up Python environment*; see [vscode/README.md](vscode/README.md#r-and-python-cells-optional). |
 | Data folder | `FILES` | Setting `lop.filesFolder` (default `files`, relative to the workspace folder); the notebook's own folder is searched too. |
 
 **Commands:** *New LOP Notebook*, *Export as HTML Page…*, *Show Log* (errors from the page are written there), *Check R*, *Check Python environment*, *Set up Python environment*.
 
-**Worth knowing.** The extension is switched off in untrusted workspaces, because cells are programs. The runtime, the editor, the page font (Poppins) and the standard library's packages (d3, Plot, Inputs, htl, lodash, Arquero, Arrow, topojson, KaTeX, Graphviz, Mermaid, Vega / Vega-Lite, SQLite, Leaflet, JSZip, ExcelJS) are bundled, so notebooks that use only these work offline. Still loaded from the CDN, so they need a connection: `npm:` / `jsr:` imports, your own `require("package")` calls for other packages, and DuckDB. A local module in `files/` is loaded as it is: an `npm:` import *inside* it is not rewritten. In the VS Code version the notebook keeps its light look in every colour theme.
+**Worth knowing.** The extension is switched off in untrusted workspaces, because cells are programs. The runtime, the editor, the page font (Poppins) and the standard library's packages (d3, Plot, Inputs, htl, lodash, Arquero, Arrow, topojson, KaTeX, Graphviz, Mermaid, Vega / Vega-Lite, SQLite, Leaflet, JSZip, ExcelJS) are bundled, so notebooks that use only these work offline. Still loaded from the CDN, so they need a connection: `npm:` / `jsr:` imports, your own `require("package")` calls for other packages, and DuckDB. A local module in `files/` is loaded as it is: an `npm:` import *inside* it is not rewritten.
 
 **Tests.** `cd vscode && npm test` starts a real VS Code with a temporary profile and checks, among others: rendering (chart, input, `FileAttachment`, a local module, the Data table), CSV export, edits, saving, undo and redo, changes from outside, fork, *New Notebook* and *Export as HTML*. `node test/shots.mjs <folder>` writes screenshots of the window in a light and a dark theme.
 
@@ -1378,6 +1389,8 @@ Then *Extensions → … → Install from VSIX…*. For development, open the `v
 | `tools/libs.mjs` | Downloads the page's libraries (runtime, d3, Plot, …) for offline use; the extension's build uses it. |
 | `vscode/` | The VS Code extension ([Using it in VS Code](#12-using-it-in-vs-code)): `src/extension.js`, `build.mjs`, tests. Its `dist/` and `media/` folders are build output. |
 | `index.html` | The entire user interface: cells, gutter, Add cell menu, runtime, search, saving. |
+| `lop-marks.js` | The Lop Charts (`createLop(Plot, d3)`) and the `Coordinator` for linked charts, with `Lop.highlight` and `Lop.brush`. |
+| `lop-data.js` | LOP's own sample data (`titanic`). |
 | `datatable.js` | The Data table: type detection, profile charts, selections, toolbar, derived columns and `DataTable()` and `Stats()`. |
 | `dtcode.js` | Rewrites the options and first argument of a `DataTable(…)` call in a cell's source while preserving the rest of the code and its comments. |
 | `editor.js` | Syntax highlighting and completion sources. Pure logic with no DOM, so it can be tested in Node. |
