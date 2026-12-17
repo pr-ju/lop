@@ -558,14 +558,14 @@ async function rPost(L, body) {
 const svgImage = (svg) => Object.assign(new Image(), {src: URL.createObjectURL(new Blob([svg], {type: "image/svg+xml"})), style: "max-width:100%"});
 // What R and Python print, coloured a little (the text itself stays exactly as it is): table headers in full black (the rest of the output is a little lighter),
 // row numbers and [1] indexes muted, tibble type rows and "# …" lines muted, NA / NaN / None / NULL, negative numbers, strings, TRUE / FALSE (green / red), names of tests,
-// Warning / Error lines, and the significance: p-values (a column called p, p.adj, p.value, Pr(>F) …, or "p = 0.03") below 0.05 green, otherwise red, the stars of the
+// Warning / Error lines, and the significance: p-values (a column called p, p.adj, p.value, Pr(>F) …, or "p = 0.03" / "p-value = 0.03") below 0.05 green, otherwise red, the stars of the
 // ANOVA tables and of the p.adj.signif column in the colour of the p-value of their row, and yes / no in a column called significant. A column is found by the place of its header.
 function hlOut(text) {
   const esc = (x) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;"), sp = (c, x) => `<span class="${c}">${esc(x)}</span>`;
   const lines = text.split("\n"), typeRow = /^\s*<[^>]+>(\s+<[^>]+>)*\s*$/, rowStart = /^\s*(\d+|\[\d+,\])\s/, NUM = /^[<>=]?(\d*\.?\d+(?:e[-+]?\d+)?)$/i;
   const isHead = (i) => {
     const t = lines[i].trim().split(/\s+/);
-    if (!t.every((x) => /^[A-Za-z_.]\S*$/.test(x) || /^\[,\d+\]$/.test(x) || /^[\[(]-?[\d.e+-]+,-?[\d.e+-]+[\])]$/.test(x))) return false;   // words, [,1] and intervals like (20,40]
+    if (!t.every((x) => /^[A-Za-z_.]\S*$/.test(x) || /^\[,\d+\]$/.test(x) || /^\d+(?:st|nd|rd|th)$/.test(x) || /^[\[(]-?[\d.e+-]+,-?[\d.e+-]+[\])]$/.test(x))) return false;   // words, [,1], 1st / 3rd and intervals like (20,40]
     if (t.length < 2) return t.length === 1 && i + 1 < lines.length && isHead(i + 1);   // the name of the columns' variable above the header of a two-way table
     let j = i + 1; if (typeRow.test(lines[j] ?? "")) j++;
     const nx = lines[j] ?? "";   // the next line is a row: it starts with a row number, or it holds at least two numbers (emmeans and others print no row numbers)
@@ -600,7 +600,7 @@ function hlOut(text) {
       }
     }
     const st = /\d\s+(\*{1,3}|\.)\s*$/.exec(l); if (st) add(l.trimEnd().length - st[1].length, l.trimEnd().length, "o-star");
-    for (const m of l.matchAll(/\bp\s*[=<]\s*(\d*\.?\d+(?:e[-+]?\d+)?)/g)) { const a = m.index + m[0].length - m[1].length; add(a, a + m[1].length, pClass(m[1])); }
+    for (const m of l.matchAll(/\bp(?:-value)?\s*[=<]\s*(\d*\.?\d+(?:e[-+]?\d+)?)/gi)) { const a = m.index + m[0].length - m[1].length; add(a, a + m[1].length, pClass(m[1])); }
     for (const m of l.matchAll(TOK)) {
       const c = m[1] != null ? "o-mute" : m[2] != null ? "str" : m[3] != null ? "o-na" : m[4] != null ? "o-neg" : m[6] != null ? "o-test" : /^T/i.test(m[5]) ? "o-true" : "o-false";
       add(m.index, m.index + m[0].length, c);

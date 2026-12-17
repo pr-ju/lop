@@ -67,6 +67,34 @@
   <script id="19" type="module" pinned>
     display(DataTable(await R.csv("cars"), {height: 260}));
   </script>
+  <script id="20" type="text/markdown">
+    ### Coloured output
+    What R prints is coloured a little, so that statistics output reads at a glance: table headers in black above grey values, `NA` pink, negative numbers red, names of tests blue, and **p-values green when they are below 0.05 and red otherwise** (the stars of an ANOVA row take the colour of their row's p-value). Only the colours are added, the text is exactly what R printed. This cell uses made-up data.
+  </script>
+  <script id="21" type="text/x-r" pinned>
+    set.seed(42)
+    d <- data.frame(
+      group = rep(c("A", "B", "C"), each = 12),
+      score = c(rnorm(12, 50, 6), rnorm(12, 55, 6), rnorm(12, 62, 6))
+    )
+    d$score[c(3, 20)] <- NA                      # two missing values
+    fit <- aov(score ~ group, data = d)
+
+    cat("=== Group means, centred ===\n")
+    print(round(tapply(d$score, d$group, mean, na.rm = TRUE) - mean(d$score, na.rm = TRUE), 2))
+    cat("\n=== One-way ANOVA ===\n")
+    print(summary(fit))
+    print(shapiro.test(residuals(fit)))
+    print(pairwise.t.test(d$score, d$group, p.adjust.method = "holm"))
+
+    cat("\n=== Overview ===\n")
+    p_anova <- summary(fit)[[1]][["Pr(>F)"]][1]
+    p_shapiro <- shapiro.test(residuals(fit))$p.value
+    res <- data.frame(test = c("ANOVA", "Shapiro-Wilk"), p = round(c(p_anova, p_shapiro), 4))
+    res$significant <- ifelse(res$p < 0.05, "yes", "no")
+    res
+    summary(d$score)
+  </script>
   <script id="11" type="text/markdown">
     ## JavaScript data into R
     `R.set("name", value)` makes an R variable from a JavaScript value, the counterpart of `R.csv("name")`. Rows (an array of objects) become a `data.frame`, an array a vector, an object a list, a `Date` a `POSIXct`, and `null` becomes `NA`. The data travels in the request, so large tables are fine.
