@@ -60,6 +60,13 @@
     const cars_again = await R.csv("cars");
     display(Inputs.table(cars_again, {rows: 5}));
   </script>
+  <script id="18" type="text/markdown">
+    ### R result in a Data table
+    The same R variable in a **Data table** (sort, filter, column statistics), with no file in between: R does the processing, JavaScript shows the result. Use `R.csv("name")` for any data frame, then `DataTable(...)` here or Observable Plot for a chart.
+  </script>
+  <script id="19" type="module" pinned>
+    display(DataTable(await R.csv("cars"), {height: 260}));
+  </script>
   <script id="11" type="text/markdown">
     ## JavaScript data into R
     `R.set("name", value)` makes an R variable from a JavaScript value, the counterpart of `R.csv("name")`. Rows (an array of objects) become a `data.frame`, an array a vector, an object a list, a `Date` a `POSIXct`, and `null` becomes `NA`. The data travels in the request, so large tables are fine.
