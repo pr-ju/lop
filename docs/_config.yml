@@ -1,0 +1,4 @@
+# GitHub Pages: the project site is docs/index.md, a copy of README.md made by tools/make-site.sh
+theme: jekyll-theme-cayman
+title: "LOP: Local Observable Plot"
+description: A local notebook environment for Observable Notebook Kit files, for teaching and research in Visual Data Analytics
