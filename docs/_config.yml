@@ -1,4 +1,13 @@
-# GitHub Pages: the project site is docs/index.md, a copy of README.md made by tools/make-site.sh
-theme: jekyll-theme-cayman
-title: "LOP: Local Observable Plot"
-description: A local notebook environment for Observable Notebook Kit files, for teaching and research in Visual Data Analytics
+# GitHub Pages, published from this folder (Settings → Pages → main, /docs). The pages are made from README.md by tools/make-site.sh;
+# this file is written by hand. The theme is Just the Docs: a sidebar with the chapters, search, and a table of contents on every page.
+remote_theme: just-the-docs/just-the-docs
+plugins:
+  - jekyll-remote-theme
+title: LOP
+description: LOP: Local Observable Plot, a local notebook environment for Observable Notebook Kit files
+search_enabled: true
+heading_anchors: true
+color_scheme: light
+aux_links:
+  "LOP on GitHub": https://github.com/pr-ju/lop
+footer_content: 'LOP is free for noncommercial use (<a href="https://github.com/pr-ju/lop/blob/main/LICENSE">PolyForm Noncommercial License 1.0.0</a>) and not affiliated with Observable, Inc.'
