@@ -4,8 +4,8 @@ remote_theme: just-the-docs/just-the-docs
 plugins:
   - jekyll-remote-theme
 title: LOP
-description: LOP: Local Observable Plot, a local notebook environment for Observable Notebook Kit files
-search_enabled: false   # on, the theme builds a search index of all the text with Liquid, and the build ran past GitHub's time limit
+description: "LOP: Local Observable Plot, a local notebook environment for Observable Notebook Kit files"
+search_enabled: true
 heading_anchors: true
 color_scheme: light
 aux_links:
