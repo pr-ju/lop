@@ -1,0 +1,13 @@
+// Smaller text: the theme's size is large for a long manual. Body text 14.5px, tables and code a little smaller, headings in proportion.
+.main-content { font-size: 0.9rem; line-height: 1.6; }
+.main-content h1 { font-size: 1.85rem; }
+.main-content h2 { font-size: 1.35rem; }
+.main-content h3 { font-size: 1.12rem; }
+.main-content h4 { font-size: 1rem; }
+.main-content table { font-size: 0.82rem; }
+.main-content code { font-size: 0.8rem; }
+.main-content pre > code, .main-content .highlight code { font-size: 0.78rem; }
+.main-content details summary { font-size: 0.7rem; }
+.navigation-list-link, .site-title { font-size: 0.8rem; }
+.site-title { font-size: 1.2rem; }
+.main-content ul, .main-content ol { margin-top: 0.4em; }
