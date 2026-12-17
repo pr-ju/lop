@@ -46,7 +46,7 @@ header{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:6px 10px;
 header button,.add button{border:1px solid var(--c-cccccc, #ccc);background:var(--c-ffffff, #fff);border-radius:4px;padding:2px 8px;font:13px var(--sans)}
 header button:hover{background:var(--c-e9e9e9, #e9e9e9)}
 #footrow{display:flex;align-items:center}#footname{margin-left:auto;margin-right:8px;color:var(--c-888888, #888);font:13px var(--sans);user-select:none}#footlogo{height:36px;width:36px;user-select:none;opacity:.9}   /* a small surprise at the very end of the notebook; it is not part of the file */
-header button:not(#addchart):not(#lecture):not(#adddata) svg,#trashbtn svg{color:var(--c-666666, #666)}   /* the toolbar symbols are a quiet grey, lighter than the labels (Add Example Chart keeps its blue) */
+header button:not(#addchart):not(#lecture) svg,#trashbtn svg{color:var(--c-666666, #666)}   /* the toolbar symbols are a quiet grey, lighter than the labels (Add Example Chart and Chart Collection keep their blue) */
 html.lines-hidden .cell:not(.code){border-left-color:var(--c-ffffff, #fff)}html.lines-hidden .cell:hover:not(.code){border-left-color:var(--c-d3d3d3, #d3d3d3)}   /* View ▸ Cell Marker ▸ On hover: no line until you hover; open-code (blue) lines stay */
 /* <notebook readonly>: the controls that change the notebook are hidden (Run, show code, Stage, console, search, export and the tables' sorting and filtering stay) */
 html.readonly :is(.add, #addchart, #lecture, #adddata, #trashbtn, #list .nbdel, .cell .glay, .cell .hid, .cell .typebtn, .cell .lay, .cell .del, .dt-save, .dt-addcol, .dt-src){display:none!important}
@@ -92,6 +92,10 @@ html.tb-icons header .lbl,html.tb-icons #footrow .lbl{display:none}html.tb-icons
 #lecturemenu .none{padding:16px;color:var(--c-999999, #999)}
 #list{position:absolute;top:44px;left:12px;width:330px;max-height:70vh;overflow:auto;background:var(--c-ffffff, #fff);border:1px solid var(--c-cccccc, #ccc);border-radius:6px;box-shadow:0 6px 20px #0002;display:none;font:14px var(--sans)}
 #list.open{display:block}
+#runall:has(+ #runmore:not([hidden])){border-top-right-radius:0;border-bottom-right-radius:0}   /* with the ▾ beside it, the two buttons touch: no gap (the header's 10px, plus 1px so the borders overlap), no rounding between them */
+#runmore{margin-left:-11px;padding:2px 5px;border-top-left-radius:0;border-bottom-left-radius:0}
+#runmenu{position:fixed;top:44px;right:12px;z-index:20;min-width:260px;background:var(--c-ffffff, #fff);border:1px solid var(--c-cccccc, #ccc);border-radius:6px;box-shadow:0 6px 20px #0002;display:none;font:14px var(--sans);padding:4px 0}
+#runmenu.open{display:block}#runmenu div{padding:7px 12px;cursor:pointer}#runmenu div:hover{background:var(--c-f3f3f3, #f3f3f3)}
 #exportmenu{position:fixed;top:44px;right:12px;z-index:20;min-width:260px;background:var(--c-ffffff, #fff);border:1px solid var(--c-cccccc, #ccc);border-radius:6px;box-shadow:0 6px 20px #0002;display:none;font:14px var(--sans);padding:4px 0}
 #exportmenu.open{display:block}#exportmenu div{display:flex;justify-content:space-between;gap:16px;padding:7px 12px;cursor:pointer}#exportmenu div:hover{background:var(--c-f3f3f3, #f3f3f3)}#exportmenu small{color:var(--c-888888, #888)}
 #list div{display:flex;align-items:center;gap:8px;padding:7px 12px;cursor:pointer}#list div:hover{background:var(--c-f3f3f3, #f3f3f3)}
@@ -141,11 +145,13 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 .gutter .gslot{width:30px;display:grid;grid-template-rows:minmax(0,1fr)}.gutter .gslot>.gcol{grid-area:1/1;z-index:7}   /* both second levels share this space */
 .gutter .del,.gutter .merge{margin-top:6px}   /* eye, type, console, then a small gap, then delete; the four moves, then a gap, then the two merges */
 .gutter .tool{color:var(--c-555555, #555);font-size:14px;line-height:1;padding:0 0 1px;display:flex;align-items:center;justify-content:center}
+.gutter .tool[hidden]{display:none}   /* Text layout (Markdown cells only): display:flex above would otherwise override the hidden attribute */
 .gutter .tool:hover{background:var(--c-555555, #555);color:var(--c-ffffff, #fff)}
 .gutter .del:hover,.gutter .del.armed{background:var(--c-c0392b, #c0392b);border-color:var(--c-c0392b, #c0392b)}
 .gutter .del{position:relative}
 .gutter .del.armed{color:var(--c-ffffff, #fff)}
 .gutter .tool.off{opacity:.35;pointer-events:none}
+#gtip{position:fixed;z-index:90;display:none;width:max-content;max-width:300px;background:rgba(230,230,230,.88);color:#222;font:12px/1.35 var(--sans);padding:5px 8px;border-radius:6px;box-shadow:0 2px 8px #0003;pointer-events:none}
 #toast{position:fixed;left:16px;bottom:16px;z-index:70;display:none;align-items:center;gap:12px;max-width:calc(100vw - 32px);background:var(--c-333333, #333);color:var(--c-ffffff, #fff);font:13px var(--sans);padding:8px 8px 8px 14px;border-radius:8px;box-shadow:0 4px 16px #0004}
 #trashfoot{margin:36px 0 0;padding:14px 0 0;border-top:1px solid var(--c-d9d9d9, #d9d9d9);font:13px var(--sans)}   /* the end of the notebook: a line, then the button */
 #footrow>button{border:1px solid var(--c-cccccc, #ccc);background:var(--c-ffffff, #fff);border-radius:4px;padding:2px 8px;font:13px var(--sans);cursor:pointer}#footrow>button:hover{background:var(--c-e9e9e9, #e9e9e9)}
@@ -301,7 +307,7 @@ body.vs a,body.vs a:hover{color:-webkit-link}
   <button id="menu" title="Notebooks: open, create or delete"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px"><rect x="4.5" y="3" width="15" height="18" rx="2.2"/><path d="M8.5 3v18M12.5 8h4M12.5 12h4"/></svg><span class="lbl">Notebooks</span></button><div id="list"></div>
   <button id="addchart" title="Insert an example chart (or other example) after the cell you are in"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px;overflow:visible"><g fill="currentColor" stroke="none"><rect x="1.5" y="7.5" width="4" height="14" rx="1"/><rect x="7" y="11" width="4" height="10.5" rx="1"/><rect x="12.5" y="17.8" width="4" height="3.7" rx="1"/></g><path d="M18.8 1.2v14M11.8 8.2h14"/></svg><span class="lbl">Add Example Chart</span></button>
   <button id="lecture" title="Chart Collection: examples sorted by topic" aria-expanded="false"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px;overflow:visible"><rect x="2.5" y="3" width="19" height="13" rx="2"/><path d="M6.5 12.5l3.5-4 3 2.5 4.5-5"/><path d="M12 16v3.5M8 21.5l4-2 4 2"/></svg><span class="lbl">Chart Collection</span></button>
-  <button id="adddata" title="Add a data file (CSV, TSV, JSON, …) to the files folder and show it as a Data table"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px;overflow:visible"><path d="M14 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8z"/><path d="M14 2.5V8h5.5M12 11.5v6M9 14.5h6"/></svg><span class="lbl">Add Data File</span></button>
+  <button id="adddata" title="Add a data file (CSV, TSV, JSON, …) to the files folder and show it as a Data table"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px;overflow:visible"><ellipse cx="10.5" cy="5.5" rx="7" ry="3"/><path d="M3.5 5.5v6.5c0 1.7 3.1 3 7 3M17.5 5.5v3.5M3.5 12v6c0 1.7 3.1 3 7 3"/><path d="M19 13v8M15 17h8"/></svg><span class="lbl">Add Data File</span></button>
   <button id="fork" title="Make a copy of this notebook and open it"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px"><rect x="9" y="9" width="12" height="12" rx="2.2"/><path d="M5.5 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v.5"/></svg><span class="lbl">Fork</span></button>
   <input id="search" type="search" placeholder="Search…" spellcheck="false" title="Search all cells; cells with a match get an orange marker (Esc clears)"><span id="searchcount"></span>
   <span id="titlewrap"><input id="title" placeholder="Untitled" spellcheck="false" title="Notebook title"><div id="titleflash" hidden aria-hidden="true"></div><div id="titletip" hidden></div></span>
@@ -309,10 +315,12 @@ body.vs a,body.vs a:hover{color:-webkit-link}
   <span id="status"></span>
   <button id="exportbtn" hidden title="Preview the notebook as a page, or download it as one HTML file">Export ▾</button>
   <button id="runall" title="Run all cells"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-.2em;margin-right:4px"><g fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M2 5.5v13l9-6.5z" opacity=".28"/><path d="M7 5.5v13l9-6.5z" opacity=".55"/><path d="M12 5.5v13l9-6.5z"/></g></svg><span class="lbl">Run all</span></button>
+  <button id="runmore" hidden title="Restart R or Python, then run all cells" aria-expanded="false"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em"><path d="M7 10l5 5 5-5"/></svg></button>
   <button id="codeall" title="Show or hide the code of every cell"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:3px"><path d="M8.5 6 2.5 12l6 6M15.5 6l6 6-6 6"/></svg><span class="lbl">Code</span></button>
   <button id="viewbtn" title="View: theme and toolbar" aria-expanded="false"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
   <button id="outlinebtn" title="Show or hide the outline of this notebook" aria-expanded="false"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px"><path d="M10 6h11M14 12h7M14 18h7"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor" stroke="none"/><circle cx="8.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="8.5" cy="18" r="1.3" fill="currentColor" stroke="none"/></svg><span class="lbl">Outline</span></button>
 </header>
+<div id="runmenu"></div>
 <div id="exportmenu"><div data-k="tab">Preview in a new tab</div><div data-k="window">Preview in a new window</div><div data-k="download">Download as HTML file<small>data files embedded</small></div></div>
 <aside id="outline" aria-label="Outline"><div class="oh"><b>Outline</b><button id="outlineclose" title="Close the outline">✕</button></div><div class="items"></div></aside>
 <main><div id="problems"></div><div id="nb"></div><footer id="trashfoot"><div id="footrow"><button id="trashbtn" title="Cells you deleted from this notebook: look at them and restore them" aria-expanded="false"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12.2a2 2 0 0 0 2 1.8h6a2 2 0 0 0 2-1.8L18 7M9 7V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V7"/></svg><span class="lbl">Deleted cells</span></button><span id="footname">LOP - Local Observable Plot</span><img id="footlogo" alt="lop" title="lop: Local Observable Plot" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4IiB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCI+PGRlZnM+CjxyYWRpYWxHcmFkaWVudCBpZD0iaGVhZCIgY3g9Ii41IiBjeT0iLjQyIiByPSIuNjUiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2I0YjRiNCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzhhOGE4YSIvPjwvcmFkaWFsR3JhZGllbnQ+CjxyYWRpYWxHcmFkaWVudCBpZD0iYm9keSIgY3g9Ii41IiBjeT0iLjMiIHI9Ii44Ij48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNhOWE5YTkiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM3ZjdmN2YiLz48L3JhZGlhbEdyYWRpZW50Pgo8bGluZWFyR3JhZGllbnQgaWQ9ImVhciIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzdhN2E3YSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzVlNWU1ZSIvPjwvbGluZWFyR3JhZGllbnQ+CjxsaW5lYXJHcmFkaWVudCBpZD0idGlsZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2Y0ZjRmNCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2RjZGNkYyIvPjwvbGluZWFyR3JhZGllbnQ+CjwvZGVmcz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2NCA2NCkgc2NhbGUoMS4xNykgdHJhbnNsYXRlKC02NCAtNzUpIj4KPGVsbGlwc2UgY3g9IjY0IiBjeT0iMTIyIiByeD0iMzAiIHJ5PSIzLjUiIGZpbGw9IiMwMDAiIG9wYWNpdHk9Ii4xMiIvPgo8ZWxsaXBzZSBjeD0iNjQiIGN5PSI5MyIgcng9IjMxIiByeT0iMjgiIGZpbGw9InVybCgjYm9keSkiLz4KPGVsbGlwc2UgY3g9IjY0IiBjeT0iMTAxIiByeD0iMTYiIHJ5PSIxOSIgZmlsbD0iI2M0YzRjNCIvPgo8Zz48cGF0aCBkPSJNNDcgMzNDMzcgMjggMjcgMzYgMjUgNTVDMjMgNzEgMjQgODcgMzIgOTBDNDAgOTEgNDMgNzcgNDUgNjNDNDcgNTIgNDkgNDIgNDcgMzNaIiBmaWxsPSJ1cmwoI2VhcikiLz48cGF0aCBkPSJNNDMgNDFDMzUgNDAgMzAgNDkgMzAgNjJDMzAgNjkgMzEgNzcgMzQgNzhDMzggNzcgNDAgNjggNDEgNThDNDIgNTEgNDQgNDYgNDMgNDFaIiBmaWxsPSIjOWE5YTlhIiBvcGFjaXR5PSIuNSIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMjggMCkgc2NhbGUoLTEgMSkiPjxwYXRoIGQ9Ik00NyAzM0MzNyAyOCAyNyAzNiAyNSA1NUMyMyA3MSAyNCA4NyAzMiA5MEM0MCA5MSA0MyA3NyA0NSA2M0M0NyA1MiA0OSA0MiA0NyAzM1oiIGZpbGw9InVybCgjZWFyKSIvPjxwYXRoIGQ9Ik00MyA0MUMzNSA0MCAzMCA0OSAzMCA2MkMzMCA2OSAzMSA3NyAzNCA3OEMzOCA3NyA0MCA2OCA0MSA1OEM0MiA1MSA0NCA0NiA0MyA0MVoiIGZpbGw9IiM5YTlhOWEiIG9wYWNpdHk9Ii41Ii8+PC9nPgo8ZWxsaXBzZSBjeD0iNjQiIGN5PSI1OCIgcng9IjMxIiByeT0iMjUiIGZpbGw9InVybCgjaGVhZCkiLz4KPGVsbGlwc2UgY3g9IjU2IiBjeT0iNjkiIHJ4PSIxMC41IiByeT0iOC41IiBmaWxsPSIjZDBkMGQwIi8+PGVsbGlwc2UgY3g9IjcyIiBjeT0iNjkiIHJ4PSIxMC41IiByeT0iOC41IiBmaWxsPSIjZDBkMGQwIi8+CjxlbGxpcHNlIGN4PSI0OSIgY3k9IjU1IiByeD0iMyIgcnk9IjMuNSIgZmlsbD0iIzI2MjYyNiIvPjxlbGxpcHNlIGN4PSI3OSIgY3k9IjU1IiByeD0iMyIgcnk9IjMuNSIgZmlsbD0iIzI2MjYyNiIvPgo8Y2lyY2xlIGN4PSI0OS45IiBjeT0iNTMuOCIgcj0iMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjg1Ii8+PGNpcmNsZSBjeD0iNzkuOSIgY3k9IjUzLjgiIHI9IjEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii44NSIvPgo8cGF0aCBkPSJNNjAuNiA2Mi41aDYuOGMwIDIuNi0xLjUgNC0zLjQgNHMtMy40LTEuNC0zLjQtNHoiIGZpbGw9IiM2ZjZmNmYiLz4KPHBhdGggZD0iTTY0IDY2LjV2M002NCA2OS41Yy0xLjYgMi42LTQuOCAyLjgtNi40LjRNNjQgNjkuNWMxLjYgMi42IDQuOCAyLjggNi40LjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzY2NiIgc3Ryb2tlLXdpZHRoPSIxLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8cGF0aCBkPSJNNTMgNjlsLTEyIC0yTTUzIDcybC0xMiAzTTc1IDY5bDEyIC0yTTc1IDcybDEyIDMiIHN0cm9rZT0iI2VjZWNlYyIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9Ii44NSIvPgo8Zz48ZWxsaXBzZSBjeD0iNTEiIGN5PSIxMTYiIHJ4PSI5LjUiIHJ5PSI2IiBmaWxsPSIjYjliOWI5Ii8+PHBhdGggZD0iTTQ3IDExM3Y1TTUxIDExMi41djUuNU01NSAxMTN2NSIgc3Ryb2tlPSIjOGE4YThhIiBzdHJva2Utd2lkdGg9IjEuMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEyOCAwKSBzY2FsZSgtMSAxKSI+PGVsbGlwc2UgY3g9IjUxIiBjeT0iMTE2IiByeD0iOS41IiByeT0iNiIgZmlsbD0iI2I5YjliOSIvPjxwYXRoIGQ9Ik00NyAxMTN2NU01MSAxMTIuNXY1LjVNNTUgMTEzdjUiIHN0cm9rZT0iIzhhOGE4YSIgc3Ryb2tlLXdpZHRoPSIxLjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvZz48L2c+PC9zdmc+"></div></footer></main>
@@ -741,6 +749,7 @@ const fullValue = (c) => c.type === "text/markdown" ? wrapLayout(c.value, c.layo
 const snapshot = () => ({title: $("#title").value || "Untitled", cells: cells.map((c) => ({type: c.type, value: fullValue(c), pinned: c.pinned, hidden: c.hidden, attrs: c.attrs}))});
 let saving = false;   // a change that has not been sent yet
 function save() {
+  syncRunMore();
   sstat("Saving…"); clearTimeout(timer); saving = true;
   timer = setTimeout(async () => {
     saving = false;
@@ -1162,7 +1171,7 @@ function refreshProblems() {
 
 $("#problems").onclick = (e) => { if (e.target.closest(".px")) { probDismissed = $("#problems").dataset.key; $("#problems").classList.remove("show"); } };
 
-const renumber = () => { cells.forEach((c, i) => { c.num.textContent = i + 1; c.num.title = `Cell ${i + 1}`; }); layout(); outlineSoon(); };
+const renumber = () => { cells.forEach((c, i) => { c.num.textContent = i + 1; c.num.title = `Cell ${i + 1}`; }); layout(); outlineSoon(); syncRunMore(); };
 
 // ---------- rows: cells side by side ----------
 const MIN_W = 10, MAX_COLS = 6;
@@ -1259,6 +1268,30 @@ function startResize(c, e) {   // dragging the left border of a cell moves the l
 }
 
 // ---------- cell type menu ----------
+// Tooltips of the cell buttons and the toolbar buttons: the browser's own title tooltip comes late, or not at all, over buttons in the left column (it is shown and hidden by CSS). So the title is shown here
+// after 0.5 s (at once if another one was just shown), to the right of a cell button (below a toolbar button), and the native one is switched off while the pointer is on it.
+{
+  const tip = el("div"); tip.id = "gtip"; document.body.append(tip);
+  let btn = null, timer = 0, last = 0;
+  const hide = () => { clearTimeout(timer); tip.style.display = "none"; if (btn) { if (btn._tip != null && !btn.title) btn.title = btn._tip; btn._tip = null; btn = null; } };
+  document.addEventListener("mouseover", (e) => {
+    const b = e.target.closest?.(".gutter button, header button");
+    if (b === btn) return;
+    hide();
+    if (!b || !b.title) return;
+    btn = b; b._tip = b.title; b.title = "";
+    timer = setTimeout(() => {
+      tip.textContent = b._tip; tip.style.display = "block";
+      const r = b.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+      const bar = !!b.closest("header");   // a toolbar button: the tooltip hangs below it; a cell button: to its right
+      tip.style.left = Math.max(4, Math.min(bar ? r.left + (r.width - w) / 2 : r.right + 8, innerWidth - w - 4)) + "px";
+      tip.style.top = Math.max(4, Math.min(bar ? r.bottom + 6 : r.top + (r.height - h) / 2, innerHeight - h - 4)) + "px";
+      last = Date.now();
+    }, Date.now() - last < 600 ? 0 : 500);
+  });
+  document.addEventListener("mouseout", (e) => { if (btn && !btn.contains(e.relatedTarget)) { if (tip.style.display === "block") last = Date.now(); hide(); } });
+  document.addEventListener("mousedown", hide, true); document.addEventListener("scroll", hide, true);
+}
 const typeMenu = el("div"); typeMenu.id = "typemenu"; document.body.append(typeMenu);
 let menuFor = null; // the cell whose type menu is open
 const closeTypeMenu = () => { typeMenu.style.display = "none"; menuFor = null; };
@@ -1331,7 +1364,6 @@ function syncUI(c) {
   c.el.classList.toggle("hiddenout", c.hidden);
   c.typeBtn.textContent = c.hybrid ? LANGS[c.type].hbadge : BADGE[c.type] ?? "?"; c.typeBtn.title = `Cell type: ${c.hybrid ? LANGS[c.type].hybrid : TYPES[c.type] ?? LANGS[c.type]?.name ?? c.type} (click to change)`;
   c.layBtn.hidden = c.type !== "text/markdown"; c.layBtn.classList.toggle("on", !!c.layout);
-  c.rstBtn.hidden = !(c.type in LANGS); c.rstBtn.title = c.type in LANGS ? `Restart ${LANGS[c.type].name}: stop this notebook's ${LANGS[c.type].name} session (its variables are gone; run the cells again to rebuild them)` : "";   // R and Python cells: restart the notebook's session of that language
   c.consBtn.hidden = !isJs(c.type);   // the console is for JavaScript and TypeScript cells
   if (!isJs(c.type) && c.consoleOn) consoleOff(c);
   c.hidBtn.classList.toggle("outoff", c.hidden); c.hidBtn.innerHTML = EYE(c.hidden); c.hidBtn.title = c.hidden ? "Show output" : "Hide output";
@@ -1558,10 +1590,10 @@ function makeCell(spec, before) {
   if (c.type === DT) c.open = false;
   c.pinned = c.open;       // `pinned` in the file = the code is open (one state, saved)
   c.el = el("section", c.type === DT ? "cell cell-dt" : "cell");
-  c.el.innerHTML = `<div class="cellnum"></div><div class="linehit" title="Show / hide code"></div><div class="gutter"><div class="gslot"><div class="gcol gout gcellcol"><button class="qbtn tool" title="Stage: show the output big, and edit the cell there (Space over the cell, Alt+Space while editing)"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 1.5h5v5M14.5 1.5L9 7M6.5 14.5h-5v-5M1.5 14.5L7 9"/></svg></button><button class="hid tool" title="Hide output"></button><button class="typebtn" title="Cell type"></button><button class="cons tool" title="Console: show what this cell logs under its output (turning it on runs the cell again)" aria-pressed="false"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M4.5 6.3l2.2 1.7-2.2 1.7M8.4 10h3"/></svg></button><button class="rst tool" title="Restart: stop this notebook's R or Python session (its variables are gone; run the cells again to rebuild them)" hidden><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8a5 5 0 1 1-1.6-3.7"/><path d="M13 2.5v2.8h-2.8"/></svg></button><button class="lay tool" title="Text layout: width of the text and columns" hidden><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M8 2.5v11M3.8 5.5h2.5M3.8 8h2.5M9.7 5.5h2.5M9.7 8h2.5"/></svg></button><button class="del tool" title="Delete cell">✕</button></div><div class="gcol gout glaycol"><button class="up tool" title="Move up">↑</button><button class="down tool" title="Move down">↓</button><button class="left tool" title="Move left">←</button><button class="right tool" title="Move right">→</button><button class="merge tool" title="Merge with the row above: side by side"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><rect x="1.5" y="1.5" width="5.5" height="6.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="6.5" rx="1"/><path d="M8 14.5v-4M5.8 12.6L8 10.4l2.2 2.2"/></svg></button><button class="mergedown tool" title="Merge with the row below: side by side"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><g transform="translate(0 16) scale(1 -1)"><rect x="1.5" y="1.5" width="5.5" height="6.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="6.5" rx="1"/><path d="M8 14.5v-4M5.8 12.6L8 10.4l2.2 2.2"/></g></svg></button></div></div>
+  c.el.innerHTML = `<div class="cellnum"></div><div class="linehit" title="Show / hide code"></div><div class="gutter"><div class="gslot"><div class="gcol gout gcellcol"><button class="qbtn tool" title="Stage: show the output big, and edit the cell there (Space over the cell, Alt+Space while editing)"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 1.5h5v5M14.5 1.5L9 7M6.5 14.5h-5v-5M1.5 14.5L7 9"/></svg></button><button class="hid tool" title="Hide output"></button><button class="typebtn" title="Cell type"></button><button class="cons tool" title="Console: show what this cell logs under its output (turning it on runs the cell again)" aria-pressed="false"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M4.5 6.3l2.2 1.7-2.2 1.7M8.4 10h3"/></svg></button><button class="lay tool" title="Text layout: width of the text and columns" hidden><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M8 2.5v11M3.8 5.5h2.5M3.8 8h2.5M9.7 5.5h2.5M9.7 8h2.5"/></svg></button><button class="del tool" title="Delete cell">✕</button></div><div class="gcol gout glaycol"><button class="up tool" title="Move up">↑</button><button class="down tool" title="Move down">↓</button><button class="left tool" title="Move left">←</button><button class="right tool" title="Move right">→</button><button class="merge tool" title="Merge with the row above: side by side"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><rect x="1.5" y="1.5" width="5.5" height="6.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="6.5" rx="1"/><path d="M8 14.5v-4M5.8 12.6L8 10.4l2.2 2.2"/></svg></button><button class="mergedown tool" title="Merge with the row below: side by side"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><g transform="translate(0 16) scale(1 -1)"><rect x="1.5" y="1.5" width="5.5" height="6.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="6.5" rx="1"/><path d="M8 14.5v-4M5.8 12.6L8 10.4l2.2 2.2"/></g></svg></button></div></div>
     <div class="gcol gin"><button class="run" title="Run (Shift-Enter)">▶</button><button class="tog" title="Show / hide code">‹›</button><button class="gmore tool" title="Cell tools: output, type, console, delete"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><circle cx="3.2" cy="8" r="1.9"/><circle cx="8" cy="8" r="1.9"/><circle cx="12.8" cy="8" r="1.9"/></svg></button><button class="glay tool" title="Layout: move and merge cells"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5v13M1.5 8h13M8 1.5L6 3.5M8 1.5l2 2M8 14.5l-2-2M8 14.5l2-2M1.5 8l2-2M1.5 8l2 2M14.5 8l-2-2M14.5 8l-2 2"/></svg></button></div></div>
     <div class="out"></div><div class="editor"><pre class="hl"><code></code></pre><textarea spellcheck="false" rows="1" autocapitalize="off" autocomplete="off"></textarea></div><div class="peek"></div>`;
-  Object.assign(c, {ta: c.el.querySelector("textarea"), code: c.el.querySelector("code"), out: c.el.querySelector(".out"), num: c.el.querySelector(".cellnum"), peek: c.el.querySelector(".peek"), typeBtn: c.el.querySelector(".typebtn"), hidBtn: c.el.querySelector(".hid"), layBtn: c.el.querySelector(".lay"), consBtn: c.el.querySelector(".cons"), rstBtn: c.el.querySelector(".rst")});
+  Object.assign(c, {ta: c.el.querySelector("textarea"), code: c.el.querySelector("code"), out: c.el.querySelector(".out"), num: c.el.querySelector(".cellnum"), peek: c.el.querySelector(".peek"), typeBtn: c.el.querySelector(".typebtn"), hidBtn: c.el.querySelector(".hid"), layBtn: c.el.querySelector(".lay"), consBtn: c.el.querySelector(".cons")});
   c.ta.value = c.value; c.ta.readOnly = readonlyNb;
   c.out.addEventListener("input", (e) => {   // a Lop chart whose attributes were put in a new order (drag, arrows): the order in the code follows
     const d = e.detail; if (!d?.lopAttr || readonlyNb) return;
@@ -1629,10 +1661,6 @@ function makeCell(spec, before) {
   c.el.querySelector(".qbtn").onclick = () => quickLook(c);
   c.layBtn.onclick = () => (layFor === c ? closeLayMenu() : openLayMenu(c));
   c.el.querySelector(".hid").onclick = () => { c.hidden = !c.hidden; syncUI(c); save(); };
-  c.rstBtn.onclick = async () => {
-    const L = LANGS[c.type], r = await api(L.api + "/restart", {method: "POST", body: {nb: name}}).catch((e) => ({error: e.message}));
-    showToast(r.error ? r.error : r.stopped ? `${L.name} session stopped: run the ${L.name} cells again (a new session starts with the first one)` : `No ${L.name} session was running`, false);
-  };
   c.consBtn.onclick = () => (c.consoleOn ? consoleOff(c) : consoleOn(c));
   // the second level: the cell tools (⋯) or the layout tools, one at a time and in the same place; the button of the other one closes this one and opens that one
   const level = (lv) => { document.querySelectorAll(".cell.tools").forEach((x) => { if (x !== c.el) { x.classList.remove("tools"); delete x.dataset.lv; } }); if (c.el.classList.contains("tools") && c.el.dataset.lv === lv) { c.el.classList.remove("tools"); delete c.el.dataset.lv; } else { c.el.classList.add("tools"); c.el.dataset.lv = lv; } };
@@ -2082,6 +2110,24 @@ $("#lecture").onclick = openLecture;
 $("#adddata").onclick = () => pickDataFile(() => { const i = cells.indexOf(activeCell); return i >= 0 ? i + 1 : cells.length; });
 $("#menu").onclick = () => { refreshList(); $("#list").classList.toggle("open"); };
 $("#runall").onclick = () => runCells(cells);
+// Restart and run all: the R and Python sessions belong to the notebook, so restarting is a notebook action and sits next to Run all (the ▾ shows only when the notebook uses a language that is on)
+function usedLangs() { return Object.entries(LANGS).filter(([t, L]) => L.on && cells.some((c) => c.type === t || new RegExp("\\b" + L.obj + "(?:`|\\.(?:csv|tsv|json|get|text|image|images|show|set)\\b)").test(c.value ?? ""))).map(([, L]) => L); }
+function syncRunMore() { $("#runmore").hidden = !usedLangs().length; }
+async function restartAndRun(langs) {
+  const res = await Promise.all(langs.map((L) => api(L.api + "/restart", {method: "POST", body: {nb: name}}).catch((e) => ({error: e.message}))));
+  const bad = res.find((r) => r.error); if (bad) { showToast(bad.error, false); return; }
+  await runCells(cells);
+}
+$("#runmore").onclick = (e) => {
+  e.stopPropagation();
+  const m = $("#runmenu"); if (m.classList.contains("open")) { m.classList.remove("open"); return; }
+  const ls = usedLangs(), names = (a) => a.map((L) => L.name).join(" and ");
+  const opts = ls.length > 1 ? [...ls.map((L) => [L.name, [L]]), [names(ls), ls]] : ls.map((L) => [L.name, [L]]);
+  m.innerHTML = opts.map(([n], i) => `<div data-i="${i}">Restart ${esc(n)} and run all</div>`).join("");
+  m.onclick = (ev) => { const i = ev.target.dataset?.i; m.classList.remove("open"); if (i != null) restartAndRun(opts[i][1]); };
+  m.classList.add("open");
+};
+document.addEventListener("click", () => $("#runmenu").classList.remove("open"));
 // Export: the page that /api/export builds (the notebook's results and inputs only). Preview opens it; Download embeds the data files.
 $("#exportbtn").onclick = (e) => { e.stopPropagation(); $("#exportmenu").classList.toggle("open"); };
 document.addEventListener("click", () => $("#exportmenu").classList.remove("open"));

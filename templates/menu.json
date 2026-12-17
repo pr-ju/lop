@@ -527,6 +527,12 @@
               "d3": true
             },
             {
+              "id": "mosaic-plot-lop",
+              "name": "Mosaic plot (Lop)",
+              "description": "Lop.mosaic: nested rectangles for categorical columns, area = count, with Plot's colour, legend, tooltip and the Coordinator",
+              "type": "module"
+            },
+            {
               "id": "mosaic-plot",
               "name": "Mosaic plot",
               "description": "Two categories as rectangles, area = count",
@@ -1045,6 +1051,7 @@
         "upset-plot",
         "parallel-sets-lop",
         "parallel-sets",
+        "mosaic-plot-lop",
         "mosaic-plot",
         "burger-chart-lop",
         "burger-chart",
