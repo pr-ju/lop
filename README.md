@@ -105,7 +105,7 @@ Press **Space** over a cell and its output opens on the **Stage**, a big frame o
 
 ### Data Integration with R and Python
 
-Optional R and Python cells run next to your JavaScript cells, in one session per notebook and language. Their results (tables, values, plots) come into JavaScript with one call, for example `await R.csv("cars")` or `await Py.json("x")`, and JavaScript data goes back with `R.set` and `Py.set`. So R or pandas can prepare or model the data while Plot, the Data table and the Lop charts show it, and JavaScript is the meeting point of the two languages. There are plain cells, hybrid cells that mix the language with JavaScript, and `R` / `Py` templates inside JavaScript cells. Both are off by default (`npm run start:all`, or the settings in the VS Code extension); see [Data Integration with R and Python](#8-data-integration-with-r-and-python).
+Optional R and Python cells run next to your JavaScript cells, in one session per notebook and language. Their results (tables, values, plots) come into JavaScript with one call, for example `await R.csv("cars")` or `await Py.json("x")`, and JavaScript data goes back with `R.set` and `Py.set`. What R and Python print is coloured, with p-values green or red by significance, so statistics output reads at a glance. So R or pandas can prepare or model the data while Plot, the Data table and the Lop charts show it, and JavaScript is the meeting point of the two languages. There are plain cells, hybrid cells that mix the language with JavaScript, and `R` / `Py` templates inside JavaScript cells. Both are off by default (`npm run start:all`, or the settings in the VS Code extension); see [Data Integration with R and Python](#8-data-integration-with-r-and-python).
 
 ### VS Code extension
 
@@ -1135,6 +1135,8 @@ The notebook `notebooks/R_in_LOP.onb.html` shows everything below with running e
 There are three ways to write R. They share the session and can be mixed.
 
 **1. An R cell** (type `text/x-r`, badge *R*): write R, and nothing else. What R prints and the plots it draws are shown under the cell, as in the R console. No settings.
+
+What R and Python print is **coloured** (the text itself is not changed, so copying it gives the same text): table headers in black above grey values, row numbers and `[1]` muted, `NA` / `NaN` / `None` pink, negative numbers red, `TRUE` green and `FALSE` red, strings green, names of tests and corrections (Friedman, Wilcoxon, ANOVA, Greenhouse-Geisser, Shapiro-Wilk, Holm, …) blue. For statistics output the **p-values** are coloured by significance: below 0.05 green, otherwise red. That applies to a column called `p`, `p.adj`, `p.value` or `Pr(>F)` and to text like `p = 0.012`. The significance stars of an ANOVA row take the colour of the p-value of that row, and `yes` / `no` in a column called `significant` are green / red. LOP finds the columns by the place of their headers. A colouring that goes wrong changes only a colour, never the text.
 
 **2. An R JS Hybrid cell** (badge *HR*; Add cell → **R JS Hybrid**): R and JavaScript in one cell. A line `# JavaScript ----` switches to JavaScript, a line `# R ----` switches back, and the two can alternate:
 

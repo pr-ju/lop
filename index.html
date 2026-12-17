@@ -208,7 +208,7 @@ body.pj-open #project{display:flex}body.pj-open{padding-left:var(--pjw,260px)}
 .editor pre{position:absolute;inset:0;pointer-events:none;color:var(--c-24292e, #24292e);overflow:hidden}
 .editor textarea{position:relative;display:block;width:100%;resize:none;overflow:hidden;outline:0;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--c-111111, #111)}
 .editor textarea::selection{background:#b4d5fe99}
-.rout{font:14px/1.5 var(--mono);color:var(--c-555555, #555)}.o-head{color:var(--c-111111, #111)}.o-mute{color:#8a919a}.o-na{color:#b45f9a;font-style:italic}.o-neg,.o-false{color:#c0392b}.o-true{color:#0b7a4b}.o-test{color:#1f6feb}.o-warn{color:#b26a00}.o-err{color:#d32f2f}.o-star{color:#d97706}   /* printed output of R and Python: no bold; the text is dark grey (between the black headers and the muted row numbers) */
+.rout{font:14px/1.5 var(--mono);color:var(--c-555555, #555)}.o-head{color:var(--c-111111, #111)}.o-mute{color:#8a919a}.o-na{color:#b45f9a;font-style:italic}.o-neg,.o-false{color:#c0392b}.o-true{color:#0b7a4b}.o-test{color:#1f6feb}.o-warn{color:#b26a00}.o-err{color:#d32f2f}   /* printed output of R and Python: no bold; the text is dark grey (between the black headers and the muted row numbers) */
 .kw{color:var(--c-d73a49, #d73a49)}.lit,.num{color:var(--c-005cc5, #005cc5)}.str{color:var(--c-0b7a4b, #0b7a4b)}.com{color:var(--c-6a737d, #6a737d);font-style:italic}.ref{color:var(--c-032f62, #032f62);font-weight:600}.bi{color:var(--c-6f42c1, #6f42c1)}
 .out{min-height:1.4em;padding:5px 0;overflow-x:auto}
 .cell-dt .out{overflow:visible;padding:3px 0}
@@ -559,7 +559,7 @@ const svgImage = (svg) => Object.assign(new Image(), {src: URL.createObjectURL(n
 // What R and Python print, coloured a little (the text itself stays exactly as it is): table headers in full black (the rest of the output is a little lighter),
 // row numbers and [1] indexes muted, tibble type rows and "# …" lines muted, NA / NaN / None / NULL, negative numbers, strings, TRUE / FALSE (green / red), names of tests,
 // Warning / Error lines, and the significance: p-values (a column called p, p.adj, p.value, Pr(>F) …, or "p = 0.03") below 0.05 green, otherwise red, the stars of the
-// ANOVA tables and of the p.adj.signif column orange, and yes / no in a column called significant. A column is found by the place of its header.
+// ANOVA tables and of the p.adj.signif column in the colour of the p-value of their row, and yes / no in a column called significant. A column is found by the place of its header.
 function hlOut(text) {
   const esc = (x) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;"), sp = (c, x) => `<span class="${c}">${esc(x)}</span>`;
   const lines = text.split("\n"), typeRow = /^\s*<[^>]+>(\s+<[^>]+>)*\s*$/, rowStart = /^\s*(\d+|\[\d+,\])\s/, NUM = /^[<>=]?(\d*\.?\d+(?:e[-+]?\d+)?)$/i;
@@ -580,10 +580,11 @@ function hlOut(text) {
     if (/^(Warning|Error|Traceback)\b/.test(l)) { warn = /^Warning/.test(l); tbl = false; return sp(warn ? "o-warn" : "o-err", l); }
     if (warn && /^\s/.test(l)) return sp("o-warn", l);
     warn = false;
-    if (/^Signif\. codes:/.test(l)) return sp("o-star", l);
+    if (/^Signif\. codes:|^\s*-{3,}\s*$/.test(l)) { tbl = false; return esc(l); }   // the end of an ANOVA table: its legend stays plain
     if (/^\s*={3,}.*={3,}\s*$|^\s*={5,}\s*$/.test(l)) { tbl = false; return sp("o-head", l); }
     if (/^\s*#/.test(l) || typeRow.test(l)) return sp("o-mute", l);
     if (isHead(i)) { tbl = true; cols = [...l.matchAll(/\S+/g)].map((m) => ({h: m[0], s: m.index, e: m.index + m[0].length})); return sp("o-head", l); }
+    let pc = null;   // the colour of the p-value of this row: its significance stars get the same one
     const marks = [], add = (a, b, c) => { if (!marks.some((m) => a < m[1] && b > m[0])) marks.push([a, b, c]); };
     if (tbl) {
       const m = /^(\s*\d+)(?=\s)/.exec(l); if (m) marks.push([0, m[1].length, "o-mute"]);
@@ -593,7 +594,7 @@ function hlOut(text) {
         const col = cols.reduce((b, c) => { const ov = Math.min(e0, c.e) - Math.max(s0, c.s); return ov > b.ov || (b.ov <= 0 && ov <= 0 && Math.abs(e0 - c.e) < b.d) ? {c, ov, d: Math.abs(e0 - c.e)} : b; }, {c: null, ov: -1e9, d: 1e9}).c;
         if (!col || marks.some((x) => s0 < x[1] && e0 > x[0])) continue;
         const nm = NUM.exec(t[0]);
-        if (isP(col.h) && nm) marks.push([s0, e0, pClass(nm[1])]);
+        if (isP(col.h) && nm) marks.push([s0, e0, (pc = pClass(nm[1]))]);
         else if (/signif/i.test(col.h) && /^\*+$/.test(t[0])) marks.push([s0, e0, "o-star"]);
         else if (/^significant$/i.test(col.h) && /^(yes|no)$/i.test(t[0])) marks.push([s0, e0, /^y/i.test(t[0]) ? "o-true" : "o-false"]);
       }
@@ -604,6 +605,7 @@ function hlOut(text) {
       const c = m[1] != null ? "o-mute" : m[2] != null ? "str" : m[3] != null ? "o-na" : m[4] != null ? "o-neg" : m[6] != null ? "o-test" : /^T/i.test(m[5]) ? "o-true" : "o-false";
       add(m.index, m.index + m[0].length, c);
     }
+    for (let k = marks.length; k--;) if (marks[k][2] === "o-star") { if (pc) marks[k][2] = pc; else marks.splice(k, 1); }
     marks.sort((a, b) => a[0] - b[0]);
     let o = "", at = 0;
     for (const [a, b, c] of marks) { if (a < at) continue; o += esc(l.slice(at, a)) + sp(c, l.slice(a, b)); at = b; }
