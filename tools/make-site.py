@@ -83,6 +83,7 @@ def convert(body, title, page, order):
                 if m: l = l[1:]   # one level up: the chapter heading became the h1
             elif re.match(r"### ", l): l = l[1:]
             l = l.replace('src="docs/screenshots/', 'src="screenshots/')
+            if '<source media="(prefers-color-scheme: dark)"' in l: continue   # the site theme is always light: only the light logo
             l = l.replace("](LICENSE)", f"]({REPO}/LICENSE)").replace("](NOTICE)", f"]({REPO}/NOTICE)")
             l = l.replace("](THIRD-PARTY-NOTICES)", f"]({REPO}/THIRD-PARTY-NOTICES)").replace("](vscode/README.md", f"]({REPO}/vscode/README.md")
         out.append(l)

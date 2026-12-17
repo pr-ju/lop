@@ -7,7 +7,6 @@ permalink: /
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.png">
     <img alt="LOP: Local Observable Plot" src="assets/logo-light.png" width="420">
   </picture>
 </p>
