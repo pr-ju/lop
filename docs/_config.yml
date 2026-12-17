@@ -7,7 +7,7 @@ title: LOP
 description: "LOP: Local Observable Plot, a local notebook environment for Observable Notebook Kit files"
 search_enabled: true
 heading_anchors: true
-color_scheme: light
+color_scheme: lop   # docs/_sass/color_schemes/lop.scss: the colours of the app
 aux_links:
   "LOP on GitHub": https://github.com/pr-ju/lop
 footer_content: 'LOP is free for noncommercial use (<a href="https://github.com/pr-ju/lop/blob/main/LICENSE">PolyForm Noncommercial License 1.0.0</a>) and not affiliated with Observable, Inc.'
