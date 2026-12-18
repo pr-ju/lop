@@ -378,7 +378,7 @@ const viewMenu = Object.assign(el("div", "", `<div class="row" data-k="theme"><s
   <div class="row" data-k="lines"><span>Cell Marker</span><div class="seg"><button data-v="grey" title="The grey line at the left of every cell is always there">Always</button><button data-v="hidden" title="No line at the left of a cell until you hover it">On hover</button></div></div>
   <div class="row" data-k="toolbar"><span>Toolbar</span><div class="seg"><button data-v="auto" title="Text while there is room, icons when the window is narrow">Auto</button><button data-v="text">Icons + text</button><button data-v="icons">Icons</button></div></div>
   <div class="row" data-k="mdsize"><span>Text size</span><div class="seg"><button data-v="down" title="Smaller text in Markdown cells (headings follow)">A−</button><button data-v="reset" class="val" title="Back to the standard size">16 px</button><button data-v="up" title="Larger text in Markdown cells (headings follow)">A+</button></div></div>
-  <div class="row" data-k="help"><span>Help</span><a href="https://github.com/pr-ju/lop#readme" target="_blank" rel="noopener" title="Open the README on GitHub in a new tab">README on GitHub ↗</a></div>`), {id: "viewmenu"});
+  <div class="row" data-k="help"><span>Help</span><a href="https://pr-ju.github.io/lop/" target="_blank" rel="noopener" title="Open the documentation (the README as a website) in a new tab">Documentation ↗</a></div>`), {id: "viewmenu"});
 document.body.append(viewMenu);
 function renderView() {
   document.documentElement.classList.toggle("lines-hidden", linesPref() === "hidden");

@@ -93,7 +93,7 @@ def convert(body, title, page, order):
         text = re.sub(r"^# (.+)$", toc, text, count=1, flags=re.M)
         front = f'---\ntitle: "{title}"\nnav_order: {order}\n---\n'
     else:
-        front = '---\ntitle: "Home"\nnav_order: 1\npermalink: /\n---\n'
+        front = '---\ntitle: "Intro and Features"\nnav_order: 1\npermalink: /\n---\n'
     return front + MARK + "\n\n" + text + "\n"
 
 # ---- 3. write: old generated pages go first

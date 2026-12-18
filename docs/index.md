@@ -1,5 +1,5 @@
 ---
-title: "Home"
+title: "Intro and Features"
 nav_order: 1
 permalink: /
 ---
