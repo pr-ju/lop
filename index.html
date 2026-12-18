@@ -62,6 +62,31 @@ html.readonly #status.saved,html.readonly #status.saving{display:none}   /* noth
 #infobar button:hover{background:var(--blue);color:#fff}
 #infobar .ibback{margin-left:auto}
 :root.dark #infobar{background:#1f2433;color:#ccc}
+/* the Course panel (Course button, only if a courses folder with a course exists): the lectures of a course with their slides, videos, exercises and notebooks */
+#coursemenu{position:fixed;left:12px;right:12px;z-index:70;display:none;flex-direction:column;background:var(--c-ffffff, #fff);border:1px solid var(--c-d6d6d6, #d6d6d6);border-radius:10px;box-shadow:0 10px 32px #0003;font:300 14px var(--sans);overflow:hidden}
+#coursemenu.show{display:flex}
+#coursemenu .ch{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#coursemenu .ch b{font-weight:600;font-size:15px}
+#coursemenu .ctabs{display:flex;gap:6px;flex-wrap:wrap}
+#coursemenu .ctab,#coursemenu .cclose{font:inherit;font-size:13px;background:none;border:1px solid var(--c-d6d6d6, #d6d6d6);border-radius:6px;padding:2px 10px;cursor:pointer;color:inherit}
+#coursemenu .ctab.on{background:var(--blue);border-color:var(--blue);color:#fff}
+#coursemenu .cclose{margin-left:auto;border:0;font-size:16px}
+#coursemenu .cb{overflow:auto;padding:4px 14px 12px;display:grid;grid-template-columns:fit-content(260px) 1fr;column-gap:14px}   /* one grid for all lectures: the titles are as wide as the longest one, so the entries start right next to them */
+#coursemenu .cintro{grid-column:1/-1;color:var(--c-666666, #666);margin:8px 0 2px}
+#coursemenu .lec{display:contents}
+#coursemenu .lec>div{padding:8px 0;border-bottom:1px solid var(--line)}
+#coursemenu .lec:last-child>div{border-bottom:0}
+#coursemenu .lt b{font-weight:600;display:block}
+#coursemenu .lt small{display:block;color:var(--c-666666, #666);font-size:12.5px;line-height:1.4;margin-top:2px}
+#coursemenu .le{display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start}
+#coursemenu .cchip{display:inline-flex;align-items:center;gap:6px;padding:2px 9px 2px 7px;border-radius:12px;background:var(--c-ebebeb, #ebebeb);color:inherit;text-decoration:none;font-size:13px;line-height:20px;cursor:pointer}
+#coursemenu a.cchip:hover{background:var(--blue);color:#fff}#coursemenu a.cchip:hover .ci{color:#fff}
+#coursemenu .cchip .ci{flex:none;width:15px;height:15px;color:var(--c-6b6b6b, #6b6b6b)}
+#coursemenu .cchip .ci svg{display:block;width:15px;height:15px}
+#coursemenu .cchip .ext{font-size:11px;opacity:.7}
+#coursemenu .cchip.miss{opacity:.5;text-decoration:line-through;cursor:default}
+#coursemenu .more .lt b{color:var(--c-6b6b6b, #6b6b6b)}
+#coursemenu .none{grid-column:1/-1;padding:14px 0;color:var(--c-6b6b6b, #6b6b6b)}
 /* the info symbol (a circled i) of an entry in the Chart Collection: opens its info notebook. The grey of the chart icons; filled on hover */
 #lecturemenu .info{display:inline-block;margin-left:6px;width:15px;height:15px;vertical-align:-3px;cursor:pointer;color:var(--c-6b6b6b, #6b6b6b)}
 #lecturemenu .info svg{display:block;width:15px;height:15px;pointer-events:none}
@@ -320,6 +345,7 @@ body.vs a,body.vs a:hover{color:-webkit-link}
 <header>
   <button id="projbtn" hidden title="Project folder (Cmd/Ctrl-B)" aria-expanded="false"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
   <button id="menu" title="Notebooks: open, create or delete"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px"><rect x="4.5" y="3" width="15" height="18" rx="2.2"/><path d="M8.5 3v18M12.5 8h4M12.5 12h4"/></svg><span class="lbl">Notebooks</span></button><div id="list"></div>
+  <button id="coursebtn" hidden title="Course material: slides, videos, exercises and notebooks of the lectures" aria-expanded="false"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px"><path d="M2.8 9.2 12 3.6l9.2 5.6z"/><path d="M6 12.2v6M10 12.2v6M14 12.2v6M18 12.2v6M3.5 21h17"/></svg><span class="lbl">Course</span></button>
   <button id="addchart" title="Insert an example chart (or other example) after the cell you are in"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px;overflow:visible"><g fill="currentColor" stroke="none"><rect x="1.5" y="7.5" width="4" height="14" rx="1"/><rect x="7" y="11" width="4" height="10.5" rx="1"/><rect x="12.5" y="17.8" width="4" height="3.7" rx="1"/></g><path d="M18.8 1.2v14M11.8 8.2h14"/></svg><span class="lbl">Add Example Chart</span></button>
   <button id="lecture" title="Chart Collection: examples sorted by topic" aria-expanded="false"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px;overflow:visible"><rect x="2.5" y="3" width="19" height="13" rx="2"/><path d="M6.5 12.5l3.5-4 3 2.5 4.5-5"/><path d="M12 16v3.5M8 21.5l4-2 4 2"/></svg><span class="lbl">Chart Collection</span></button>
   <button id="adddata" title="Add a data file (CSV, TSV, JSON, …) to the files folder and show it as a Data table"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px;overflow:visible"><ellipse cx="10.5" cy="5.5" rx="7" ry="3"/><path d="M3.5 5.5v6.5c0 1.7 3.1 3 7 3M17.5 5.5v3.5M3.5 12v6c0 1.7 3.1 3 7 3"/><path d="M19 13v8M15 17h8"/></svg><span class="lbl">Add Data File</span></button>
@@ -338,7 +364,7 @@ body.vs a,body.vs a:hover{color:-webkit-link}
 <div id="runmenu"></div>
 <div id="exportmenu"><div data-k="tab">Preview in a new tab</div><div data-k="window">Preview in a new window</div><div data-k="download">Download as HTML file<small>data files embedded</small></div></div>
 <aside id="outline" aria-label="Outline"><div class="oh"><b>Outline</b><button id="outlineclose" title="Close the outline">✕</button></div><div class="items"></div></aside>
-<main><div id="infobar" hidden><span><b>Info notebook</b> · read only. <i>Fork</i> makes your own copy in your notebook folder.</span><button class="ibback" hidden></button></div><div id="problems"></div><div id="nb"></div><footer id="trashfoot"><div id="footrow"><button id="trashbtn" title="Cells you deleted from this notebook: look at them and restore them" aria-expanded="false"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12.2a2 2 0 0 0 2 1.8h6a2 2 0 0 0 2-1.8L18 7M9 7V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V7"/></svg><span class="lbl">Deleted cells</span></button><span id="footname">LOP - Local Observable Plot</span><img id="footlogo" alt="lop" title="lop: Local Observable Plot" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4IiB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCI+PGRlZnM+CjxyYWRpYWxHcmFkaWVudCBpZD0iaGVhZCIgY3g9Ii41IiBjeT0iLjQyIiByPSIuNjUiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2I0YjRiNCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzhhOGE4YSIvPjwvcmFkaWFsR3JhZGllbnQ+CjxyYWRpYWxHcmFkaWVudCBpZD0iYm9keSIgY3g9Ii41IiBjeT0iLjMiIHI9Ii44Ij48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNhOWE5YTkiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM3ZjdmN2YiLz48L3JhZGlhbEdyYWRpZW50Pgo8bGluZWFyR3JhZGllbnQgaWQ9ImVhciIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzdhN2E3YSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzVlNWU1ZSIvPjwvbGluZWFyR3JhZGllbnQ+CjxsaW5lYXJHcmFkaWVudCBpZD0idGlsZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2Y0ZjRmNCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2RjZGNkYyIvPjwvbGluZWFyR3JhZGllbnQ+CjwvZGVmcz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2NCA2NCkgc2NhbGUoMS4xNykgdHJhbnNsYXRlKC02NCAtNzUpIj4KPGVsbGlwc2UgY3g9IjY0IiBjeT0iMTIyIiByeD0iMzAiIHJ5PSIzLjUiIGZpbGw9IiMwMDAiIG9wYWNpdHk9Ii4xMiIvPgo8ZWxsaXBzZSBjeD0iNjQiIGN5PSI5MyIgcng9IjMxIiByeT0iMjgiIGZpbGw9InVybCgjYm9keSkiLz4KPGVsbGlwc2UgY3g9IjY0IiBjeT0iMTAxIiByeD0iMTYiIHJ5PSIxOSIgZmlsbD0iI2M0YzRjNCIvPgo8Zz48cGF0aCBkPSJNNDcgMzNDMzcgMjggMjcgMzYgMjUgNTVDMjMgNzEgMjQgODcgMzIgOTBDNDAgOTEgNDMgNzcgNDUgNjNDNDcgNTIgNDkgNDIgNDcgMzNaIiBmaWxsPSJ1cmwoI2VhcikiLz48cGF0aCBkPSJNNDMgNDFDMzUgNDAgMzAgNDkgMzAgNjJDMzAgNjkgMzEgNzcgMzQgNzhDMzggNzcgNDAgNjggNDEgNThDNDIgNTEgNDQgNDYgNDMgNDFaIiBmaWxsPSIjOWE5YTlhIiBvcGFjaXR5PSIuNSIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMjggMCkgc2NhbGUoLTEgMSkiPjxwYXRoIGQ9Ik00NyAzM0MzNyAyOCAyNyAzNiAyNSA1NUMyMyA3MSAyNCA4NyAzMiA5MEM0MCA5MSA0MyA3NyA0NSA2M0M0NyA1MiA0OSA0MiA0NyAzM1oiIGZpbGw9InVybCgjZWFyKSIvPjxwYXRoIGQ9Ik00MyA0MUMzNSA0MCAzMCA0OSAzMCA2MkMzMCA2OSAzMSA3NyAzNCA3OEMzOCA3NyA0MCA2OCA0MSA1OEM0MiA1MSA0NCA0NiA0MyA0MVoiIGZpbGw9IiM5YTlhOWEiIG9wYWNpdHk9Ii41Ii8+PC9nPgo8ZWxsaXBzZSBjeD0iNjQiIGN5PSI1OCIgcng9IjMxIiByeT0iMjUiIGZpbGw9InVybCgjaGVhZCkiLz4KPGVsbGlwc2UgY3g9IjU2IiBjeT0iNjkiIHJ4PSIxMC41IiByeT0iOC41IiBmaWxsPSIjZDBkMGQwIi8+PGVsbGlwc2UgY3g9IjcyIiBjeT0iNjkiIHJ4PSIxMC41IiByeT0iOC41IiBmaWxsPSIjZDBkMGQwIi8+CjxlbGxpcHNlIGN4PSI0OSIgY3k9IjU1IiByeD0iMyIgcnk9IjMuNSIgZmlsbD0iIzI2MjYyNiIvPjxlbGxpcHNlIGN4PSI3OSIgY3k9IjU1IiByeD0iMyIgcnk9IjMuNSIgZmlsbD0iIzI2MjYyNiIvPgo8Y2lyY2xlIGN4PSI0OS45IiBjeT0iNTMuOCIgcj0iMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjg1Ii8+PGNpcmNsZSBjeD0iNzkuOSIgY3k9IjUzLjgiIHI9IjEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii44NSIvPgo8cGF0aCBkPSJNNjAuNiA2Mi41aDYuOGMwIDIuNi0xLjUgNC0zLjQgNHMtMy40LTEuNC0zLjQtNHoiIGZpbGw9IiM2ZjZmNmYiLz4KPHBhdGggZD0iTTY0IDY2LjV2M002NCA2OS41Yy0xLjYgMi42LTQuOCAyLjgtNi40LjRNNjQgNjkuNWMxLjYgMi42IDQuOCAyLjggNi40LjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzY2NiIgc3Ryb2tlLXdpZHRoPSIxLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8cGF0aCBkPSJNNTMgNjlsLTEyIC0yTTUzIDcybC0xMiAzTTc1IDY5bDEyIC0yTTc1IDcybDEyIDMiIHN0cm9rZT0iI2VjZWNlYyIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9Ii44NSIvPgo8Zz48ZWxsaXBzZSBjeD0iNTEiIGN5PSIxMTYiIHJ4PSI5LjUiIHJ5PSI2IiBmaWxsPSIjYjliOWI5Ii8+PHBhdGggZD0iTTQ3IDExM3Y1TTUxIDExMi41djUuNU01NSAxMTN2NSIgc3Ryb2tlPSIjOGE4YThhIiBzdHJva2Utd2lkdGg9IjEuMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEyOCAwKSBzY2FsZSgtMSAxKSI+PGVsbGlwc2UgY3g9IjUxIiBjeT0iMTE2IiByeD0iOS41IiByeT0iNiIgZmlsbD0iI2I5YjliOSIvPjxwYXRoIGQ9Ik00NyAxMTN2NU01MSAxMTIuNXY1LjVNNTUgMTEzdjUiIHN0cm9rZT0iIzhhOGE4YSIgc3Ryb2tlLXdpZHRoPSIxLjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvZz48L2c+PC9zdmc+"></div></footer></main>
+<main><div id="infobar" hidden><span><b id="ibkind">Info notebook</b> · read only. <i>Fork</i> makes your own copy in your notebook folder.</span><button class="ibback" hidden></button></div><div id="problems"></div><div id="nb"></div><footer id="trashfoot"><div id="footrow"><button id="trashbtn" title="Cells you deleted from this notebook: look at them and restore them" aria-expanded="false"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12.2a2 2 0 0 0 2 1.8h6a2 2 0 0 0 2-1.8L18 7M9 7V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V7"/></svg><span class="lbl">Deleted cells</span></button><span id="footname">LOP - Local Observable Plot</span><img id="footlogo" alt="lop" title="lop: Local Observable Plot" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4IiB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCI+PGRlZnM+CjxyYWRpYWxHcmFkaWVudCBpZD0iaGVhZCIgY3g9Ii41IiBjeT0iLjQyIiByPSIuNjUiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2I0YjRiNCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzhhOGE4YSIvPjwvcmFkaWFsR3JhZGllbnQ+CjxyYWRpYWxHcmFkaWVudCBpZD0iYm9keSIgY3g9Ii41IiBjeT0iLjMiIHI9Ii44Ij48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNhOWE5YTkiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM3ZjdmN2YiLz48L3JhZGlhbEdyYWRpZW50Pgo8bGluZWFyR3JhZGllbnQgaWQ9ImVhciIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzdhN2E3YSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzVlNWU1ZSIvPjwvbGluZWFyR3JhZGllbnQ+CjxsaW5lYXJHcmFkaWVudCBpZD0idGlsZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2Y0ZjRmNCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2RjZGNkYyIvPjwvbGluZWFyR3JhZGllbnQ+CjwvZGVmcz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2NCA2NCkgc2NhbGUoMS4xNykgdHJhbnNsYXRlKC02NCAtNzUpIj4KPGVsbGlwc2UgY3g9IjY0IiBjeT0iMTIyIiByeD0iMzAiIHJ5PSIzLjUiIGZpbGw9IiMwMDAiIG9wYWNpdHk9Ii4xMiIvPgo8ZWxsaXBzZSBjeD0iNjQiIGN5PSI5MyIgcng9IjMxIiByeT0iMjgiIGZpbGw9InVybCgjYm9keSkiLz4KPGVsbGlwc2UgY3g9IjY0IiBjeT0iMTAxIiByeD0iMTYiIHJ5PSIxOSIgZmlsbD0iI2M0YzRjNCIvPgo8Zz48cGF0aCBkPSJNNDcgMzNDMzcgMjggMjcgMzYgMjUgNTVDMjMgNzEgMjQgODcgMzIgOTBDNDAgOTEgNDMgNzcgNDUgNjNDNDcgNTIgNDkgNDIgNDcgMzNaIiBmaWxsPSJ1cmwoI2VhcikiLz48cGF0aCBkPSJNNDMgNDFDMzUgNDAgMzAgNDkgMzAgNjJDMzAgNjkgMzEgNzcgMzQgNzhDMzggNzcgNDAgNjggNDEgNThDNDIgNTEgNDQgNDYgNDMgNDFaIiBmaWxsPSIjOWE5YTlhIiBvcGFjaXR5PSIuNSIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMjggMCkgc2NhbGUoLTEgMSkiPjxwYXRoIGQ9Ik00NyAzM0MzNyAyOCAyNyAzNiAyNSA1NUMyMyA3MSAyNCA4NyAzMiA5MEM0MCA5MSA0MyA3NyA0NSA2M0M0NyA1MiA0OSA0MiA0NyAzM1oiIGZpbGw9InVybCgjZWFyKSIvPjxwYXRoIGQ9Ik00MyA0MUMzNSA0MCAzMCA0OSAzMCA2MkMzMCA2OSAzMSA3NyAzNCA3OEMzOCA3NyA0MCA2OCA0MSA1OEM0MiA1MSA0NCA0NiA0MyA0MVoiIGZpbGw9IiM5YTlhOWEiIG9wYWNpdHk9Ii41Ii8+PC9nPgo8ZWxsaXBzZSBjeD0iNjQiIGN5PSI1OCIgcng9IjMxIiByeT0iMjUiIGZpbGw9InVybCgjaGVhZCkiLz4KPGVsbGlwc2UgY3g9IjU2IiBjeT0iNjkiIHJ4PSIxMC41IiByeT0iOC41IiBmaWxsPSIjZDBkMGQwIi8+PGVsbGlwc2UgY3g9IjcyIiBjeT0iNjkiIHJ4PSIxMC41IiByeT0iOC41IiBmaWxsPSIjZDBkMGQwIi8+CjxlbGxpcHNlIGN4PSI0OSIgY3k9IjU1IiByeD0iMyIgcnk9IjMuNSIgZmlsbD0iIzI2MjYyNiIvPjxlbGxpcHNlIGN4PSI3OSIgY3k9IjU1IiByeD0iMyIgcnk9IjMuNSIgZmlsbD0iIzI2MjYyNiIvPgo8Y2lyY2xlIGN4PSI0OS45IiBjeT0iNTMuOCIgcj0iMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjg1Ii8+PGNpcmNsZSBjeD0iNzkuOSIgY3k9IjUzLjgiIHI9IjEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii44NSIvPgo8cGF0aCBkPSJNNjAuNiA2Mi41aDYuOGMwIDIuNi0xLjUgNC0zLjQgNHMtMy40LTEuNC0zLjQtNHoiIGZpbGw9IiM2ZjZmNmYiLz4KPHBhdGggZD0iTTY0IDY2LjV2M002NCA2OS41Yy0xLjYgMi42LTQuOCAyLjgtNi40LjRNNjQgNjkuNWMxLjYgMi42IDQuOCAyLjggNi40LjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzY2NiIgc3Ryb2tlLXdpZHRoPSIxLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8cGF0aCBkPSJNNTMgNjlsLTEyIC0yTTUzIDcybC0xMiAzTTc1IDY5bDEyIC0yTTc1IDcybDEyIDMiIHN0cm9rZT0iI2VjZWNlYyIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9Ii44NSIvPgo8Zz48ZWxsaXBzZSBjeD0iNTEiIGN5PSIxMTYiIHJ4PSI5LjUiIHJ5PSI2IiBmaWxsPSIjYjliOWI5Ii8+PHBhdGggZD0iTTQ3IDExM3Y1TTUxIDExMi41djUuNU01NSAxMTN2NSIgc3Ryb2tlPSIjOGE4YThhIiBzdHJva2Utd2lkdGg9IjEuMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEyOCAwKSBzY2FsZSgtMSAxKSI+PGVsbGlwc2UgY3g9IjUxIiBjeT0iMTE2IiByeD0iOS41IiByeT0iNiIgZmlsbD0iI2I5YjliOSIvPjxwYXRoIGQ9Ik00NyAxMTN2NU01MSAxMTIuNXY1LjVNNTUgMTEzdjUiIHN0cm9rZT0iIzhhOGE4YSIgc3Ryb2tlLXdpZHRoPSIxLjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvZz48L2c+PC9zdmc+"></div></footer></main>
 <div id="ac"></div>
 
 <script type="module">
@@ -2007,13 +2033,13 @@ function insert(i, spec) {
 
 let readonlyNb = false;   // the notebook has the readonly attribute: see the html.readonly rules in the style sheet
 // Info notebooks ("@info/<id>", templates/info/<id>.onb.html): opened in this tab from the Chart Collection, read only; the bar above the cells leads back to the notebook you came from
-function isInfo(n) { return !!n?.startsWith("@info/"); }
+function isInfo(n) { return !!n && (n.startsWith("@info/") || n.startsWith("@course/")); }   // info notebooks (templates/info) and notebooks of a course (courses/<course>/material): read only, opened in place
 let infoBack = null;   // {name, title, y}: the notebook that was open before the first info notebook
 const ibBack = $("#infobar .ibback");
 ibBack.onclick = () => { const b = infoBack; if (!b) return; infoBack = null; open(b.name).then(() => scrollTo(0, b.y)); };
-function openInfo(id) {
+function openVirtual(n) {
   if (!isInfo(name) && name) infoBack = {name, title: $("#title").value || name, y: scrollY};
-  open("@info/" + id).then(() => scrollTo(0, 0));
+  open(n).then(() => scrollTo(0, 0));
 }
 async function open(n) {
   if (!isInfo(n) && infoBack?.name !== n) infoBack = null;   // left the info notebooks some other way
@@ -2021,7 +2047,7 @@ async function open(n) {
   cells.forEach(undefine); cells = []; values.clear(); $("#nb").replaceChildren(topBar); deleted.length = 0; hideToast(); hideTrash();
   name = n; if (!VS) location.hash = encodeURIComponent(n);
   const nb = await api("notebooks/" + encodeURIComponent(n));
-  $("#infobar").hidden = !isInfo(n); ibBack.hidden = !(isInfo(n) && infoBack); ibBack.textContent = infoBack ? `← Back to “${infoBack.title}”` : "";
+  $("#infobar").hidden = !isInfo(n); $("#ibkind").textContent = n.startsWith("@course/") ? "Course notebook" : "Info notebook"; ibBack.hidden = !(isInfo(n) && infoBack); ibBack.textContent = infoBack ? `← Back to “${infoBack.title}”` : "";
   if (nb.error) { status(nb.error); return; }
   $("#title").value = nb.title; document.title = nb.title;
   readonlyNb = "readonly" in (nb.nbAttrs ?? {}) || isInfo(n); document.documentElement.classList.toggle("readonly", readonlyNb); $("#title").readOnly = readonlyNb; $("#robadge").hidden = !readonlyNb;
@@ -2131,7 +2157,7 @@ lecCols.addEventListener("mousemove", (e) => { const i = e.target.closest(".li")
 lecCols.addEventListener("click", (e) => {
   const h = e.target.closest("h4[data-title]");
   if (h) { const g = (tplCatalog?.lecture ?? []).find((x) => x.title === h.dataset.title); if (g) { lecState[g.title] = !lecShut(g); lecSave(); lec.sel = 0; renderLecture(); } return; }
-  const info = e.target.closest(".info")?.dataset.info; if (info) { closeLecture(); openInfo(info); return; }
+  const info = e.target.closest(".info")?.dataset.info; if (info) { closeLecture(); openVirtual("@info/" + info); return; }
   const i = e.target.closest(".li")?.dataset.i; if (i != null) lecInsert(lec.flat[+i]);
 });
 lecMenu.querySelector(".lh").addEventListener("click", (e) => {
@@ -2141,6 +2167,69 @@ lecMenu.querySelector(".lh").addEventListener("click", (e) => {
 });
 document.addEventListener("mousedown", (e) => { if (lecMenu.classList.contains("show") && !lecMenu.contains(e.target) && !$("#lecture").contains(e.target)) closeLecture(); });
 addEventListener("resize", closeLecture);
+// "Course": the Course button is there only if the server (or the extension) finds a course in the courses folder. The panel lists the lectures of the course with their slides, videos, exercises, notebooks and links.
+const courseMenu = el("div"); courseMenu.id = "coursemenu"; document.body.append(courseMenu);
+let courses = [], courseSel = 0;
+const COURSE_KEYS = {slides: "Slides", video: "Video", exercise: "Exercise", assignment: "Assignment", notebook: "Notebook", reading: "Reading", data: "Data", link: "Link", more: "File"};
+// the small symbol in front of an entry says what it is (the tooltip says it in words): 15px, drawn like the toolbar symbols
+const COURSE_ICON = {
+  slides: '<rect x="2.5" y="3" width="19" height="13" rx="2"/><path d="M12 16v4M8 21h8M7 8h6M7 11.5h10"/>',
+  video: '<rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path d="M10 9l5.5 3-5.5 3z" fill="currentColor"/>',
+  exercise: '<path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M14.5 6l3 3"/>',
+  assignment: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 10h7M8.5 14h7M8.5 18h4"/>',
+  notebook: '<rect x="4.5" y="3" width="15" height="18" rx="2.2"/><path d="M8.5 3v18M12.5 8h4M12.5 12h4"/>',
+  reading: '<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13"/>',
+  data: '<ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6M4.5 12v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/>',
+  link: '<path d="M14 4h6v6M20 4l-9 9M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>',
+  file: '<path d="M6 3h8l5 5v11.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5v-15A1.5 1.5 0 0 1 6 3z"/><path d="M14 3v5h5"/>'
+};
+async function loadCourses() {   // asked again whenever the panel opens, so a changed course.md shows at once
+  const r = await api("courses").catch(() => null);
+  courses = Array.isArray(r) ? r : [];
+  $("#coursebtn").hidden = !courses.length;
+  return courses;
+}
+const courseUrl = (id, file) => "/course-files/" + encodeURIComponent(id) + "/" + file.split("/").map(encodeURIComponent).join("/");
+function courseChip(c, e) {
+  const kind = COURSE_KEYS[e.key] ?? e.key.charAt(0).toUpperCase() + e.key.slice(1);
+  const ic = `<span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${COURSE_ICON[e.key] ?? (e.kind === "notebook" ? COURSE_ICON.notebook : e.kind === "link" ? COURSE_ICON.link : COURSE_ICON.file)}</svg></span>`;
+  if (e.missing) return `<span class="cchip miss" title="${esc(kind)}: not found (${esc(e.target)})">${ic}${esc(e.label)}</span>`;
+  if (e.kind === "link") return `<a class="cchip" href="${esc(e.url)}" target="_blank" rel="noopener" title="${esc(kind)}: ${esc(e.url)}">${ic}${esc(e.label)}<span class="ext">↗</span></a>`;
+  const data = `data-course="${esc(c.id)}" data-file="${esc(e.file)}"`;
+  if (e.kind === "notebook") return `<a class="cchip" href="#" ${data} data-nb="${esc(e.name)}" title="${esc(kind)}: ${e.name.startsWith("@course/") ? "opens here, read only (Fork makes a copy)" : "opens the notebook"}">${ic}${esc(e.label)}</a>`;
+  return `<a class="cchip" href="${esc(courseUrl(c.id, e.file))}" target="_blank" rel="noopener" ${data} title="${esc(kind)}: ${esc(e.file)}">${ic}${esc(e.label)}</a>`;
+}
+function renderCourse() {
+  courseSel = Math.min(courseSel, Math.max(0, courses.length - 1));
+  const c = courses[courseSel]; if (!c) { courseMenu.innerHTML = '<div class="cb"><div class="none">No course found</div></div>'; return; }
+  const tabs = courses.length > 1 ? `<span class="ctabs">${courses.map((x, i) => `<button class="ctab${i === courseSel ? " on" : ""}" data-i="${i}">${esc(x.title)}</button>`).join("")}</span>` : `<b>${esc(c.title)}</b>`;
+  const lec = (l) => `<div class="lec"><div class="lt"><b>${esc(l.title)}</b>${l.notes.map((n) => `<small>${esc(n)}</small>`).join("")}</div><div class="le">${l.entries.map((e) => courseChip(c, e)).join("") || '<span class="cchip miss">nothing yet</span>'}</div></div>`;
+  courseMenu.innerHTML = `<div class="ch">${tabs}<button class="cclose" title="Close">✕</button></div><div class="cb">${c.intro.length ? `<div class="cintro">${c.intro.map(esc).join("<br>")}</div>` : ""}${c.lectures.map(lec).join("") || '<div class="none">This course has no lectures yet: add “## 1. Title” headings to its course.md.</div>'}${c.more.length ? lec({title: "More material", notes: ["Files in material/ that course.md does not mention"], entries: c.more}).replace('class="lec"', 'class="lec more"') : ""}</div>`;
+}
+const closeCourse = () => { courseMenu.classList.remove("show"); $("#coursebtn").setAttribute("aria-expanded", "false"); };
+$("#coursebtn").onclick = async () => {
+  if (courseMenu.classList.contains("show")) return closeCourse();
+  closeLecture(); closeAddMenu(); closeTypeMenu();
+  await loadCourses(); if (!courses.length) return;
+  try { const i = courses.findIndex((x) => x.id === localStorage.getItem("lopCourse")); if (i >= 0) courseSel = i; } catch {}
+  renderCourse();
+  const r = $("#coursebtn").getBoundingClientRect();
+  courseMenu.style.top = r.bottom + 6 + "px"; courseMenu.style.maxHeight = innerHeight - r.bottom - 20 + "px";
+  courseMenu.classList.add("show"); $("#coursebtn").setAttribute("aria-expanded", "true");
+};
+courseMenu.addEventListener("click", (e) => {
+  if (e.target.closest(".cclose")) return closeCourse();
+  const tab = e.target.closest(".ctab"); if (tab) { courseSel = +tab.dataset.i; try { localStorage.setItem("lopCourse", courses[courseSel].id); } catch {} renderCourse(); return; }
+  const a = e.target.closest("a.cchip"); if (!a || !a.dataset.course) return;
+  const nb = a.dataset.nb, virtual = nb?.startsWith("@course/");
+  if (virtual) { e.preventDefault(); closeCourse(); openVirtual(nb); return; }   // a notebook of the course: here, read only
+  if (VS) { e.preventDefault(); call({type: "openCourseFile", course: a.dataset.course, file: a.dataset.file}).then((r) => r?.error && status(r.error)); return; }   // the extension opens files and notebooks of the project
+  if (nb != null) { e.preventDefault(); closeCourse(); location.hash = encodeURIComponent(nb); }   // a notebook of the project folder
+});
+document.addEventListener("mousedown", (e) => { if (courseMenu.classList.contains("show") && !courseMenu.contains(e.target) && !$("#coursebtn").contains(e.target)) closeCourse(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && courseMenu.classList.contains("show")) closeCourse(); });
+addEventListener("resize", closeCourse);
+loadCourses();
 $("#lecture").onclick = openLecture;
 $("#adddata").onclick = () => pickDataFile(() => { const i = cells.indexOf(activeCell); return i >= 0 ? i + 1 : cells.length; });
 $("#menu").onclick = () => { refreshList(); $("#list").classList.toggle("open"); };

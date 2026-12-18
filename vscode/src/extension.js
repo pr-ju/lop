@@ -32,6 +32,11 @@ class NotebookEditorProvider {
     const folder = vscode.workspace.getWorkspaceFolder(document.uri)?.uri.fsPath ?? dir;
     const setting = vscode.workspace.getConfiguration("lop", document.uri).get("filesFolder") || "files";
     const filesDir = path.resolve(folder, setting);
+    // The courses: the folder named by the setting lop.coursesFolder if it is set; else the courses that were built into the extension (media/courses, see build.mjs); else the folder courses of the workspace.
+    // The Course button shows only if there is a course (<course>/course.md and <course>/material/).
+    const setCourses = vscode.workspace.getConfiguration("lop", document.uri).inspect("coursesFolder"), userCourses = setCourses?.workspaceFolderValue ?? setCourses?.workspaceValue ?? setCourses?.globalValue;
+    const builtIn = path.join(mediaUri.fsPath, "courses");
+    const coursesDir = userCourses ? path.resolve(folder, userCourses) : fs.existsSync(builtIn) ? builtIn : path.resolve(folder, "courses");
     webview.options = {enableScripts: true, localResourceRoots: [mediaUri, vscode.Uri.file(dir), vscode.Uri.file(filesDir)]};
 
     const fullRange = () => new vscode.Range(0, 0, document.lineCount, 0);
@@ -53,7 +58,7 @@ class NotebookEditorProvider {
     // Deleted cells: <workspace folder>/.vscode/lop/trash/<folder of the notebook, slashes as __>/<notebook>.json (the notebook's own folder when it is in no workspace)
     const trashRoot = vscode.workspace.getWorkspaceFolder(document.uri)?.uri.fsPath ?? dir;
     const trashBase = path.join(trashRoot, ".vscode", "lop", "trash"), trashDir = path.join(trashBase, path.relative(trashRoot, dir).split(path.sep).join("__") || "_");
-    const core = createCore({dir, filesDir, tplDir: path.join(mediaUri.fsPath, "templates"), assetsDir: mediaUri.fsPath, store, local, trashDir});
+    const core = createCore({dir, filesDir, tplDir: path.join(mediaUri.fsPath, "templates"), assetsDir: mediaUri.fsPath, store, local, trashDir, coursesDir, projectDir: folder});
 
     // ---- page <-> extension
     const pending = new Map(); let seq = 0;
@@ -81,6 +86,12 @@ class NotebookEditorProvider {
         if (!uri) return {};
         await vscode.workspace.fs.writeFile(uri, Buffer.from(text, "utf8"));
         vscode.window.setStatusBarMessage(`Saved ${path.basename(uri.fsPath)}`, 3000);
+        return {};
+      },
+      async openCourseFile({course, file}) {   // a file or notebook of a course (the page cannot show it): notebooks open in this editor, anything else in its default app
+        const f = await core.courseFile(course, file); if (!f) return {error: "File not found"};
+        if (/\.html?$/i.test(f)) await vscode.commands.executeCommand("vscode.openWith", vscode.Uri.file(f), VIEW_TYPE);
+        else await vscode.env.openExternal(vscode.Uri.file(f));
         return {};
       },
       async fork({from}) {   // from: the notebook the page shows, which is this file or an info notebook ("@info/<id>", read from the extension's templates)

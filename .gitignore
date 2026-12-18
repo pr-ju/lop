@@ -12,6 +12,9 @@ notebooks/*
 !notebooks/R_in_LOP.onb.html
 !notebooks/Python_in_LOP.onb.html
 
+# your course material (slides, exercises, notebooks): never part of the repository, wherever you keep the courses folder
+courses/
+
 # VS Code extension: build output, test tooling, packages
 vscode/node_modules/
 vscode/dist/

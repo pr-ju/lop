@@ -1,6 +1,7 @@
 // Everything the notebook editor needs from "the other side" of the page, independent of how the page is reached:
 // server.js serves it over HTTP, the VS Code extension answers the same requests from its extension host.
-//   createCore({dir, filesDir, tplDir, assetsDir, store, local, trashDir}) -> {api, compileCell, findFile, readData, listDataFiles, ...}
+//   createCore({dir, filesDir, tplDir, assetsDir, store, local, trashDir, coursesDir, projectDir}) -> {api, compileCell, findFile, readData, listDataFiles, ...}
+// `coursesDir`: the folder with the courses (<course>/course.md and <course>/material/); without it, or without such a folder, there is no course feature. `projectDir`: where entries of a course are looked for after material/ (default `dir`).
 // `trashDir`: where deleted cells are kept, one <notebook>.json per notebook (server.js: notebooks/.trash). Without it the "deleted cells" requests answer 404.
 // `store` is where notebooks live (default: files in `dir`); the extension replaces read/write for the notebook that is open in an editor.
 import {promises as fs} from "node:fs";
@@ -11,8 +12,9 @@ import {parse, serialize} from "./format.js";
 import {ojsToModern, ojsToExpression} from "./ojs.js";
 import {rewriteImports} from "./imports.js";
 import {buildExport} from "./export.js";
+import {parseCourse} from "./course.js";
 
-export const MIME = {".csv": "text/csv", ".tsv": "text/tab-separated-values", ".json": "application/json", ".txt": "text/plain", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".svg": "image/svg+xml", ".webp": "image/webp", ".xml": "text/xml", ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ".html": "text/html", ".js": "text/javascript"};
+export const MIME = {".csv": "text/csv", ".tsv": "text/tab-separated-values", ".json": "application/json", ".txt": "text/plain", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".svg": "image/svg+xml", ".webp": "image/webp", ".xml": "text/xml", ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ".html": "text/html", ".js": "text/javascript", ".pdf": "application/pdf", ".zip": "application/zip", ".md": "text/markdown", ".mp4": "video/mp4", ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document", ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation"};
 const TPL_EXT = {"module": ".js", "text/markdown": ".md", "text/html": ".html", "application/x-tex": ".tex", "text/vnd.graphviz": ".dot", "application/x-datatable": ".json"};
 const OJS_TYPE = "application/vnd.observable.javascript";
 const TS_TYPE = "text/x-typescript";   // a TypeScript cell: the Notebook Kit's "ts" mode strips the types (no type checking)
@@ -99,7 +101,7 @@ export async function pruneTrash(root, days = 30, now = Date.now()) {
   await walk(root); return removed;
 }
 
-export function createCore({dir, filesDir, tplDir, assetsDir, store, local, trashDir}) {
+export function createCore({dir, filesDir, tplDir, assetsDir, store, local, trashDir, coursesDir = null, projectDir = dir}) {
   // A notebook's name is its path inside the project folder without ".html": "hello", or "lectures/week1/intro" for a notebook in subfolders.
   // Any file name is fine (spaces, dots, …) as long as it stays inside the folder and no part of it starts with a dot (".trash" and the like are ours).
   const nameOk = (n) => typeof n === "string" && !!n && !/[\\\0]/.test(n) && n.split("/").every((x) => x && !x.startsWith("."));
@@ -113,11 +115,22 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
   const fsStore = {read: (n) => fs.readFile(file(n), "utf8"), write: async (n, text) => { const f = file(n); await fs.mkdir(path.dirname(f), {recursive: true}); return fs.writeFile(f, text); }};
   const st = {...fsStore, ...store};
   // Info notebooks (templates/info/<id>.onb.html): an explanation of a chart with an example, papers and links, shipped with LOP and opened as "@info/<id>".
+  // Course notebooks (<coursesDir>/<course>/material/<path>.html) are opened as "@course/<course>/<path>" in the same way.
   // They are read only (no save, rename, delete or deleted cells) and never appear in the project folder; a fork copies one into the project folder.
-  const INFO = "@info/", isInfo = (n) => typeof n === "string" && n.startsWith(INFO);
-  const infoFile = (n) => { const id = n.slice(INFO.length); if (!/^[\w-]+$/.test(id)) throw new Error(`Invalid info notebook: ${n}`); return path.join(tplDir, "info", id + ".onb.html"); };
+  const INFO = "@info/", COURSE = "@course/", isInfo = (n) => typeof n === "string" && (n.startsWith(INFO) || n.startsWith(COURSE));
+  const courseId = (id) => typeof id === "string" && /^[\w. -]+$/.test(id) && !id.startsWith(".");
+  const infoFile = (n) => {
+    if (n.startsWith(COURSE)) {
+      const m = /^@course\/([^/]+)\/(.+)$/.exec(n);
+      if (!m || !coursesDir || !courseId(m[1]) || !nameOk(m[2])) throw new Error(`Invalid course notebook: ${n}`);
+      const material = path.resolve(coursesDir, m[1], "material"), f = path.resolve(material, m[2] + ".html");
+      if (!f.startsWith(material + path.sep)) throw new Error(`Invalid course notebook: ${n}`);
+      return f;
+    }
+    const id = n.slice(INFO.length); if (!/^[\w-]+$/.test(id)) throw new Error(`Invalid info notebook: ${n}`); return path.join(tplDir, "info", id + ".onb.html");
+  };
   const readNb = (n) => (isInfo(n) ? fs.readFile(infoFile(n), "utf8") : st.read(n));
-  const READ_ONLY = "Info notebooks are read only: fork one to get your own copy";
+  const READ_ONLY = "Info and course notebooks are read only: fork one to get your own copy";
 
   // ---- deleted cells: kept per notebook so that they can be restored later, even after a reload. Newest last in the file, at most 200.
   const MAX_TRASH = 200; let trashQueue = Promise.resolve(), lastPrune = 0;
@@ -160,6 +173,56 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
     const ids = new Set(sections.flatMap((s) => [...s.items, ...(s.submenu ?? []).flatMap((x) => x.items)]).map((i) => i.id));
     const lecture = (menu.lecture ?? []).map((g) => ({title: g.title ?? "", collapsed: !!g.collapsed, items: (g.items ?? []).filter((id) => ids.has(id))}));   // the Lecture menu: topics that list entries by id
     return {sections, datasets, lecture};
+  }
+
+  // ---- courses: <coursesDir>/<course>/course.md lists the lectures; the files it names are in <course>/material/ (then in the project folder), or are web links
+  const safeRel = (rel) => typeof rel === "string" && !!rel && !/[\\\0]/.test(rel) && rel.split("/").every((x) => x && !x.startsWith("."));
+  async function courseFile(id, rel) {   // the absolute path of a file (or notebook) of a course, or null: material/ first, then the project folder
+    if (!coursesDir || !courseId(id) || !safeRel(rel)) return null;
+    for (const root of [path.resolve(coursesDir, id, "material"), projectDir]) {
+      const f = path.resolve(root, rel);
+      if (f.startsWith(root + path.sep) && (await isFile(f))) return f;
+    }
+    return null;
+  }
+  async function resolveEntry(id, e) {   // what an entry of course.md points to: a web link, a notebook or a file; `missing` if there is no such file
+    const key = e.key, t = e.target;
+    if (/^https?:\/\//i.test(t)) { let host = t; try { host = new URL(t).host; } catch {} return {key, kind: "link", url: t, label: e.label || host}; }
+    const rel = t.replace(/^\.?\/+/, "").replace(/^\.\//, ""), nb = /\.html?$/i.test(rel), f = await courseFile(id, rel);
+    if (!f) return {key, kind: nb ? "notebook" : "file", target: t, label: e.label || path.basename(t), missing: true};
+    const material = path.resolve(coursesDir, id, "material"), inMaterial = f.startsWith(material + path.sep);
+    const file = path.relative(inMaterial ? material : projectDir, f).split(path.sep).join("/");
+    if (!nb) return {key, kind: "file", file, label: e.label || path.basename(f), rel: f};
+    let title = path.basename(f).replace(/(\.onb)?\.html?$/i, "");
+    try { title = parse(await fs.readFile(f, "utf8")).title || title; } catch {}
+    return {key, kind: "notebook", file, name: inMaterial ? `${COURSE}${id}/${file.replace(/\.html?$/i, "")}` : file.replace(/\.html?$/i, ""), label: e.label || title, rel: f};
+  }
+  async function listCourses() {   // every folder of coursesDir that has a course.md, with its lectures worked out (read again on every request, so edits show at once)
+    if (!coursesDir) return [];
+    const out = [];
+    for (const e of (await fs.readdir(coursesDir, {withFileTypes: true}).catch(() => [])).sort((a, b) => a.name.localeCompare(b.name, undefined, {numeric: true}))) {
+      if (!e.isDirectory() || !courseId(e.name)) continue;
+      const text = await readText(path.join(coursesDir, e.name, "course.md")); if (text == null) continue;
+      const c = parseCourse(text), used = new Set(), lectures = [];
+      for (const l of c.lectures) {
+        const entries = []; for (const x of l.entries) { const r = await resolveEntry(e.name, x); if (r.rel) used.add(r.rel); delete r.rel; entries.push(r); }
+        lectures.push({title: l.title, notes: l.notes, entries});
+      }
+      const more = [], material = path.join(coursesDir, e.name, "material");   // files of material/ that course.md does not mention
+      const walk = async (d, depth) => {
+        for (const x of (await fs.readdir(d, {withFileTypes: true}).catch(() => [])).sort((a, b) => a.name.localeCompare(b.name, undefined, {numeric: true}))) {
+          if (x.name.startsWith(".") || more.length >= 200) continue;
+          const f = path.join(d, x.name);
+          if (x.isDirectory()) { if (depth < 3) await walk(f, depth + 1); continue; }
+          if (!x.isFile() || used.has(f)) continue;
+          const rel = path.relative(material, f).split(path.sep).join("/");
+          more.push(await resolveEntry(e.name, {key: "more", label: "", target: rel}).then((r) => (delete r.rel, r)));
+        }
+      };
+      await walk(material, 0);
+      out.push({id: e.name, title: c.title || e.name, intro: c.intro, lectures, more});
+    }
+    return out;
   }
 
   // ---- data files: like Notebook Kit, files and modules live next to the notebook; files/ works too
@@ -270,6 +333,7 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
       const list = (await fs.readdir(d, {withFileTypes: true}).catch(() => [])).filter((e) => !e.name.startsWith(".") && e.name !== "node_modules").sort((a, b) => a.name.localeCompare(b.name, undefined, {numeric: true}));
       for (const e of list) {
         if (out.length >= maxEntries) return;
+        if (coursesDir && path.join(d, e.name) === coursesDir) continue;   // the courses are not notebooks of the project: they have their own panel
         const p = rel ? `${rel}/${e.name}` : e.name;
         if (e.isDirectory()) { out.push({path: p, kind: "dir"}); if (depth < 12) await walk(path.join(d, e.name), p, depth + 1); }
         else if (e.isFile()) out.push({path: p, kind: e.name.endsWith(".html") ? "notebook" : "file"});
@@ -311,6 +375,7 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
     try {
       if (p === "/api/tree" && method === "GET") return ok({root: path.basename(dir), entries: await walkProject()});
       if (p === "/api/tree" && method === "POST") { try { return ok(await changeTree(String(body.op), body)); } catch (e) { return fail(400, e.message); } }
+      if (p === "/api/courses" && method === "GET") return ok(await listCourses());
       if (p === "/api/files" && method === "GET") return ok(await listDataFiles());
       if (p === "/api/files" && method === "POST") return ok(await addDataFile(body.name, body.data, body.dir, body.sub)); // a data file chosen in the page: copied into the files folder
       if (p === "/api/trash/prune" && method === "POST") { // deleted cells older than 30 days are removed for real; asked by the page a few seconds after a notebook is shown, done at most every 6 hours
@@ -333,7 +398,7 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
       m = /^\/api\/notebooks\/([^/]+)\/(fork|rename)$/.exec(p); // fork: a copy titled "<title> Fork"; rename: the file takes a new name
       if (m && method === "POST") {
         const from = decodeURIComponent(m[1]);
-        if (isInfo(from) && m[2] === "fork") { if (!(await isFile(infoFile(from)))) return fail(404, `No info notebook “${from}”`); return ok(await forkNotebook(from)); }
+        if (isInfo(from) && m[2] === "fork") { if (!(await isFile(infoFile(from)))) return fail(404, `No such notebook “${from}”`); return ok(await forkNotebook(from)); }
         if (isInfo(from)) return fail(403, READ_ONLY);
         const src = file(from);
         if (!(await exists(src))) return fail(404, `No notebook called “${from}”`);
@@ -361,7 +426,7 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
       m = /^\/api\/notebooks\/([^/]+)$/.exec(p);
       if (m) {
         const n = decodeURIComponent(m[1]);
-        if (isInfo(n)) { if (method !== "GET") return fail(403, READ_ONLY); try { return ok({...parse(await readNb(n)), info: true}); } catch { return fail(404, `No info notebook “${n}”`); } }
+        if (isInfo(n)) { if (method !== "GET") return fail(403, READ_ONLY); try { return ok({...parse(await readNb(n)), info: true}); } catch { return fail(404, `No such notebook “${n}”`); } }
         if (method === "GET") return ok(parse(await st.read(n)));
         if (method === "PUT") { await st.write(n, await notebookText(n, body)); return ok({ok: true}); }
         if (method === "DELETE") { await fs.unlink(file(n)); return ok({ok: true}); }
@@ -370,5 +435,5 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
     } catch (e) { return fail(500, e.message); }
   }
 
-  return {api, file, isInfo, notebookText, compileCell, findFile, readData, listDataFiles, loadTemplates, exportPage, forkNotebook};
+  return {api, file, isInfo, courseFile, listCourses, notebookText, compileCell, findFile, readData, listDataFiles, loadTemplates, exportPage, forkNotebook};
 }

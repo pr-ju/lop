@@ -14,6 +14,15 @@ for (const f of ["index.html", "editor.js", "datatable.js", "dtcode.js", "export
 await fs.rm(path.join(media, "templates"), {recursive: true, force: true});
 await fs.cp(path.join(root, "templates"), path.join(media, "templates"), {recursive: true, filter: (s) => !s.endsWith(".html") || s.endsWith(".onb.html")});   // menu.json, cells/, datasets/, icons/, info/ (the info notebooks)
 
+// Course material to ship inside the extension (the students then get the Course button without a courses folder of their own): the folder named in LOP_COURSES, or else vscode/courses.
+// It has the same layout as a courses folder (<course>/course.md and <course>/material/). Both places are git-ignored, so the material never reaches the repository.
+await fs.rm(path.join(media, "courses"), {recursive: true, force: true});
+const coursesSrc = process.env.LOP_COURSES ? path.resolve(process.env.LOP_COURSES) : path.join(here, "courses");
+if (await fs.stat(coursesSrc).then((x) => x.isDirectory(), () => false)) {
+  await fs.cp(coursesSrc, path.join(media, "courses"), {recursive: true, filter: (f) => !path.basename(f).startsWith(".")});
+  console.log(`course material from ${coursesSrc} is part of the extension`);
+} else if (process.env.LOP_COURSES) throw new Error(`LOP_COURSES: ${coursesSrc} is not a folder`);
+
 import {buildLibs} from "../tools/libs.mjs";
 // the third-party files (runtime, inspector stylesheet, standard-library packages, font) are downloaded by tools/libs.mjs, which the Electron app uses too
 await buildLibs({root, media, cache: path.join(here, ".cache")});

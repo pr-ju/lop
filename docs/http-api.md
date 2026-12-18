@@ -1,10 +1,10 @@
 ---
-title: "11. HTTP API"
-nav_order: 12
+title: "12. HTTP API"
+nav_order: 13
 ---
 <!-- A page made from README.md by tools/make-site.sh: change the README, not this file. -->
 
-# 11. HTTP API
+# 12. HTTP API
 {: .no_toc }
 
 <details open markdown="block">
@@ -40,5 +40,6 @@ The page talks to the server through a small JSON API. You do not need it for no
 | `GET /api/files` | The `.csv`, `.tsv` and `.json` files that the Data table's source menu offers. |
 | `POST /api/files` | Add a data file to the `files/` folder: body `{name, data}` with the file content as base64. With `dir` (a folder of the project, `"."` for the project folder itself) it goes there instead. Never overwrites (`x.csv` becomes `x-2.csv`); returns the stored name. |
 | `GET /api/templates` | The catalogue of the Add cell menu. |
+| `GET /api/courses` | The courses of the courses folder with their lectures and entries (read again on every request). `GET /course-files/<course>/<file>` serves a file of a course, from its `material/` folder or else from the project folder. |
 | `GET /api/export/:name` | The notebook as a stand-alone page (the preview). With `?download=1` the data files are embedded and the page is sent as a file. |
 | `GET /files/<path>` | A data file or local module for `FileAttachment` and `import`. With `?nb=<notebook name>` the folder of that notebook is searched first. |

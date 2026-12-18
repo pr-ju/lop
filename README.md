@@ -16,11 +16,11 @@ LOP is compatible with the Observable ecosystem: it stores notebooks in the stan
 > **Not supported yet.** LOP reads these parts of the Notebook Kit format and keeps them when it saves a notebook, but it does not run them:
 >
 > - **SQL cells** (`application/sql` and `application/sql+view`, with the `database` attribute)
-> - **Data loader cells** of the `node` type. The `r` and `python` types run when you switch on R or Python (see [Data Integration with R and Python](#8-data-integration-with-r-and-python)).
+> - **Data loader cells** of the `node` type. The `r` and `python` types run when you switch on R or Python (see [Data Integration with R and Python](#9-data-integration-with-r-and-python)).
 >
 > LOP runs these cells as JavaScript, so they fail with an error or do nothing. Because they stay unchanged in the file, you can still open such a notebook in LOP, edit it elsewhere and open it again.
 >
-> The `readonly` attribute of the `<notebook>` element is **only partly supported**. The browser version hides the controls that change a notebook, but keyboard shortcuts still work, and nothing stops another tool from changing the file. See [Readonly notebooks](#readonly-notebooks) and [Known limitations](#14-known-limitations).
+> The `readonly` attribute of the `<notebook>` element is **only partly supported**. The browser version hides the controls that change a notebook, but keyboard shortcuts still work, and nothing stops another tool from changing the file. See [Readonly notebooks](#readonly-notebooks) and [Known limitations](#15-known-limitations).
 
 
 <img src="docs/screenshots/overview.png" alt="A notebook in LOP: an input, two charts side by side and a Data table" width="100%">
@@ -36,6 +36,7 @@ Some parts of the interface deliberately differ from Observable to make explorat
 - built-in tools for exploring data
 - the Stage, which shows one cell big over the page, and the Edit Stage, where you change its code right there
 - a large catalogue of templates
+- optional course material, with slides, videos and notebooks for every lecture
 - optional R and Python cells that share one session per notebook with the JavaScript (`--rlang`, `--python`)
 
 ### Visual overviews of all charts and templates
@@ -88,11 +89,15 @@ When you open the code with **‹›**, the Stage becomes the **Edit Stage**. Th
 
 ### Data Integration with R and Python
 
-Optional R and Python cells run next to your JavaScript cells, in one session per notebook and language. That way, R or pandas can prepare and model the data, while Plot, the Data table and the Lop charts show it. JavaScript connects the languages. One call brings a result (a table, a value or a plot) into JavaScript, for example `await R.csv("cars")` or `await Py.json("x")`, and `R.set` and `Py.set` send JavaScript data back. You can write plain R or Python cells, hybrid cells that mix the language with JavaScript, or `R` and `Py` templates inside JavaScript cells. The printed output is coloured, with p-values green or red by significance, which makes statistics output easy to read. Both languages are off by default. You switch them on when you start the server (`npm run start:all`) or in the settings of the VS Code extension. See [Data Integration with R and Python](#8-data-integration-with-r-and-python).
+Optional R and Python cells run next to your JavaScript cells, in one session per notebook and language. That way, R or pandas can prepare and model the data, while Plot, the Data table and the Lop charts show it. JavaScript connects the languages. One call brings a result (a table, a value or a plot) into JavaScript, for example `await R.csv("cars")` or `await Py.json("x")`, and `R.set` and `Py.set` send JavaScript data back. You can write plain R or Python cells, hybrid cells that mix the language with JavaScript, or `R` and `Py` templates inside JavaScript cells. The printed output is coloured, with p-values green or red by significance, which makes statistics output easy to read. Both languages are off by default. You switch them on when you start the server (`npm run start:all`) or in the settings of the VS Code extension. See [Data Integration with R and Python](#9-data-integration-with-r-and-python).
+
+### Courses
+
+If you teach with LOP, you can put the material of a course into a `courses/` folder: a content file lists the lectures, and a **Course** button gives your students one panel with the slides, videos, exercises, readings and notebooks of every lecture. The button appears only if the folder holds a course. See [Courses](#8-courses).
 
 ### VS Code extension
 
-The project also contains a VS Code extension, so you can edit Notebook Kit files in VS Code as well (see [Using it in VS Code](#12-using-it-in-vs-code)). It is not yet on the VS Code Marketplace, but you can install it from source. It deliberately does not use VS Code's own notebook API, so that it can offer the features described above.
+The project also contains a VS Code extension, so you can edit Notebook Kit files in VS Code as well (see [Using it in VS Code](#13-using-it-in-vs-code)). It is not yet on the VS Code Marketplace, but you can install it from source. It deliberately does not use VS Code's own notebook API, so that it can offer the features described above.
 
 ### Status and feedback
 
@@ -108,13 +113,14 @@ The source code of LOP is public, and LOP is free for noncommercial use (see [Li
 5. [Lop Charts](#5-lop-charts)
 6. [The Data table](#6-the-data-table)
 7. [Customising the template catalogue](#7-customising-the-template-catalogue)
-8. [Data Integration with R and Python](#8-data-integration-with-r-and-python)
-9. [The notebook file format](#9-the-notebook-file-format)
-10. [Configuration](#10-configuration)
-11. [HTTP API](#11-http-api)
-12. [Using it in VS Code](#12-using-it-in-vs-code)
-13. [Project layout](#13-project-layout)
-14. [Known limitations](#14-known-limitations)
+8. [Courses](#8-courses)
+9. [Data Integration with R and Python](#9-data-integration-with-r-and-python)
+10. [The notebook file format](#10-the-notebook-file-format)
+11. [Configuration](#11-configuration)
+12. [HTTP API](#12-http-api)
+13. [Using it in VS Code](#13-using-it-in-vs-code)
+14. [Project layout](#14-project-layout)
+15. [Known limitations](#15-known-limitations)
 
 ---
 
@@ -386,7 +392,7 @@ This is a first version, and it only hides things:
 | `text/x-typescript` | TS | TypeScript: the same as a JavaScript cell, with type annotations allowed. The types are removed, not checked. See [TypeScript cells](#typescript-cells). |
 | `text/x-r` | R | An R cell (the Notebook Kit's own type); with the `#JSHR>` first line an R JS Hybrid (badge HR). Only with `node server.js --rlang`; see [R](#r-optional). |
 | `text/x-python` | Py | A Python cell (the Notebook Kit's own type); with the `#JSHR>` first line a Python JS Hybrid (badge HP). Only with `node server.js --python`; see [Python](#python-optional). |
-| `application/vnd.observable.javascript` | OJS | Classic Observable JavaScript, such as `name = expression`. See [Known limitations](#14-known-limitations). |
+| `application/vnd.observable.javascript` | OJS | Classic Observable JavaScript, such as `name = expression`. See [Known limitations](#15-known-limitations). |
 | `application/x-datatable` | DT | The legacy stand-alone Data table cell. It is kept only so that older notebooks still open. New tables are made with `DataTable(…)` in a JS cell. |
 
 Markdown and HTML cells render when you leave them. Use the cell's ‹› button to show their source again.
@@ -413,7 +419,7 @@ LOP uses the Notebook Kit's own TypeScript mode for this, which **removes the ty
 - **Positions:** a syntax error is marked in the code like in a JavaScript cell. For an error that happens while the cell runs, the message does not point to a place in the code.
 - The editor colours TypeScript keywords (`interface`, `type`, `as`, the type names `string`, `number`, …), but it is the JavaScript highlighter, so complex type expressions look plain.
 
-**R and Python cells** (types `text/x-r` and `text/x-python`) are described in [Data Integration with R and Python](#8-data-integration-with-r-and-python).
+**R and Python cells** (types `text/x-r` and `text/x-python`) are described in [Data Integration with R and Python](#9-data-integration-with-r-and-python).
 
 ### Files and imports
 
@@ -1124,9 +1130,88 @@ Info notebooks run in the browser like any notebook, but R and Python cells do n
 
 ---
 
-## 8. Data Integration with R and Python
+## 8. Courses
 
-R and Python run next to the JavaScript cells, on your computer, in one session per notebook and language. Their results (tables, values, plots) can go to JavaScript, and JavaScript data can go back to them. Both languages are optional and **off by default**. You switch them on with the flags `--rlang` and `--python` when you start the server, or with the settings `lop.r.enabled` and `lop.python.enabled` in the VS Code extension (see [Using it in VS Code](#12-using-it-in-vs-code)). Both offer the same three ways to write code (a plain cell, a hybrid cell that mixes the language with JavaScript, and a template inside a JavaScript cell) and the same methods to get results. The R section describes them in full; the Python section describes what is different.
+LOP can serve as the home of a course. If you teach with it, you put your slides, exercises, videos and notebooks into a **course folder**, and a **Course** button in the toolbar gives your students one panel that lists all of it, lecture by lecture. The button is there only if you have set up a course. Without one, LOP looks exactly as before.
+
+### Setting up a course
+
+A course is a folder inside the `courses/` folder of your project folder. It has a content file, `course.md`, and a `material/` folder with the files that the content file names:
+
+```
+courses/
+├── infovis/
+│   ├── course.md                       the content file
+│   └── material/
+│       ├── 01-introduction.pdf
+│       ├── 01-scatterplots.onb.html    a notebook, read only
+│       └── ex1.pdf
+└── python/
+    ├── course.md
+    └── material/
+```
+
+You can keep several courses next to each other. The folder name does not matter to the students: the panel shows the title from the content file. If you want the `courses/` folder somewhere else, name it with the environment variable `COURSES` (the browser version) or the setting `lop.coursesFolder` (the VS Code extension); see [Configuration](#11-configuration) and [Using it in VS Code](#13-using-it-in-vs-code).
+
+The Course button appears right of the **Notebooks** button as soon as `courses/` holds a folder with a `course.md`. LOP reads the course again every time the panel opens, so you can edit the content file while the server is running.
+
+### The content file
+
+`course.md` is a Markdown file that you edit like any text. Its `#` heading is the title of the course, every `##` heading is one lecture, and under a lecture you write one `key: value` line for each thing that belongs to it:
+
+```markdown
+# InfoVis 2026
+
+Welcome to the course. Questions go to the forum.
+
+## 1. Introduction
+notes: Data types and the visualization pipeline
+slides: 01-introduction.pdf
+video: https://example.org/videos/lecture-01
+exercise: [Exercise 1](ex1.pdf)
+notebook: 01-scatterplots.onb.html
+reading: [Tufte, The Visual Display of Quantitative Information](https://example.org/tufte)
+
+## 2. Perception and colour
+slides: 02-perception.pdf
+slides: 02-extra.pdf
+assignment: [Assignment 1: colour](https://moodle.example.org/assign/1)
+```
+
+- **Keys:** `slides`, `video`, `exercise`, `assignment`, `notebook`, `reading`, `data` and `link`. A key only decides the small label in front of an entry, so you can use any other word as a key as well. Every key is optional.
+- **Notes:** `notes` is a line of text that is shown under the title of the lecture. A line without a key is a note too. Text between the `#` heading and the first lecture is shown at the top of the panel.
+- **Several entries:** repeat the key on another line, as with `slides` above.
+- **Label:** an entry is a file name, a web address or a notebook, optionally written as a Markdown link, `[label](target)`. Without a label, LOP shows the file name, the title of the notebook or the host name of the web address.
+- **What an entry points to:** an address that starts with `https://` or `http://` is a web link and opens in a new tab. A file name ending in `.html` is a notebook. Everything else is a file. LOP looks for files and notebooks in the `material/` folder first and then in your project folder, so a notebook that lives in your project folder needs no copy.
+- **Mistakes:** an entry whose file does not exist is shown greyed out and struck through, so a typo is easy to find. Files in `material/` that the content file does not mention are listed at the end under *More material*, so a forgotten entry never hides a file.
+
+### What your students see
+
+The **Course** button (a university building) opens a wide panel, like the Chart Collection. With more than one course, the course titles are tabs at the top, and the panel remembers the last one you used. Every lecture is one row: its title and notes on the left, and right next to them its entries as small buttons. A symbol in front of each entry shows what it is (slides, video, exercise, assignment, notebook, reading, data or link), and hovering shows the same in words.
+
+- **Files** (slides, exercises, data) open in a new tab. A PDF shows in the browser's viewer, from where students can also save it. In the VS Code extension, files open in their usual program.
+- **Web links** (videos, readings, assignments) open in a new tab.
+- **Notebooks** from `material/` open in place of the notebook you were working in. They are read only, with a bar above the cells and **← Back** to return, like the [info notebooks](#info-notebooks). **Fork** copies one into the student's project folder as a notebook they can change. A notebook from the project folder opens like any other notebook.
+
+The notebooks in the `courses/` folder are not part of the student's own notebook list and project panel.
+
+### Handing a course out
+
+Everything is in the `courses/` folder, so you hand it out by copying that folder, for example in a zip file. If the folder is missing or has no `course.md`, the button does not show.
+
+For the VS Code extension there is a second way: you build the course **into the extension file**, so your students install one file and get the Course button without a folder of their own, and without seeing where the material is stored. See [Shipping a course with the extension](#shipping-a-course-with-the-extension).
+
+LOP never puts your course material into the repository: every folder named `courses/` is git-ignored.
+
+### Writing the material notebooks
+
+A notebook in `material/` is an ordinary notebook file. As with the [info notebooks](#info-notebooks), you write it in LOP, copy it into the `material/` folder, and add the word `readonly` to its `<notebook>` tag (`<notebook theme="air" readonly>`). The info notebooks of the Lop Charts are part of LOP and open from the Chart Collection, so you do not need to copy them into a course.
+
+---
+
+## 9. Data Integration with R and Python
+
+R and Python run next to the JavaScript cells, on your computer, in one session per notebook and language. Their results (tables, values, plots) can go to JavaScript, and JavaScript data can go back to them. Both languages are optional and **off by default**. You switch them on with the flags `--rlang` and `--python` when you start the server, or with the settings `lop.r.enabled` and `lop.python.enabled` in the VS Code extension (see [Using it in VS Code](#13-using-it-in-vs-code)). Both offer the same three ways to write code (a plain cell, a hybrid cell that mixes the language with JavaScript, and a template inside a JavaScript cell) and the same methods to get results. The R section describes them in full; the Python section describes what is different.
 
 ### R (optional)
 
@@ -1261,7 +1346,7 @@ A placeholder works as in R but produces Python: `null` becomes `None`, a date a
 
 ---
 
-## 9. The notebook file format
+## 10. The notebook file format
 
 A notebook is a plain HTML file. Cells are `<script>` elements inside `<notebook>`:
 
@@ -1288,7 +1373,7 @@ A notebook is a plain HTML file. Cells are `<script>` elements inside `<notebook
 - A literal `</script>` inside a cell's source is escaped when saving and restored when loading. Cell sources are indented by four spaces in the file and unindented on load.
 - A notebook's name is its path in the notebooks folder without `.html`, for example `intro` or `lectures/week1/intro`. No part of the path may be empty or start with a dot.
 
-## 10. Configuration
+## 11. Configuration
 
 Everything is configured through environment variables, all optional:
 
@@ -1299,6 +1384,7 @@ Everything is configured through environment variables, all optional:
 | `NOTEBOOKS` | `./notebooks` | The folder with the notebook `.html` files. |
 | `FILES` | `./files` | The folder for data files and local modules used by `FileAttachment` and `import`. |
 | `TEMPLATES` | `./templates` | The folder with the Add cell menu catalogue. |
+| `COURSES` | `./notebooks/courses` (the `courses` folder inside `NOTEBOOKS`) | The folder with your courses (see [Courses](#8-courses)). The Course button shows only if it holds a course. |
 | `RSCRIPT` | `Rscript` | The R to use for R cells (only with the `--rlang` flag; see [R](#r-optional)). |
 
 Two command-line flags switch on the optional languages: **`--rlang`** for R cells (if R is installed) and **`--python`** for Python cells (after `npm run setup:python`). You can combine them.
@@ -1307,7 +1393,7 @@ Two command-line flags switch on the optional languages: **`--rlang`** for R cel
 NOTEBOOKS=~/analysis FILES=~/analysis/data PORT=4000 npm start
 ```
 
-## 11. HTTP API
+## 12. HTTP API
 
 The page talks to the server through a small JSON API. You do not need it for normal use, but it is handy for scripts and tests.
 
@@ -1335,10 +1421,11 @@ The page talks to the server through a small JSON API. You do not need it for no
 | `GET /api/files` | The `.csv`, `.tsv` and `.json` files that the Data table's source menu offers. |
 | `POST /api/files` | Add a data file to the `files/` folder: body `{name, data}` with the file content as base64. With `dir` (a folder of the project, `"."` for the project folder itself) it goes there instead. Never overwrites (`x.csv` becomes `x-2.csv`); returns the stored name. |
 | `GET /api/templates` | The catalogue of the Add cell menu. |
+| `GET /api/courses` | The courses of the courses folder with their lectures and entries (read again on every request). `GET /course-files/<course>/<file>` serves a file of a course, from its `material/` folder or else from the project folder. |
 | `GET /api/export/:name` | The notebook as a stand-alone page (the preview). With `?download=1` the data files are embedded and the page is sent as a file. |
 | `GET /files/<path>` | A data file or local module for `FileAttachment` and `import`. With `?nb=<notebook name>` the folder of that notebook is searched first. |
 
-## 12. Using it in VS Code
+## 13. Using it in VS Code
 
 The editor also exists as a VS Code extension (folder `vscode/`). It opens files that end in **`.onb.html`** or **`.onb`** in the same notebook editor, inside an editor tab; every other `.html` file opens as usual. There is no server: the page and the extension talk by messages, and the extension answers them with the same code (`core.js`) that `server.js` uses.
 
@@ -1356,7 +1443,24 @@ npm run package             # builds vscode/lop-<version>.vsix
 
 Then *Extensions → … → Install from VSIX…*. For development, open the `vscode/` folder in VS Code and press F5.
 
+To build **course material** into the file for your students, set `LOP_COURSES` to your courses folder: `LOP_COURSES=~/teaching/courses npm run package`. See [Shipping a course with the extension](#shipping-a-course-with-the-extension).
+
 **Opening a notebook.** The extension is the default editor for `*.onb.html` and `*.onb` files: double-click one. *Reopen Editor With… → Text Editor* always shows the raw file. To be asked every time instead, set `"priority": "option"` in `vscode/package.json` and rebuild. Existing `.html` notebooks need `.onb` in their name (`hello.html` → `hello.onb.html`) to be offered the editor.
+
+### Shipping a course with the extension
+
+To give your students the Course button together with your slides, exercises and notebooks, build the extension with your courses folder. It has the same layout as in the [Courses](#8-courses) chapter, with one folder per course:
+
+```sh
+cd vscode
+LOP_COURSES=~/teaching/courses npm run package
+```
+
+The folders are copied into the extension (`media/courses`), so the file `lop-<version>.vsix` contains the course. As soon as a student installs it, the Course button appears in every notebook. The students do not need a `courses/` folder, and they do not see where the files are stored. PDFs and other files open in the computer's usual program, and notebooks open in the LOP editor. A new version of the course is a new build: change your folder and run the command again.
+
+- **Without the variable,** `vscode/courses/` is used if it exists, and otherwise no course is built in. Both places are git-ignored, and so is the `.vsix` file.
+- **Which courses show:** the setting `lop.coursesFolder`, if a student has set it, wins. Otherwise the built-in courses are used, and if there are none, the folder `courses` of the workspace. The built-in and the workspace courses are not mixed.
+- **Checking the result:** `unzip -l lop-<version>.vsix | grep courses` lists the files that went in.
 
 **How it differs from the browser version**
 
@@ -1370,6 +1474,7 @@ Then *Extensions → … → Install from VSIX…*. For development, open the `v
 | Editing the file elsewhere | – | Changes from the text editor, undo/redo or git appear in the notebook after a moment. |
 | R and Python cells | Flags `--rlang` and `--python` | Settings `lop.r.enabled` and `lop.python.enabled` (and `lop.r.path`, `lop.python.path`), plus the commands *Check R*, *Check Python environment* and *Set up Python environment*; see [vscode/README.md](vscode/README.md#r-and-python-cells-optional). |
 | Data folder | `FILES` | Setting `lop.filesFolder` (default `files`, relative to the workspace folder); the notebook's own folder is searched too. |
+| Courses folder | `COURSES` | Courses built into the extension, else the setting `lop.coursesFolder` (default `courses`, relative to the workspace folder); see [Shipping a course with the extension](#shipping-a-course-with-the-extension) and [Courses](#8-courses). |
 
 **Commands:** *New LOP Notebook*, *Export as HTML Page…*, *Show Log* (errors from the page are written there), *Check R*, *Check Python environment*, *Set up Python environment*.
 
@@ -1377,7 +1482,7 @@ Then *Extensions → … → Install from VSIX…*. For development, open the `v
 
 **Tests.** `cd vscode && npm test` starts a real VS Code with a temporary profile and checks, among others: rendering (chart, input, `FileAttachment`, a local module, the Data table), CSV export, edits, saving, undo and redo, changes from outside, fork, *New Notebook* and *Export as HTML*. `node test/shots.mjs <folder>` writes screenshots of the window in a light and a dark theme.
 
-## 13. Project layout
+## 14. Project layout
 
 | File or folder | Purpose |
 |---|---|
@@ -1387,10 +1492,11 @@ Then *Extensions → … → Install from VSIX…*. For development, open the `v
 | `tools/setup-python.mjs` | `npm run setup:python`: makes `.venv-lop` and installs pandas, matplotlib and numpy into it. |
 | `core.js` | What the page asks of "the other side", independent of how it is reached: the API routes, cell compilation, data files, templates, fork. Used by `server.js` and by the VS Code extension. |
 | `tools/libs.mjs` | Downloads the page's libraries (runtime, d3, Plot, …) for offline use; the extension's build uses it. |
-| `vscode/` | The VS Code extension ([Using it in VS Code](#12-using-it-in-vs-code)): `src/extension.js`, `build.mjs`, tests. Its `dist/` and `media/` folders are build output. |
+| `vscode/` | The VS Code extension ([Using it in VS Code](#13-using-it-in-vs-code)): `src/extension.js`, `build.mjs`, tests. Its `dist/` and `media/` folders are build output. |
 | `index.html` | The entire user interface: cells, gutter, Add cell menu, runtime, search, saving. |
 | `lop-marks.js` | The Lop Charts (`createLop(Plot, d3)`) and the `Coordinator` for linked charts, with `Lop.highlight` and `Lop.brush`. |
 | `lop-data.js` | LOP's own sample data (`titanic`). |
+| `course.js` | Reads the content file `course.md` of a course ([Courses](#8-courses)). |
 | `datatable.js` | The Data table: type detection, profile charts, selections, toolbar, derived columns and `DataTable()` and `Stats()`. |
 | `dtcode.js` | Rewrites the options and first argument of a `DataTable(…)` call in a cell's source while preserving the rest of the code and its comments. |
 | `editor.js` | Syntax highlighting and completion sources. Pure logic with no DOM, so it can be tested in Node. |
@@ -1402,7 +1508,7 @@ Then *Extensions → … → Install from VSIX…*. For development, open the `v
 | `notebooks/` | Your notebooks. Created on first start. |
 | `files/` | Your data files and local modules. Created on first start. |
 
-## 14. Known limitations
+## 15. Known limitations
 
 - **Classic `viewof` and `mutable` cells** are not supported. Rewrite them as `const x = view(Inputs.…)` and `const x = Mutable(…)` in a JavaScript cell.
 - **Importing from other Observable notebooks** (`import … from "@user/notebook"`) is not supported. Use an `npm:` import, or put a module into `files/`.

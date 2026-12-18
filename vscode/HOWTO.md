@@ -17,6 +17,20 @@ npm run package          # builds, then creates lop-0.2.0.vsix
 - It builds the extension into `vscode/dist/` and `vscode/media/`.
 - It packs them into `vscode/lop-0.2.0.vsix` with `vsce`. `npx` fetches `vsce` automatically.
 
+### Building a course into the extension
+
+If you teach with LOP, you can put the material of your course (slides, exercises, notebooks, links; see the chapter *Courses* of the main README) into the `.vsix` file. Your students then get the **Course** button without a courses folder of their own, and they do not see where the files are stored. Name your courses folder when you build:
+
+```sh
+LOP_COURSES=~/teaching/courses npm run package
+```
+
+- **The folder** has one subfolder per course, each with a `course.md` and a `material/` folder.
+- **Without the variable,** the build uses `vscode/courses/` if it exists, and builds no course in otherwise.
+- **A new version of the course** is a new build: change your folder, run the command again and send the new `.vsix` file to your students.
+- **Check what went in** with `unzip -l lop-0.2.0.vsix | grep courses`.
+- **Git** never sees the material: every folder named `courses/` and every `.vsix` file is git-ignored.
+
 ## 2. Install it
 
 **Option A, in VS Code:**

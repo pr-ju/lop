@@ -1,5 +1,5 @@
 import http from "node:http";
-import {promises as fs} from "node:fs";
+import {promises as fs, createReadStream} from "node:fs";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {serialize} from "./format.js";
@@ -40,6 +40,7 @@ if (process.argv.includes("--python")) {
 
 const filesDir = path.resolve(process.env.FILES || path.join(here, "files")); // FileAttachment("x.csv") reads from here
 const tplDir = path.resolve(process.env.TEMPLATES || path.join(here, "templates"));
+const coursesDir = path.resolve(process.env.COURSES || path.join(dir, "courses"));   // courses/<course>/course.md and material/: the Course button appears only if this folder has a course
 const libsDir = process.env.LIBS ? path.resolve(process.env.LIBS) : null;   // LIBS=<folder made by tools/libs.mjs>: the page uses these files instead of the CDNs (works offline)
 let pageHtml = null;
 async function indexPage() {   // index.html; with LIBS its CDN addresses point to the local files and the page learns which libraries are there; with LOP_APP the page shows the project panel
@@ -58,7 +59,7 @@ async function indexPage() {   // index.html; with LIBS its CDN addresses point 
   }
   return flags ? h.replace('<script type="module">', `<script>${flags}</script>\n<script type="module">`) : h;
 }
-const core = createCore({dir, filesDir, tplDir, assetsDir: here, trashDir: path.join(dir, ".trash")});
+const core = createCore({dir, filesDir, tplDir, assetsDir: here, trashDir: path.join(dir, ".trash"), coursesDir});
 
 // Running R or Python is running code on this machine: only the page this server sent may ask (no other site, no DNS-rebinding name)
 const sameOrigin = (req) => {
@@ -95,6 +96,13 @@ http.createServer(async (req, res) => {
         return res.end(code);
       }
       return res.end(await fs.readFile(f));
+    }
+    const cf = /^\/course-files\/([^/]+)\/(.+)$/.exec(p);
+    if (cf) {   // a file of a course (slides, exercises, …): from its material/ folder, or from the project folder; notebooks are opened in the page, not served as files
+      const f = /\.html?$/i.test(cf[2]) ? null : await core.courseFile(decodeURIComponent(cf[1]), decodeURIComponent(cf[2]));
+      if (!f) return json(res, 404, {error: "File not found"});
+      res.writeHead(200, {"content-type": MIME[path.extname(f).toLowerCase()] ?? "application/octet-stream", "cache-control": "no-store"});
+      return createReadStream(f).pipe(res);
     }
     if (p === "/") {
       res.writeHead(200, {"content-type": "text/html"});

@@ -353,5 +353,39 @@ exports.run = async () => {
   await until("Back to the notebook", () => inInfo("document.querySelector('#infobar').hidden && document.querySelector('#title').value === 'Languages'"));
   assert.strictEqual(infoDoc.getText(), before, "the editor's own file is unchanged after Back");
   console.log("ok  info notebooks: open from the Chart Collection, read only, Fork, Back");
+  // ---- courses (the folder courses/ of the workspace): the Course button appears only if there is a course; its panel lists the lectures; a notebook of the material opens read only
+  const courseDir = path.join(ws, "courses", "demo"); fs.mkdirSync(path.join(courseDir, "material"), {recursive: true});
+  fs.writeFileSync(path.join(courseDir, "course.md"), "# Demo course\n\n## 1. Start\nnotes: The first lecture\nslides: s1.pdf\nvideo: https://example.org/v1\nnotebook: nb1.onb.html\nexercise: nothere.pdf\n");
+  fs.writeFileSync(path.join(courseDir, "material", "s1.pdf"), "%PDF-1.4\n"); fs.writeFileSync(path.join(courseDir, "material", "extra.pdf"), "%PDF-1.4\n");
+  fs.writeFileSync(path.join(courseDir, "material", "nb1.onb.html"), `<!doctype html>\n<notebook theme="air" readonly>\n  <title>Course notebook one</title>\n  <script id="1" type="text/markdown">\n    # Hello course\n  </script>\n</notebook>\n`);
+  const courseNb = langFile("coursehost"); fs.writeFileSync(courseNb, langCells([["module", "1 + 1"]])); const courseUri = vscode.Uri.file(courseNb);
+  await vscode.commands.executeCommand("vscode.openWith", courseUri, "lop.notebook"); await api.whenReady(courseUri);
+  const inCourse = (code) => api.evalIn(courseUri, code);
+  await until("the Course button", () => inCourse("!document.querySelector('#coursebtn').hidden"));
+  await inCourse("document.querySelector('#coursebtn').click(); 1");
+  await until("the lectures in the panel", () => inCourse("document.querySelectorAll('#coursemenu .lec').length === 2"));   // the lecture, and "More material" with extra.pdf
+  assert.strictEqual(await inCourse("document.querySelectorAll('#coursemenu .cchip.miss').length"), 1, "the exercise that does not exist is marked");
+  assert.strictEqual(await inCourse("document.querySelectorAll('#coursemenu .cchip').length"), 5);
+  await inCourse("document.querySelector('#coursemenu a.cchip[data-nb]').click(); 1");
+  await until("the course notebook", () => inCourse("document.documentElement.classList.contains('readonly') && document.querySelector('#title').value === 'Course notebook one' && document.querySelector('#ibkind').textContent === 'Course notebook'"));
+  assert.ok(!(await inCourse("document.querySelector('#coursemenu').classList.contains('show')")), "the panel closes");
+  console.log("ok  courses: Course button, panel, a notebook of the material opens read only");
+  // ---- courses built into the extension (media/courses, made by build.mjs from LOP_COURSES): they are used instead of a courses folder of the workspace, and the students see no path
+  const builtInDir = path.join(ext.extensionPath, "media", "courses", "shipped"); fs.mkdirSync(path.join(builtInDir, "material"), {recursive: true});
+  try {
+    fs.writeFileSync(path.join(builtInDir, "course.md"), "# Shipped course\n\n## 1. Only lecture\nslides: x.pdf\nnotebook: nb.onb.html\n");
+    fs.writeFileSync(path.join(builtInDir, "material", "x.pdf"), "%PDF-1.4\n");
+    fs.writeFileSync(path.join(builtInDir, "material", "nb.onb.html"), `<!doctype html>\n<notebook theme="air" readonly>\n  <title>Shipped notebook</title>\n  <script id="1" type="text/markdown">\n    # Shipped\n  </script>\n</notebook>\n`);
+    const shippedNb = langFile("shippedhost"); fs.writeFileSync(shippedNb, langCells([["module", "1 + 1"]])); const shippedUri = vscode.Uri.file(shippedNb);
+    await vscode.commands.executeCommand("vscode.openWith", shippedUri, "lop.notebook"); await api.whenReady(shippedUri);
+    const inShipped = (code) => api.evalIn(shippedUri, code);
+    await until("the Course button (built-in course)", () => inShipped("!document.querySelector('#coursebtn').hidden"));
+    await inShipped("document.querySelector('#coursebtn').click(); 1");
+    await until("the built-in course in the panel", () => inShipped("document.querySelector('#coursemenu .ch b')?.textContent === 'Shipped course' && document.querySelectorAll('#coursemenu .cchip').length === 2"));
+    assert.ok(!(await inShipped("document.querySelector('#coursemenu').innerText.includes('Demo course')")), "the workspace's own courses folder is not mixed in");
+    await inShipped("document.querySelector('#coursemenu a.cchip[data-nb]').click(); 1");
+    await until("the built-in course notebook", () => inShipped("document.documentElement.classList.contains('readonly') && document.querySelector('#title').value === 'Shipped notebook'"));
+    console.log("ok  courses built into the extension (media/courses)");
+  } finally { fs.rmSync(path.join(ext.extensionPath, "media", "courses"), {recursive: true, force: true}); }
   console.log("all extension checks passed");
 };

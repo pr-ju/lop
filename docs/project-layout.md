@@ -1,10 +1,10 @@
 ---
-title: "13. Project layout"
-nav_order: 14
+title: "14. Project layout"
+nav_order: 15
 ---
 <!-- A page made from README.md by tools/make-site.sh: change the README, not this file. -->
 
-# 13. Project layout
+# 14. Project layout
 {: .no_toc }
 
 <details open markdown="block">
@@ -26,6 +26,7 @@ nav_order: 14
 | `index.html` | The entire user interface: cells, gutter, Add cell menu, runtime, search, saving. |
 | `lop-marks.js` | The Lop Charts (`createLop(Plot, d3)`) and the `Coordinator` for linked charts, with `Lop.highlight` and `Lop.brush`. |
 | `lop-data.js` | LOP's own sample data (`titanic`). |
+| `course.js` | Reads the content file `course.md` of a course ([Courses](courses.html)). |
 | `datatable.js` | The Data table: type detection, profile charts, selections, toolbar, derived columns and `DataTable()` and `Stats()`. |
 | `dtcode.js` | Rewrites the options and first argument of a `DataTable(…)` call in a cell's source while preserving the rest of the code and its comments. |
 | `editor.js` | Syntax highlighting and completion sources. Pure logic with no DOM, so it can be tested in Node. |

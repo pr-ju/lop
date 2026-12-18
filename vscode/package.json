@@ -127,6 +127,11 @@
           "type": "string",
           "default": "files",
           "markdownDescription": "Folder with the data files that `FileAttachment(\"x.csv\")` reads and that the Data table offers as sources, and with local `.js` modules. Relative to the workspace folder; an absolute path works too. The notebook's own folder is always searched as well."
+        },
+        "lop.coursesFolder": {
+          "type": "string",
+          "default": "courses",
+          "markdownDescription": "Folder with your courses: `<course>/course.md` lists the lectures, `<course>/material/` holds the slides, exercises and notebooks. If the folder has a course, a **Course** button appears in the notebook toolbar. Relative to the workspace folder; an absolute path works too."
         }
       }
     }
