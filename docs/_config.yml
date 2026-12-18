@@ -3,7 +3,7 @@
 remote_theme: just-the-docs/just-the-docs
 plugins:
   - jekyll-remote-theme
-title: LOP
+title: LOP Charts
 description: "LOP: Local Observable Plot, a local notebook environment for Observable Notebook Kit files"
 search_enabled: true
 heading_anchors: true

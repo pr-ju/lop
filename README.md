@@ -5,8 +5,6 @@
   </picture>
 </p>
 
-# LOP: Local Observable Plot
-
 LOP is a local notebook environment for the Observable Notebook Kit format. It brings back many of the workflows that made earlier versions of Observable so effective for learning, analysis, prototyping and data exploration.
 
 LOP is made for teaching and research, where it offers an easy start into Visual Data Analytics. It edits Notebook Kit files (`.onb.html`) on your own computer, so your notebooks and data stay local. Beginners get a **visually and interactively guided** way to explore data, while experts can work in code with all the regular features of the Observable libraries.
