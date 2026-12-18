@@ -317,7 +317,7 @@ exports.run = async () => {
   fs.writeFileSync(langFile("off"), langCells(langCellsList)); const offUri = vscode.Uri.file(langFile("off"));
   await vscode.commands.executeCommand("vscode.openWith", offUri, "lop.notebook"); await api.whenReady(offUri);
   await until("the off message of Python", async () => /Python cells are off/.test(await api.evalIn(offUri, "document.querySelectorAll('#nb .cell')[0]?.innerText ?? ''")));
-  assert.strictEqual(await api.evalIn(offUri, "document.querySelectorAll('#nb .cell .rst').length ? [...document.querySelectorAll('#nb .cell .rst')].some((b) => !b.hidden) : false"), true, "the restart button shows on language cells");
+  assert.strictEqual(await api.evalIn(offUri, "document.querySelector('#runmore').hidden"), true, "no Restart ▾ next to Run all while R and Python are off");
   console.log("ok  R and Python cells are off by default (with the way to turn them on)");
   const conf = vscode.workspace.getConfiguration("lop");
   await conf.update("python.enabled", true, vscode.ConfigurationTarget.Global); await conf.update("python.path", pyEnv, vscode.ConfigurationTarget.Global);
@@ -327,11 +327,31 @@ exports.run = async () => {
   const inLang = (code) => api.evalIn(onUri, code);
   assert.strictEqual(await until("Python runs (print, last value, Py.json)", () => inLang("document.querySelector('#pyx')?.textContent"), 90000), "42");
   assert.match(await inLang("document.querySelectorAll('#nb .cell')[0].querySelector('.out').innerText"), /42/);
+  assert.strictEqual(await inLang("document.querySelector('#runmore').hidden"), false, "the Restart ▾ next to Run all shows for a notebook with Python cells");
   if (rscript) assert.strictEqual(await until("R runs", () => inLang("document.querySelector('#ry')?.textContent"), 60000), "42");
   assert.strictEqual(await inLang("document.querySelectorAll('#nb .out.error').length"), rscript ? 0 : 2, "no language cell shows an error");
   await inLang("document.querySelector('.add .more').click(); 1");
   await until("the Add menu offers Python cells", async () => { const m = await inLang("[...document.querySelectorAll('#addmenu .mi b')].map((b) => b.textContent).join('|')"); return /Python JS Hybrid/.test(m) && /Python in JavaScript/.test(m); });
   console.log("ok  Python" + (rscript ? " and R" : "") + " cells run in the extension (settings lop.python.enabled / lop.r.enabled)");
   await conf.update("python.enabled", undefined, vscode.ConfigurationTarget.Global); await conf.update("python.path", undefined, vscode.ConfigurationTarget.Global); await conf.update("r.enabled", undefined, vscode.ConfigurationTarget.Global);
+  // ---- info notebooks (templates/info): the Chart Collection's info tag opens one in the same editor, read only; Back returns; Fork copies it into the folder
+  const infoNb = langFile("infohost"); fs.writeFileSync(infoNb, langCells([["module", "1 + 1"]])); const infoUri = vscode.Uri.file(infoNb);
+  await vscode.commands.executeCommand("vscode.openWith", infoUri, "lop.notebook"); await api.whenReady(infoUri);
+  const inInfo = (code) => api.evalIn(infoUri, code), infoDoc = vscode.workspace.textDocuments.find((d) => d.uri.toString() === infoUri.toString()), before = infoDoc.getText();
+  await inInfo("document.querySelector('#lecture').click(); 1");
+  await until("the info tag in the Chart Collection", () => inInfo("!!document.querySelector('#lecturemenu .info[data-info=\"scatterplot-matrix-lop\"]')"));
+  await inInfo("document.querySelector('#lecturemenu .info[data-info=\"scatterplot-matrix-lop\"]').click(); 1");
+  await until("the info notebook renders", async () => (await inInfo("document.querySelectorAll('#nb g[aria-label=\"dot\"] circle').length")) > 300, 60000);
+  assert.strictEqual(await inInfo("document.documentElement.classList.contains('readonly') && !document.querySelector('#infobar').hidden"), true, "read only, with the info bar");
+  await inInfo("(() => { const t = document.querySelector('#title'); t.value = 'Changed'; t.dispatchEvent(new Event('input', {bubbles: true})); return 1; })()"); await sleep(1000);   // a change that would be saved in any other notebook
+  assert.strictEqual(infoDoc.getText(), before, "the editor's own file is not touched while an info notebook is shown");
+  await inInfo("document.querySelector('#fork').click(); 1");
+  const infoFork = path.join(nbDir, "Scatterplot_matrix_Fork.onb.html");
+  await until("the fork of the info notebook", () => fs.existsSync(infoFork));
+  assert.doesNotMatch(fs.readFileSync(infoFork, "utf8"), /<notebook[^>]*readonly/, "the fork can be changed");
+  await inInfo("document.querySelector('#infobar .ibback').click(); 1");
+  await until("Back to the notebook", () => inInfo("document.querySelector('#infobar').hidden && document.querySelector('#title').value === 'Languages'"));
+  assert.strictEqual(infoDoc.getText(), before, "the editor's own file is unchanged after Back");
+  console.log("ok  info notebooks: open from the Chart Collection, read only, Fork, Back");
   console.log("all extension checks passed");
 };

@@ -1,0 +1,69 @@
+<!doctype html>
+<notebook theme="air" readonly>
+  <title>UpSet plot</title>
+  <script id="1" type="text/markdown">
+    # UpSet plot
+
+    An UpSet plot shows how sets overlap. Its columns are the combinations of sets (the intersections): a column has a filled dot in the row of every set it contains, and a bar above it shows how many elements are in exactly these sets. Bars beside the rows show the size of every set. UpSet plots replace Venn diagrams when there are more than three or four sets.
+  </script>
+  <script id="2" type="text/markdown">
+    ## Example
+
+    The days of Seattle in the built-in weather data, in five sets: rainy, windy, warm, cold and sunny. Every set is a test on the day. Click a bar or a column to select the days of that combination, or a set to select all of its days; Shift, Ctrl or Cmd adds or removes.
+  </script>
+  <script id="3" type="module" pinned>
+    const days = weather.filter((d) => d.location === "Seattle");
+    const sets = {
+      rainy: (d) => d.precipitation > 0,
+      windy: (d) => d.wind >= 4,
+      warm: (d) => d.temp_max >= 20,
+      cold: (d) => d.temp_min <= 3,
+      sunny: (d) => d.weather === "sun"
+    };
+
+    display(Plot.plot({
+      marks: [Lop.upset(days, {sets, tip: true})]
+    }));
+  </script>
+  <script id="4" type="text/markdown">
+    ## How to read it
+
+    - **Columns are combinations.** The dots of a column, joined by a line, name the sets it contains. A column with a single dot holds the elements that are in that set only.
+    - **Exclusive counts.** Every day is in exactly one column: the bar of a column counts the days that are in its sets and in no other set. The columns together add up to all days.
+    - **Set sizes.** The bar beside a set counts all of its days, whatever other sets they are in.
+    - **Order.** The largest combinations come first. `order: "degree"` sorts by the number of sets instead.
+  </script>
+  <script id="5" type="text/markdown">
+    ## Sets from categorical columns
+
+    With `attr`, every value of some categorical columns is a set, and every column a group of sets. A penguin is then in one set of each group, so the combinations are the paths through the columns. `fill` stacks the bars by a column, here the species.
+  </script>
+  <script id="6" type="module" pinned>
+    display(Plot.plot({
+      color: {legend: true},
+      marks: [Lop.upset(penguins, {attr: ["island", "sex"], fill: "species", tip: true})]
+    }));
+  </script>
+  <script id="7" type="text/markdown">
+    ## Strengths and limits
+
+    An UpSet plot shows every intersection as a bar on a common baseline, so you can compare their sizes exactly, which a Venn diagram cannot do. It works for many sets, because it needs one more row for every further set.
+
+    The matrix takes some practice to read, and the number of possible combinations doubles with every set, so with many sets only the largest combinations can be shown (`limit`, `minSize`). Which sets are close to each other is less visible than in a Venn or Euler diagram.
+  </script>
+  <script id="8" type="text/markdown">
+    ## Papers
+
+    - A. Lex, N. Gehlenborg, H. Strobelt, R. Vuillemot and H. Pfister (2014). UpSet: visualization of intersecting sets. *IEEE Transactions on Visualization and Computer Graphics* 20(12), 1983–1992. [doi:10.1109/TVCG.2014.2346248](https://doi.org/10.1109/TVCG.2014.2346248). The first paper on UpSet.
+    - J. R. Conway, A. Lex and N. Gehlenborg (2017). UpSetR: an R package for the visualization of intersecting sets and their properties. *Bioinformatics* 33(18), 2938–2940. [doi:10.1093/bioinformatics/btx364](https://doi.org/10.1093/bioinformatics/btx364).
+    - B. Alsallakh, L. Micallef, W. Aigner, H. Hauser, S. Miksch and P. Rodgers (2016). The state-of-the-art of set visualization. *Computer Graphics Forum* 35(1), 234–260. [doi:10.1111/cgf.12722](https://doi.org/10.1111/cgf.12722). A survey of set visualizations.
+  </script>
+  <script id="9" type="text/markdown">
+    ## Links
+
+    - [upset.app](https://upset.app/): the UpSet project, with implementations for R, Python and the web.
+    - [UpSet plot](https://en.wikipedia.org/wiki/UpSet_plot) and [Venn diagram](https://en.wikipedia.org/wiki/Venn_diagram) on Wikipedia.
+    - [UpSetR](https://cran.r-project.org/package=UpSetR): UpSet plots in R.
+    - In LOP: the options of `Lop.upset` are described in the chapter *Lop Charts* of the [documentation](https://pr-ju.github.io/lop/).
+  </script>
+</notebook>

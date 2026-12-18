@@ -53,7 +53,21 @@ html.readonly :is(.add, #addchart, #lecture, #adddata, #trashbtn, #list .nbdel, 
 html.readonly #title{pointer-events:none}
 html.readonly #status.saved,html.readonly #status.saving{display:none}   /* nothing is saved in a readonly notebook; failures and other messages still show */
 #robadge{font:400 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:#7c3aed;background:transparent;border:1px solid #7c3aed;border-radius:10px;padding:3px 10px;white-space:nowrap}   /* violet text and border, so that the mode cannot be missed (the same in light and dark) */
-:root.dark #robadge{color:#a78bfa;border-color:#a78bfa}   /* a lighter violet on the dark background */
+:root.dark #robadge{color:#a78bfa;border-color:#a78bfa}
+/* An info notebook (templates/info): a bar above the cells says what it is and leads back to the notebook you came from */
+#infobar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:8px 12px;border:1px solid var(--line);border-left:3px solid var(--blue);border-radius:6px;background:var(--c-f7f8fc, #f7f8fc);font:13px/1.4 var(--sans);color:var(--c-444444, #444)}
+#infobar[hidden]{display:none}
+#infobar b{color:var(--blue);font-weight:600}
+#infobar button{font:inherit;color:var(--blue);background:none;border:1px solid var(--blue);border-radius:6px;padding:2px 10px;cursor:pointer}
+#infobar button:hover{background:var(--blue);color:#fff}
+#infobar .ibback{margin-left:auto}
+:root.dark #infobar{background:#1f2433;color:#ccc}
+/* the info symbol (a circled i) of an entry in the Chart Collection: opens its info notebook. The grey of the chart icons; filled on hover */
+#lecturemenu .info{display:inline-block;margin-left:6px;width:15px;height:15px;vertical-align:-3px;cursor:pointer;color:var(--c-6b6b6b, #6b6b6b)}
+#lecturemenu .info svg{display:block;width:15px;height:15px;pointer-events:none}
+#lecturemenu .info .bg{fill:none}
+#lecturemenu .info:hover .bg{fill:currentColor}#lecturemenu .info:hover .fg{stroke:var(--c-ffffff, #fff)}#lecturemenu .info:hover .dot{fill:var(--c-ffffff, #fff)}
+#lecturemenu .li.sel .info{color:#fff}#lecturemenu .li.sel .info:hover .fg{stroke:var(--c-3b55b5, #3b55b5)}#lecturemenu .li.sel .info:hover .dot{fill:var(--c-3b55b5, #3b55b5)}   /* a lighter violet on the dark background */
 #viewbtn svg{margin-right:0!important}   /* the View button has no label: its icon stays centred in every toolbar mode */
 .out .lop-text :is(h1,h2,h3){column-span:all}.out .lop-text :is(pre,table,blockquote,figure,img,li){break-inside:avoid}   /* Text layout: headings run across the columns, blocks are not split */
 .gutter .lay.on{color:var(--blue)}
@@ -324,7 +338,7 @@ body.vs a,body.vs a:hover{color:-webkit-link}
 <div id="runmenu"></div>
 <div id="exportmenu"><div data-k="tab">Preview in a new tab</div><div data-k="window">Preview in a new window</div><div data-k="download">Download as HTML file<small>data files embedded</small></div></div>
 <aside id="outline" aria-label="Outline"><div class="oh"><b>Outline</b><button id="outlineclose" title="Close the outline">✕</button></div><div class="items"></div></aside>
-<main><div id="problems"></div><div id="nb"></div><footer id="trashfoot"><div id="footrow"><button id="trashbtn" title="Cells you deleted from this notebook: look at them and restore them" aria-expanded="false"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12.2a2 2 0 0 0 2 1.8h6a2 2 0 0 0 2-1.8L18 7M9 7V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V7"/></svg><span class="lbl">Deleted cells</span></button><span id="footname">LOP - Local Observable Plot</span><img id="footlogo" alt="lop" title="lop: Local Observable Plot" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4IiB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCI+PGRlZnM+CjxyYWRpYWxHcmFkaWVudCBpZD0iaGVhZCIgY3g9Ii41IiBjeT0iLjQyIiByPSIuNjUiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2I0YjRiNCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzhhOGE4YSIvPjwvcmFkaWFsR3JhZGllbnQ+CjxyYWRpYWxHcmFkaWVudCBpZD0iYm9keSIgY3g9Ii41IiBjeT0iLjMiIHI9Ii44Ij48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNhOWE5YTkiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM3ZjdmN2YiLz48L3JhZGlhbEdyYWRpZW50Pgo8bGluZWFyR3JhZGllbnQgaWQ9ImVhciIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzdhN2E3YSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzVlNWU1ZSIvPjwvbGluZWFyR3JhZGllbnQ+CjxsaW5lYXJHcmFkaWVudCBpZD0idGlsZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2Y0ZjRmNCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2RjZGNkYyIvPjwvbGluZWFyR3JhZGllbnQ+CjwvZGVmcz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2NCA2NCkgc2NhbGUoMS4xNykgdHJhbnNsYXRlKC02NCAtNzUpIj4KPGVsbGlwc2UgY3g9IjY0IiBjeT0iMTIyIiByeD0iMzAiIHJ5PSIzLjUiIGZpbGw9IiMwMDAiIG9wYWNpdHk9Ii4xMiIvPgo8ZWxsaXBzZSBjeD0iNjQiIGN5PSI5MyIgcng9IjMxIiByeT0iMjgiIGZpbGw9InVybCgjYm9keSkiLz4KPGVsbGlwc2UgY3g9IjY0IiBjeT0iMTAxIiByeD0iMTYiIHJ5PSIxOSIgZmlsbD0iI2M0YzRjNCIvPgo8Zz48cGF0aCBkPSJNNDcgMzNDMzcgMjggMjcgMzYgMjUgNTVDMjMgNzEgMjQgODcgMzIgOTBDNDAgOTEgNDMgNzcgNDUgNjNDNDcgNTIgNDkgNDIgNDcgMzNaIiBmaWxsPSJ1cmwoI2VhcikiLz48cGF0aCBkPSJNNDMgNDFDMzUgNDAgMzAgNDkgMzAgNjJDMzAgNjkgMzEgNzcgMzQgNzhDMzggNzcgNDAgNjggNDEgNThDNDIgNTEgNDQgNDYgNDMgNDFaIiBmaWxsPSIjOWE5YTlhIiBvcGFjaXR5PSIuNSIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMjggMCkgc2NhbGUoLTEgMSkiPjxwYXRoIGQ9Ik00NyAzM0MzNyAyOCAyNyAzNiAyNSA1NUMyMyA3MSAyNCA4NyAzMiA5MEM0MCA5MSA0MyA3NyA0NSA2M0M0NyA1MiA0OSA0MiA0NyAzM1oiIGZpbGw9InVybCgjZWFyKSIvPjxwYXRoIGQ9Ik00MyA0MUMzNSA0MCAzMCA0OSAzMCA2MkMzMCA2OSAzMSA3NyAzNCA3OEMzOCA3NyA0MCA2OCA0MSA1OEM0MiA1MSA0NCA0NiA0MyA0MVoiIGZpbGw9IiM5YTlhOWEiIG9wYWNpdHk9Ii41Ii8+PC9nPgo8ZWxsaXBzZSBjeD0iNjQiIGN5PSI1OCIgcng9IjMxIiByeT0iMjUiIGZpbGw9InVybCgjaGVhZCkiLz4KPGVsbGlwc2UgY3g9IjU2IiBjeT0iNjkiIHJ4PSIxMC41IiByeT0iOC41IiBmaWxsPSIjZDBkMGQwIi8+PGVsbGlwc2UgY3g9IjcyIiBjeT0iNjkiIHJ4PSIxMC41IiByeT0iOC41IiBmaWxsPSIjZDBkMGQwIi8+CjxlbGxpcHNlIGN4PSI0OSIgY3k9IjU1IiByeD0iMyIgcnk9IjMuNSIgZmlsbD0iIzI2MjYyNiIvPjxlbGxpcHNlIGN4PSI3OSIgY3k9IjU1IiByeD0iMyIgcnk9IjMuNSIgZmlsbD0iIzI2MjYyNiIvPgo8Y2lyY2xlIGN4PSI0OS45IiBjeT0iNTMuOCIgcj0iMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjg1Ii8+PGNpcmNsZSBjeD0iNzkuOSIgY3k9IjUzLjgiIHI9IjEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii44NSIvPgo8cGF0aCBkPSJNNjAuNiA2Mi41aDYuOGMwIDIuNi0xLjUgNC0zLjQgNHMtMy40LTEuNC0zLjQtNHoiIGZpbGw9IiM2ZjZmNmYiLz4KPHBhdGggZD0iTTY0IDY2LjV2M002NCA2OS41Yy0xLjYgMi42LTQuOCAyLjgtNi40LjRNNjQgNjkuNWMxLjYgMi42IDQuOCAyLjggNi40LjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzY2NiIgc3Ryb2tlLXdpZHRoPSIxLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8cGF0aCBkPSJNNTMgNjlsLTEyIC0yTTUzIDcybC0xMiAzTTc1IDY5bDEyIC0yTTc1IDcybDEyIDMiIHN0cm9rZT0iI2VjZWNlYyIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9Ii44NSIvPgo8Zz48ZWxsaXBzZSBjeD0iNTEiIGN5PSIxMTYiIHJ4PSI5LjUiIHJ5PSI2IiBmaWxsPSIjYjliOWI5Ii8+PHBhdGggZD0iTTQ3IDExM3Y1TTUxIDExMi41djUuNU01NSAxMTN2NSIgc3Ryb2tlPSIjOGE4YThhIiBzdHJva2Utd2lkdGg9IjEuMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEyOCAwKSBzY2FsZSgtMSAxKSI+PGVsbGlwc2UgY3g9IjUxIiBjeT0iMTE2IiByeD0iOS41IiByeT0iNiIgZmlsbD0iI2I5YjliOSIvPjxwYXRoIGQ9Ik00NyAxMTN2NU01MSAxMTIuNXY1LjVNNTUgMTEzdjUiIHN0cm9rZT0iIzhhOGE4YSIgc3Ryb2tlLXdpZHRoPSIxLjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvZz48L2c+PC9zdmc+"></div></footer></main>
+<main><div id="infobar" hidden><span><b>Info notebook</b> · read only. <i>Fork</i> makes your own copy in your notebook folder.</span><button class="ibback" hidden></button></div><div id="problems"></div><div id="nb"></div><footer id="trashfoot"><div id="footrow"><button id="trashbtn" title="Cells you deleted from this notebook: look at them and restore them" aria-expanded="false"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12.2a2 2 0 0 0 2 1.8h6a2 2 0 0 0 2-1.8L18 7M9 7V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V7"/></svg><span class="lbl">Deleted cells</span></button><span id="footname">LOP - Local Observable Plot</span><img id="footlogo" alt="lop" title="lop: Local Observable Plot" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4IiB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCI+PGRlZnM+CjxyYWRpYWxHcmFkaWVudCBpZD0iaGVhZCIgY3g9Ii41IiBjeT0iLjQyIiByPSIuNjUiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2I0YjRiNCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzhhOGE4YSIvPjwvcmFkaWFsR3JhZGllbnQ+CjxyYWRpYWxHcmFkaWVudCBpZD0iYm9keSIgY3g9Ii41IiBjeT0iLjMiIHI9Ii44Ij48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNhOWE5YTkiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM3ZjdmN2YiLz48L3JhZGlhbEdyYWRpZW50Pgo8bGluZWFyR3JhZGllbnQgaWQ9ImVhciIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzdhN2E3YSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzVlNWU1ZSIvPjwvbGluZWFyR3JhZGllbnQ+CjxsaW5lYXJHcmFkaWVudCBpZD0idGlsZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2Y0ZjRmNCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2RjZGNkYyIvPjwvbGluZWFyR3JhZGllbnQ+CjwvZGVmcz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2NCA2NCkgc2NhbGUoMS4xNykgdHJhbnNsYXRlKC02NCAtNzUpIj4KPGVsbGlwc2UgY3g9IjY0IiBjeT0iMTIyIiByeD0iMzAiIHJ5PSIzLjUiIGZpbGw9IiMwMDAiIG9wYWNpdHk9Ii4xMiIvPgo8ZWxsaXBzZSBjeD0iNjQiIGN5PSI5MyIgcng9IjMxIiByeT0iMjgiIGZpbGw9InVybCgjYm9keSkiLz4KPGVsbGlwc2UgY3g9IjY0IiBjeT0iMTAxIiByeD0iMTYiIHJ5PSIxOSIgZmlsbD0iI2M0YzRjNCIvPgo8Zz48cGF0aCBkPSJNNDcgMzNDMzcgMjggMjcgMzYgMjUgNTVDMjMgNzEgMjQgODcgMzIgOTBDNDAgOTEgNDMgNzcgNDUgNjNDNDcgNTIgNDkgNDIgNDcgMzNaIiBmaWxsPSJ1cmwoI2VhcikiLz48cGF0aCBkPSJNNDMgNDFDMzUgNDAgMzAgNDkgMzAgNjJDMzAgNjkgMzEgNzcgMzQgNzhDMzggNzcgNDAgNjggNDEgNThDNDIgNTEgNDQgNDYgNDMgNDFaIiBmaWxsPSIjOWE5YTlhIiBvcGFjaXR5PSIuNSIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMjggMCkgc2NhbGUoLTEgMSkiPjxwYXRoIGQ9Ik00NyAzM0MzNyAyOCAyNyAzNiAyNSA1NUMyMyA3MSAyNCA4NyAzMiA5MEM0MCA5MSA0MyA3NyA0NSA2M0M0NyA1MiA0OSA0MiA0NyAzM1oiIGZpbGw9InVybCgjZWFyKSIvPjxwYXRoIGQ9Ik00MyA0MUMzNSA0MCAzMCA0OSAzMCA2MkMzMCA2OSAzMSA3NyAzNCA3OEMzOCA3NyA0MCA2OCA0MSA1OEM0MiA1MSA0NCA0NiA0MyA0MVoiIGZpbGw9IiM5YTlhOWEiIG9wYWNpdHk9Ii41Ii8+PC9nPgo8ZWxsaXBzZSBjeD0iNjQiIGN5PSI1OCIgcng9IjMxIiByeT0iMjUiIGZpbGw9InVybCgjaGVhZCkiLz4KPGVsbGlwc2UgY3g9IjU2IiBjeT0iNjkiIHJ4PSIxMC41IiByeT0iOC41IiBmaWxsPSIjZDBkMGQwIi8+PGVsbGlwc2UgY3g9IjcyIiBjeT0iNjkiIHJ4PSIxMC41IiByeT0iOC41IiBmaWxsPSIjZDBkMGQwIi8+CjxlbGxpcHNlIGN4PSI0OSIgY3k9IjU1IiByeD0iMyIgcnk9IjMuNSIgZmlsbD0iIzI2MjYyNiIvPjxlbGxpcHNlIGN4PSI3OSIgY3k9IjU1IiByeD0iMyIgcnk9IjMuNSIgZmlsbD0iIzI2MjYyNiIvPgo8Y2lyY2xlIGN4PSI0OS45IiBjeT0iNTMuOCIgcj0iMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjg1Ii8+PGNpcmNsZSBjeD0iNzkuOSIgY3k9IjUzLjgiIHI9IjEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii44NSIvPgo8cGF0aCBkPSJNNjAuNiA2Mi41aDYuOGMwIDIuNi0xLjUgNC0zLjQgNHMtMy40LTEuNC0zLjQtNHoiIGZpbGw9IiM2ZjZmNmYiLz4KPHBhdGggZD0iTTY0IDY2LjV2M002NCA2OS41Yy0xLjYgMi42LTQuOCAyLjgtNi40LjRNNjQgNjkuNWMxLjYgMi42IDQuOCAyLjggNi40LjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzY2NiIgc3Ryb2tlLXdpZHRoPSIxLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8cGF0aCBkPSJNNTMgNjlsLTEyIC0yTTUzIDcybC0xMiAzTTc1IDY5bDEyIC0yTTc1IDcybDEyIDMiIHN0cm9rZT0iI2VjZWNlYyIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9Ii44NSIvPgo8Zz48ZWxsaXBzZSBjeD0iNTEiIGN5PSIxMTYiIHJ4PSI5LjUiIHJ5PSI2IiBmaWxsPSIjYjliOWI5Ii8+PHBhdGggZD0iTTQ3IDExM3Y1TTUxIDExMi41djUuNU01NSAxMTN2NSIgc3Ryb2tlPSIjOGE4YThhIiBzdHJva2Utd2lkdGg9IjEuMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEyOCAwKSBzY2FsZSgtMSAxKSI+PGVsbGlwc2UgY3g9IjUxIiBjeT0iMTE2IiByeD0iOS41IiByeT0iNiIgZmlsbD0iI2I5YjliOSIvPjxwYXRoIGQ9Ik00NyAxMTN2NU01MSAxMTIuNXY1LjVNNTUgMTEzdjUiIHN0cm9rZT0iIzhhOGE4YSIgc3Ryb2tlLXdpZHRoPSIxLjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvZz48L2c+PC9zdmc+"></div></footer></main>
 <div id="ac"></div>
 
 <script type="module">
@@ -752,6 +766,7 @@ const snapshot = () => ({title: $("#title").value || "Untitled", cells: cells.ma
 let saving = false;   // a change that has not been sent yet
 function save() {
   syncRunMore();
+  if (isInfo(name)) return;   // an info notebook is never written
   sstat("Saving…"); clearTimeout(timer); saving = true;
   timer = setTimeout(async () => {
     saving = false;
@@ -763,7 +778,7 @@ function save() {
 // Cmd+S / Ctrl+S runs the current cell (the one with the caret, or the one on the Stage). In the browser it also saves at once (the debounced autosave above is untouched
 // and keeps running) and keeps the "Save page as…" dialog from opening. In VS Code the key is left alone: VS Code saves the file itself (and asks this page for its latest changes first).
 async function saveNow() {
-  if (!name) return;
+  if (!name || isInfo(name)) return;
   sstat("Saving…"); clearTimeout(timer); saving = false;
   try {
     await api("notebooks/" + encodeURIComponent(name), {method: "PUT", body: snapshot()});
@@ -1991,13 +2006,25 @@ function insert(i, spec) {
 
 
 let readonlyNb = false;   // the notebook has the readonly attribute: see the html.readonly rules in the style sheet
+// Info notebooks ("@info/<id>", templates/info/<id>.onb.html): opened in this tab from the Chart Collection, read only; the bar above the cells leads back to the notebook you came from
+function isInfo(n) { return !!n?.startsWith("@info/"); }
+let infoBack = null;   // {name, title, y}: the notebook that was open before the first info notebook
+const ibBack = $("#infobar .ibback");
+ibBack.onclick = () => { const b = infoBack; if (!b) return; infoBack = null; open(b.name).then(() => scrollTo(0, b.y)); };
+function openInfo(id) {
+  if (!isInfo(name) && name) infoBack = {name, title: $("#title").value || name, y: scrollY};
+  open("@info/" + id).then(() => scrollTo(0, 0));
+}
 async function open(n) {
+  if (!isInfo(n) && infoBack?.name !== n) infoBack = null;   // left the info notebooks some other way
+  if (saving && name !== n) await saveNow();   // a change still waiting for the timer goes into the notebook it was made in
   cells.forEach(undefine); cells = []; values.clear(); $("#nb").replaceChildren(topBar); deleted.length = 0; hideToast(); hideTrash();
   name = n; if (!VS) location.hash = encodeURIComponent(n);
   const nb = await api("notebooks/" + encodeURIComponent(n));
+  $("#infobar").hidden = !isInfo(n); ibBack.hidden = !(isInfo(n) && infoBack); ibBack.textContent = infoBack ? `← Back to “${infoBack.title}”` : "";
   if (nb.error) { status(nb.error); return; }
   $("#title").value = nb.title; document.title = nb.title;
-  readonlyNb = "readonly" in (nb.nbAttrs ?? {}); document.documentElement.classList.toggle("readonly", readonlyNb); $("#title").readOnly = readonlyNb; $("#robadge").hidden = !readonlyNb;
+  readonlyNb = "readonly" in (nb.nbAttrs ?? {}) || isInfo(n); document.documentElement.classList.toggle("readonly", readonlyNb); $("#title").readOnly = readonlyNb; $("#robadge").hidden = !readonlyNb;
   nb.cells.forEach((s) => cells.push(makeCell({...s, open: s.pinned || !s.value.trim()}))); // code open if pinned (and for empty cells)
   renumber(); applySearch();
   paintAll(); runCells(cells); sstat("Saved");
@@ -2071,7 +2098,7 @@ function renderLecture() {
     const shut = lecShut(g) && !words.length;   // while filtering, every topic with a match is open
     html += `<div class="topic${shut ? " collapsed" : ""}"><h4 data-title="${esc(g.title)}" title="${shut ? "Open" : "Close"} this topic"><span class="chev"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></span>${esc(g.title)}<span class="ct">${items.length}</span></h4>`;
     if (shut) { html += "</div>"; continue; }
-    for (const it of items) { html += `<div class="li" data-i="${lec.flat.length}" title="${esc(it.description)}"><span class="ico">${it.icon}</span><span class="nm">${nameHtml(it)}</span></div>`; lec.flat.push(it); }
+    for (const it of items) { html += `<div class="li" data-i="${lec.flat.length}" title="${esc(it.description)}"><span class="ico">${it.icon}</span><span class="nm">${nameHtml(it)}${it.info ? `<i class="info" data-info="${esc(it.id)}" title="Open the info notebook: what the chart shows, how to read it, papers and links"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle class="bg" cx="8" cy="8" r="6.6"/><path class="fg" d="M8 7.2v4"/><circle class="dot" cx="8" cy="4.9" r=".85" fill="currentColor" stroke="none"/></svg></i>` : ""}</span></div>`; lec.flat.push(it); }
     html += "</div>";
   }
   lecCols.innerHTML = html || `<div class="none">${tplCatalog ? "No matching examples" : "Loading…"}</div>`;
@@ -2104,6 +2131,7 @@ lecCols.addEventListener("mousemove", (e) => { const i = e.target.closest(".li")
 lecCols.addEventListener("click", (e) => {
   const h = e.target.closest("h4[data-title]");
   if (h) { const g = (tplCatalog?.lecture ?? []).find((x) => x.title === h.dataset.title); if (g) { lecState[g.title] = !lecShut(g); lecSave(); lec.sel = 0; renderLecture(); } return; }
+  const info = e.target.closest(".info")?.dataset.info; if (info) { closeLecture(); openInfo(info); return; }
   const i = e.target.closest(".li")?.dataset.i; if (i != null) lecInsert(lec.flat[+i]);
 });
 lecMenu.querySelector(".lh").addEventListener("click", (e) => {
@@ -2164,7 +2192,7 @@ $("#search").onkeydown = (e) => { if (e.key === "Escape") { e.target.value = "";
 // Fork: a copy of the saved notebook, titled "<title> Fork", opened right away with its " Fork" part selected in the title field. Changing its title afterwards renames the file (see below).
 $("#fork").onclick = async () => {
   if (!name) return;
-  if (VS) { const r = await call({type: "fork"}); if (r?.error) status("Fork failed: " + r.error); return; }   // the extension makes the copy and opens it in a new editor
+  if (VS) { const r = await call({type: "fork", from: name}); if (r?.error) status("Fork failed: " + r.error); return; }   // the extension makes the copy and opens it in a new editor
   await saveNow();
   const r = await api("notebooks/" + encodeURIComponent(name) + "/fork", {method: "POST", body: {}});
   if (r.error) return status("Fork failed: " + r.error);

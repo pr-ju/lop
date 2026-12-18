@@ -1,0 +1,69 @@
+<!doctype html>
+<notebook theme="air" readonly>
+  <title>Star plot</title>
+  <script id="1" type="text/markdown">
+    # Star plot
+
+    A star plot shows several numeric attributes as spokes of a wheel. Every spoke is the axis of one attribute, from the centre outwards, and every row of the data becomes a closed polygon through its values on the spokes. The chart is also called a *radar chart*, a *spider chart* or, in computer performance analysis, a *Kiviat diagram*. It is parallel coordinates bent into a circle.
+  </script>
+  <script id="2" type="text/markdown">
+    ## Example
+
+    The four body measurements of the Palmer penguins, one polygon per penguin, coloured by species. Drag along a spoke to brush a range: the polygons outside it fade.
+  </script>
+  <script id="3" type="module" pinned>
+    display(Plot.plot({
+      color: {legend: true, range: ["orange", "grey", "green"]},
+      marks: [Lop.star(penguins, {attr: ["culmen_length_mm", "culmen_depth_mm", "flipper_length_mm", "body_mass_g"], stroke: "species", tip: true})]
+    }));
+  </script>
+  <script id="4" type="text/markdown">
+    ## How to read it
+
+    - **Spokes.** The first attribute points up, the others follow clockwise. Every spoke runs from the smallest value of its attribute at the centre to the largest at the end.
+    - **Polygons.** One polygon is one row. Its corners are the values of the row.
+    - **Shape.** Rows with similar values have similar shapes, so you compare shapes rather than single values. Large and small rows differ mainly in size.
+    - **The rings** between the centre and the ends of the spokes help to estimate values.
+  </script>
+  <script id="5" type="text/markdown">
+    ## Few polygons work best
+
+    Hundreds of polygons on one wheel overlap, as in the example. Star plots are clearest with a few rows, such as the averages of groups. Here every polygon is the mean of one species, filled with its colour.
+
+    Look closely, though: every spoke runs from the smallest to the largest value shown, here from the smallest to the largest mean. Adelie penguins have the smallest mean on three of the four spokes, so their polygon shrinks almost to the centre, although they are not much smaller than the others. The differences look much larger than they are. This scaling is a common pitfall of star plots: always check where the spokes start.
+  </script>
+  <script id="6" type="module" pinned>
+    const means = d3.rollups(penguins.filter((d) => d.body_mass_g != null), (v) => ({
+      species: v[0].species,
+      culmen_length_mm: d3.mean(v, (d) => d.culmen_length_mm),
+      culmen_depth_mm: d3.mean(v, (d) => d.culmen_depth_mm),
+      flipper_length_mm: d3.mean(v, (d) => d.flipper_length_mm),
+      body_mass_g: d3.mean(v, (d) => d.body_mass_g)
+    }), (d) => d.species).map(([, m]) => m);
+    display(Plot.plot({
+      color: {legend: true, range: ["orange", "grey", "green"]},
+      marks: [Lop.star(means, {attr: ["culmen_length_mm", "culmen_depth_mm", "flipper_length_mm", "body_mass_g"], stroke: "species", fill: "species", tip: true})]
+    }));
+  </script>
+  <script id="7" type="text/markdown">
+    ## Strengths and limits
+
+    A star plot gives a compact, memorable shape for every row, which makes it good for comparing a few profiles, such as products, players or groups. Drawn small and side by side, one star per row, it becomes a glyph for scanning many rows.
+
+    The shape and the area of a polygon depend on the order of the spokes, so the same data can look very different. Values along a circle are harder to compare than values on a common straight axis, and many polygons on one wheel quickly overlap. For exact comparisons, parallel coordinates or a bar chart work better.
+  </script>
+  <script id="8" type="text/markdown">
+    ## Papers
+
+    - K. W. Kolence and P. J. Kiviat (1973). Software unit profiles & Kiviat figures. *ACM SIGMETRICS Performance Evaluation Review* 2(3), 2–12. [doi:10.1145/1041613.1041614](https://doi.org/10.1145/1041613.1041614). The Kiviat diagram for computer performance.
+    - J. M. Chambers, W. S. Cleveland, B. Kleiner and P. A. Tukey (1983). *Graphical Methods for Data Analysis*. Wadsworth. Star plots among other displays of multivariate data.
+    - G. M. Draper, Y. Livnat and R. F. Riesenfeld (2009). A survey of radial methods for information visualization. *IEEE Transactions on Visualization and Computer Graphics* 15(5), 759–776. [doi:10.1109/TVCG.2009.23](https://doi.org/10.1109/TVCG.2009.23).
+  </script>
+  <script id="9" type="text/markdown">
+    ## Links
+
+    - [Radar chart](https://en.wikipedia.org/wiki/Radar_chart) on Wikipedia, with the history of the chart.
+    - [The spider chart](https://www.data-to-viz.com/caveat/spider.html) at data-to-viz.com: its problems, and alternatives.
+    - In LOP: the options of `Lop.star` are described in the chapter *Lop Charts* of the [documentation](https://pr-ju.github.io/lop/).
+  </script>
+</notebook>

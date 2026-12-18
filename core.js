@@ -112,6 +112,12 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
   const file = (n) => { if (!nameOk(n)) throw new Error(`Invalid notebook name: ${n}`); return inside(`${n}.html`); };
   const fsStore = {read: (n) => fs.readFile(file(n), "utf8"), write: async (n, text) => { const f = file(n); await fs.mkdir(path.dirname(f), {recursive: true}); return fs.writeFile(f, text); }};
   const st = {...fsStore, ...store};
+  // Info notebooks (templates/info/<id>.onb.html): an explanation of a chart with an example, papers and links, shipped with LOP and opened as "@info/<id>".
+  // They are read only (no save, rename, delete or deleted cells) and never appear in the project folder; a fork copies one into the project folder.
+  const INFO = "@info/", isInfo = (n) => typeof n === "string" && n.startsWith(INFO);
+  const infoFile = (n) => { const id = n.slice(INFO.length); if (!/^[\w-]+$/.test(id)) throw new Error(`Invalid info notebook: ${n}`); return path.join(tplDir, "info", id + ".onb.html"); };
+  const readNb = (n) => (isInfo(n) ? fs.readFile(infoFile(n), "utf8") : st.read(n));
+  const READ_ONLY = "Info notebooks are read only: fork one to get your own copy";
 
   // ---- deleted cells: kept per notebook so that they can be restored later, even after a reload. Newest last in the file, at most 200.
   const MAX_TRASH = 200; let trashQueue = Promise.resolve(), lastPrune = 0;
@@ -141,7 +147,7 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
         if (!/^[\w-]+$/.test(it.id)) continue;
         let code = (await readText(path.join(tplDir, "cells", it.id + (TPL_EXT[it.type] ?? ".js")))) ?? "";
         if (it.dataset && datasets[it.dataset]) code = datasets[it.dataset].code + (code ? "\n\n" + code : ""); // sample-data items = the dataset + a table of it
-        items.push({...it, code, icon: (await readText(path.join(tplDir, "icons", it.id + ".svg"))) ?? ""});
+        items.push({...it, code, icon: (await readText(path.join(tplDir, "icons", it.id + ".svg"))) ?? "", ...((await isFile(path.join(tplDir, "info", it.id + ".onb.html"))) ? {info: true} : {})});   // info: the entry has an info notebook
       }
       return items;
     };
@@ -158,7 +164,7 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
 
   // ---- data files: like Notebook Kit, files and modules live next to the notebook; files/ works too
   async function findFile(rel, nb) { // exact path first (next to the notebook, in files/, in the project folder), then the same name in a subfolder
-    const nbDir = nb && nameOk(nb) && nb.includes("/") ? path.dirname(file(nb)) : null;   // a notebook in a subfolder: files next to it come first
+    const nbDir = nb && !isInfo(nb) && nameOk(nb) && nb.includes("/") ? path.dirname(file(nb)) : null;   // a notebook in a subfolder: files next to it come first
     const roots = [...(nbDir ? [nbDir] : []), filesDir, dir];
     for (const root of roots) {
       const exact = path.resolve(root, rel);
@@ -233,19 +239,20 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
 
   // The stand-alone page of a notebook (see export.js). `embed`: put the data files into it.
   async function exportPage(n, embed) {
-    return buildExport(parse(await st.read(n)), {compileCell, embed, dtSource: await fs.readFile(path.join(assetsDir, "datatable.js"), "utf8"), readData: (rel) => readData(rel, n), assetsDir});
+    return buildExport(parse(await readNb(n)), {compileCell, embed, dtSource: await fs.readFile(path.join(assetsDir, "datatable.js"), "utf8"), readData: (rel) => readData(rel, n), assetsDir});
   }
 
   // A copy of a notebook, titled "<title> Fork" (then "Fork 2", …); its file name follows the title like a rename does, and is a .onb notebook.
+  // The copy can be changed: a readonly attribute of the original is left out. The fork of an info notebook goes into the project folder itself.
   async function forkNotebook(from) {
-    const text = await st.read(from);
+    const text = await readNb(from);
     const stem = (x) => x.trim().replace(/\s+/g, "_").replace(/[^\p{L}\p{N}_-]+/gu, "_").replace(/_{2,}/g, "_").slice(0, 100).replace(/^[_-]+|[_-]+$/g, "");
-    const pre = from.includes("/") ? from.slice(0, from.lastIndexOf("/") + 1) : "";   // the copy stays in the folder of the original
+    const pre = !isInfo(from) && from.includes("/") ? from.slice(0, from.lastIndexOf("/") + 1) : "";   // the copy stays in the folder of the original
     const oldTitle = parse(text).title; let title = `${oldTitle} Fork`, k = 2, n = `${pre}${stem(title)}.onb`;
     while (await exists(file(n))) { title = `${oldTitle} Fork ${k++}`; n = `${pre}${stem(title)}.onb`; }
     const cut = text.search(/<script\b/), head = cut < 0 ? text : text.slice(0, cut);
     const titleHtml = title.replace(/&/g, "&amp;").replace(/</g, "&lt;");
-    const copy = head.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${titleHtml}</title>`) + (cut < 0 ? "" : text.slice(cut)); // the rest of the file is copied untouched
+    const copy = head.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${titleHtml}</title>`).replace(/(<notebook\b[^>]*?)\s+readonly(?:="[^"]*")?(?=[\s>])/, "$1") + (cut < 0 ? "" : text.slice(cut)); // the rest of the file is copied untouched
     await fs.writeFile(file(n), copy, {flag: "wx"});
     return {name: n, title, path: file(n)};
   }
@@ -325,7 +332,10 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
       if (m && method === "GET") return {status: 200, type: "text/html; charset=utf-8", body: await exportPage(decodeURIComponent(m[1]), query.get("download") === "1")};
       m = /^\/api\/notebooks\/([^/]+)\/(fork|rename)$/.exec(p); // fork: a copy titled "<title> Fork"; rename: the file takes a new name
       if (m && method === "POST") {
-        const from = decodeURIComponent(m[1]), src = file(from);
+        const from = decodeURIComponent(m[1]);
+        if (isInfo(from) && m[2] === "fork") { if (!(await isFile(infoFile(from)))) return fail(404, `No info notebook “${from}”`); return ok(await forkNotebook(from)); }
+        if (isInfo(from)) return fail(403, READ_ONLY);
+        const src = file(from);
         if (!(await exists(src))) return fail(404, `No notebook called “${from}”`);
         if (m[2] === "fork") return ok(await forkNotebook(from));
         const to = String(body.to ?? "");
@@ -339,6 +349,7 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
       if (m) {
         if (!trashDir) return fail(404, "Deleted cells are not kept in this version");
         const n = decodeURIComponent(m[1]), id = m[2] && decodeURIComponent(m[2]);
+        if (isInfo(n)) return method === "GET" ? ok([]) : fail(403, READ_ONLY);
         if (method === "GET" && !id) return ok((await readTrash(n)).reverse());
         if (method === "POST" && !id) {
           const entry = {id: crypto.randomBytes(6).toString("hex"), at: new Date().toISOString(), index: Math.max(0, Math.trunc(+body.index) || 0), cell: plainCell(body.cell)};
@@ -350,6 +361,7 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
       m = /^\/api\/notebooks\/([^/]+)$/.exec(p);
       if (m) {
         const n = decodeURIComponent(m[1]);
+        if (isInfo(n)) { if (method !== "GET") return fail(403, READ_ONLY); try { return ok({...parse(await readNb(n)), info: true}); } catch { return fail(404, `No info notebook “${n}”`); } }
         if (method === "GET") return ok(parse(await st.read(n)));
         if (method === "PUT") { await st.write(n, await notebookText(n, body)); return ok({ok: true}); }
         if (method === "DELETE") { await fs.unlink(file(n)); return ok({ok: true}); }
@@ -358,5 +370,5 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
     } catch (e) { return fail(500, e.message); }
   }
 
-  return {api, file, notebookText, compileCell, findFile, readData, listDataFiles, loadTemplates, exportPage, forkNotebook};
+  return {api, file, isInfo, notebookText, compileCell, findFile, readData, listDataFiles, loadTemplates, exportPage, forkNotebook};
 }

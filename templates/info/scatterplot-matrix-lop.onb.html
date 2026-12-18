@@ -1,0 +1,65 @@
+<!doctype html>
+<notebook theme="air" readonly>
+  <title>Scatterplot matrix</title>
+  <script id="1" type="text/markdown">
+    # Scatterplot matrix
+
+    A scatterplot matrix (SPLOM) shows every pair of numeric attributes of a dataset as a scatterplot, arranged in a grid. Row *i* and column *j* of the grid hold the scatterplot of attribute *i* against attribute *j*, so you see all pairwise relationships at once. The chart is also known as a *pairs plot* or, after John and Paul Tukey, a *draftsman's display*.
+  </script>
+  <script id="2" type="text/markdown">
+    ## Example
+
+    The Palmer penguins dataset has four body measurements of three penguin species. Each dot is one penguin, and its colour shows the species. Brush a rectangle in any cell to select penguins: the same penguins are highlighted in every other cell.
+  </script>
+  <script id="3" type="module" pinned>
+    display(Plot.plot({
+      grid: true,
+      color: {legend: true, range: ["orange", "grey", "green"]},
+      marks: [Lop.splom(penguins, {attr: ["flipper_length_mm", "culmen_length_mm", "culmen_depth_mm", "body_mass_g"], fill: "species", tip: true, diagonal: "dot"})]
+    }));
+  </script>
+  <script id="4" type="text/markdown">
+    ## How to read it
+
+    - **One cell, one pair.** Each cell is an ordinary scatterplot. Its x attribute is named below the column, and its y attribute at the left of the row.
+    - **The diagonal.** The diagonal runs from the bottom left to the top right. A cell on it would plot an attribute against itself, so it usually shows the distribution of that attribute instead, as dots, a histogram or a density curve.
+    - **Mirror image.** The cells on one side of the diagonal are the cells on the other side with x and y swapped. Many variants therefore show only one half, or put something else in the other half.
+    - **Patterns to look for.** A rising or falling band of dots shows a correlation, separate clouds show groups (clusters), and dots far from the rest are outliers. Colour by a category shows whether the groups match it.
+  </script>
+  <script id="5" type="text/markdown">
+    ## A compact variant
+
+    Here one half of the matrix shows the scatterplots, the diagonal shows histograms, and the other half shows the correlation coefficient *r* of each pair. You get the same overview with half the scatterplots.
+  </script>
+  <script id="6" type="module" pinned>
+    display(Plot.plot({
+      color: {legend: true, range: ["orange", "grey", "green"]},
+      marks: [Lop.splom(penguins, {attr: ["flipper_length_mm", "culmen_length_mm", "culmen_depth_mm", "body_mass_g"], fill: "species", parts: ["lower", "diagonal", "corr"], diagonal: "hist"})]
+    }));
+  </script>
+  <script id="7" type="text/markdown">
+    ## Strengths and limits
+
+    A scatterplot matrix is a good first look at a dataset with a few numeric attributes, because it shows every pairwise relationship without choosing pairs in advance. Linked brushing makes it much stronger: a group you select in one cell can be followed through all the others.
+
+    The number of cells grows with the square of the number of attributes, so each cell gets small. Beyond about eight attributes the matrix becomes hard to read, and parallel coordinates or a selection of attributes work better. A scatterplot matrix also shows only pairs: a relationship between three or more attributes at once stays hidden.
+  </script>
+  <script id="8" type="text/markdown">
+    ## Papers
+
+    - J. A. Hartigan (1975). Printer graphics for clustering. *Journal of Statistical Computation and Simulation* 4(3), 187–213. [doi:10.1080/00949657508810123](https://doi.org/10.1080/00949657508810123). An early use of a matrix of scatterplots.
+    - P. A. Tukey and J. W. Tukey (1981). Graphical display of data sets in 3 or more dimensions. In V. Barnett (ed.), *Interpreting Multivariate Data*. Wiley. The *draftsman's display*.
+    - R. A. Becker and W. S. Cleveland (1987). Brushing scatterplots. *Technometrics* 29(2), 127–142. [doi:10.1080/00401706.1987.10488204](https://doi.org/10.1080/00401706.1987.10488204). Linked brushing in a scatterplot matrix.
+    - M. Friendly and D. Denis (2005). The early origins and development of the scatterplot. *Journal of the History of the Behavioral Sciences* 41(2), 103–130. [doi:10.1002/jhbs.20078](https://doi.org/10.1002/jhbs.20078). The history of the scatterplot.
+    - N. Elmqvist, P. Dragicevic and J.-D. Fekete (2008). Rolling the dice: multidimensional visual exploration using scatterplot matrix navigation. *IEEE Transactions on Visualization and Computer Graphics* 14(6), 1141–1148. [doi:10.1109/TVCG.2008.153](https://doi.org/10.1109/TVCG.2008.153). Moving through the matrix with animated 3D transitions.
+  </script>
+  <script id="9" type="text/markdown">
+    ## Links
+
+    - [Scatter plot](https://en.wikipedia.org/wiki/Scatter_plot) on Wikipedia, with a section on scatterplot matrices.
+    - [Brushable scatterplot matrix](https://observablehq.com/@d3/brushable-scatterplot-matrix): the D3 example on Observable.
+    - [seaborn.pairplot](https://seaborn.pydata.org/generated/seaborn.pairplot.html): the scatterplot matrix in Python.
+    - [Palmer penguins](https://allisonhorst.github.io/palmerpenguins/): the dataset of the example.
+    - In LOP: the `Lop.splom` options are described in the chapter *Lop Charts* of the [documentation](https://pr-ju.github.io/lop/).
+  </script>
+</notebook>

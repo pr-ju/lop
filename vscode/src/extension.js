@@ -83,9 +83,10 @@ class NotebookEditorProvider {
         vscode.window.setStatusBarMessage(`Saved ${path.basename(uri.fsPath)}`, 3000);
         return {};
       },
-      async fork() {
-        const pend = await flush(); if (pend) await applyText(await core.notebookText(name, pend));
-        const r = await core.forkNotebook(name);
+      async fork({from}) {   // from: the notebook the page shows, which is this file or an info notebook ("@info/<id>", read from the extension's templates)
+        const info = core.isInfo(from);
+        if (!info) { const pend = await flush(); if (pend) await applyText(await core.notebookText(name, pend)); }
+        const r = await core.forkNotebook(info ? from : name);
         await vscode.commands.executeCommand("vscode.openWith", vscode.Uri.file(r.path), VIEW_TYPE);
         return {};
       }

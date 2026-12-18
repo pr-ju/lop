@@ -1,0 +1,61 @@
+<!doctype html>
+<notebook theme="air" readonly>
+  <title>Parallel coordinates</title>
+  <script id="1" type="text/markdown">
+    # Parallel coordinates
+
+    Parallel coordinates show data with many numeric attributes. Every attribute gets a vertical axis, the axes stand side by side, and every row of the data becomes a line that connects its values on all axes. You can therefore see many attributes at once, where a scatterplot shows only two.
+  </script>
+  <script id="2" type="text/markdown">
+    ## Example
+
+    The four body measurements of the Palmer penguins, one line per penguin, coloured by species. Drag along an axis to brush a range: the lines outside it fade. You can brush several axes, and then a line must lie in every range. Drag an axis name, or click its small arrows, to move the axis.
+  </script>
+  <script id="3" type="module" pinned>
+    display(Plot.plot({
+      color: {legend: true, range: ["orange", "grey", "green"]},
+      marks: [Lop.paracoords(penguins, {attr: ["culmen_length_mm", "culmen_depth_mm", "flipper_length_mm", "body_mass_g"], stroke: "species", tip: true})]
+    }));
+  </script>
+  <script id="4" type="text/markdown">
+    ## How to read it
+
+    - **Axes.** Every axis runs from the smallest value of its attribute at the bottom to the largest at the top.
+    - **Lines.** One line is one row. Where it crosses an axis is its value of that attribute.
+    - **Neighbouring axes.** Between two neighbouring axes you can read their relationship. Mostly parallel lines mean a positive correlation; lines that cross in an X between the axes mean a negative correlation.
+    - **Groups and outliers.** Bundles of lines that run together are groups (clusters), and a line that leaves its bundle is an outlier.
+  </script>
+  <script id="5" type="text/markdown">
+    ## The order of the axes matters
+
+    You can only compare neighbouring axes directly, so the order of the axes changes what you see. Here the same data starts with culmen depth and flipper length, which are negatively correlated: their lines cross. Flipper length and body mass, the next pair, are positively correlated: their lines run almost in parallel.
+  </script>
+  <script id="6" type="module" pinned>
+    display(Plot.plot({
+      color: {legend: true, range: ["orange", "grey", "green"]},
+      marks: [Lop.paracoords(penguins, {attr: ["culmen_depth_mm", "flipper_length_mm", "body_mass_g", "culmen_length_mm"], stroke: "species"})]
+    }));
+  </script>
+  <script id="7" type="text/markdown">
+    ## Strengths and limits
+
+    Parallel coordinates need only one more axis for every further attribute, so they stay readable with ten or more attributes. Brushing several axes is a quick way to ask questions such as "which penguins have long flippers and a shallow culmen?".
+
+    With many rows the lines overlap until the chart becomes a dark band; transparency or brushing helps. Only neighbouring axes can be compared, so you often need to try several orders. Categorical attributes fit badly on an axis: for them, parallel sets work better.
+  </script>
+  <script id="8" type="text/markdown">
+    ## Papers
+
+    - A. Inselberg (1985). The plane with parallel coordinates. *The Visual Computer* 1(2), 69–91. [doi:10.1007/BF01898350](https://doi.org/10.1007/BF01898350). The geometry of parallel coordinates.
+    - A. Inselberg and B. Dimsdale (1990). Parallel coordinates: a tool for visualizing multi-dimensional geometry. *Proceedings of the First IEEE Conference on Visualization*, 361–378. [doi:10.1109/VISUAL.1990.146402](https://doi.org/10.1109/VISUAL.1990.146402).
+    - E. J. Wegman (1990). Hyperdimensional data analysis using parallel coordinates. *Journal of the American Statistical Association* 85(411), 664–675. [doi:10.1080/01621459.1990.10474926](https://doi.org/10.1080/01621459.1990.10474926). Parallel coordinates for statistical data analysis.
+    - H. Hauser, F. Ledermann and H. Doleisch (2002). Angular brushing of extended parallel coordinates. *IEEE Symposium on Information Visualization (InfoVis 2002)*. [doi:10.1109/INFVIS.2002.1173157](https://doi.org/10.1109/INFVIS.2002.1173157). Brushing by the slope of the lines.
+  </script>
+  <script id="9" type="text/markdown">
+    ## Links
+
+    - [Parallel coordinates](https://en.wikipedia.org/wiki/Parallel_coordinates) on Wikipedia.
+    - [Parallel coordinates](https://www.data-to-viz.com/graph/parallel.html) at data-to-viz.com: when to use them and common mistakes.
+    - In LOP: the options of `Lop.paracoords` are described in the chapter *Lop Charts* of the [documentation](https://pr-ju.github.io/lop/).
+  </script>
+</notebook>

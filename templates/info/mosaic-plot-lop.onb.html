@@ -1,0 +1,61 @@
+<!doctype html>
+<notebook theme="air" readonly>
+  <title>Mosaic plot</title>
+  <script id="1" type="text/markdown">
+    # Mosaic plot
+
+    A mosaic plot shows the counts of a contingency table as areas. The first categorical attribute divides a rectangle into bands, one for each category, as wide as its count. The second attribute divides every band in the other direction, the third every piece again, and so on. In the end every tile is as large as the number of rows with its combination of categories.
+  </script>
+  <script id="2" type="text/markdown">
+    ## Example
+
+    Who survived the Titanic: the 2,201 people on board by survival, class and sex. Click a tile to select its people, or the name of a category of the first attribute to select all of its rows; Shift, Ctrl or Cmd adds or removes.
+  </script>
+  <script id="3" type="module" pinned>
+    display(Plot.plot({
+      color: {legend: true},
+      marks: [Lop.mosaic(titanic, {attr: ["survived", "class", "sex"], fill: "survived", tip: true})]
+    }));
+  </script>
+  <script id="4" type="text/markdown">
+    ## How to read it
+
+    - **Area is count.** Every tile is as large as the number of rows in it, so the whole mosaic is all the data.
+    - **Conditional proportions.** Within one band, the second division shows the proportions of the second attribute for that category alone: in the band of the survivors, how many were in which class.
+    - **Independence.** If two attributes were independent, the divisions in every band would line up straight across the bands. Steps between the bands show that the attributes depend on each other.
+  </script>
+  <script id="5" type="text/markdown">
+    ## Two attributes
+
+    With class first and survival second, every band is a class and its division shows the survival rate of that class. The steps between the bands show that survival depended on class.
+  </script>
+  <script id="6" type="module" pinned>
+    display(Plot.plot({
+      color: {legend: true},
+      marks: [Lop.mosaic(titanic, {attr: ["class", "survived"], fill: "survived", order: {class: ["1st", "2nd", "3rd", "Crew"]}, tip: true})]
+    }));
+  </script>
+  <script id="7" type="text/markdown">
+    ## Strengths and limits
+
+    A mosaic plot shows both the size of every combination and the conditional proportions, so it is a good first look at how categorical attributes depend on each other.
+
+    Areas are harder to compare than lengths, and tiles in different bands do not share a baseline. With more than three or four attributes the tiles become small and many, and the order of the attributes decides which proportions are easy to read.
+  </script>
+  <script id="8" type="text/markdown">
+    ## Papers
+
+    - J. A. Hartigan and B. Kleiner (1981). Mosaics for contingency tables. In *Computer Science and Statistics: Proceedings of the 13th Symposium on the Interface*, 268–273. Springer. [doi:10.1007/978-1-4613-9464-8_37](https://doi.org/10.1007/978-1-4613-9464-8_37). The first paper on mosaic plots.
+    - M. Friendly (1994). Mosaic displays for multi-way contingency tables. *Journal of the American Statistical Association* 89(425), 190–200. [doi:10.1080/01621459.1994.10476460](https://doi.org/10.1080/01621459.1994.10476460). Mosaic displays coloured by the residuals of a model.
+    - M. Friendly (2002). A brief history of the mosaic display. *Journal of Computational and Graphical Statistics* 11(1), 89–107. [doi:10.1198/106186002317375631](https://doi.org/10.1198/106186002317375631).
+    - H. Hofmann (2003). Constructing and reading mosaicplots. *Computational Statistics & Data Analysis* 43(4), 565–580. [doi:10.1016/S0167-9473(02)00293-1](https://doi.org/10.1016/S0167-9473(02)00293-1).
+  </script>
+  <script id="9" type="text/markdown">
+    ## Links
+
+    - [Mosaic plot](https://en.wikipedia.org/wiki/Mosaic_plot) and [contingency table](https://en.wikipedia.org/wiki/Contingency_table) on Wikipedia.
+    - [Marimekko chart](https://datavizcatalogue.com/methods/marimekko_chart.html) in the Data Visualisation Catalogue: the mosaic plot with two attributes, as used in business.
+    - [vcd](https://cran.r-project.org/package=vcd): mosaic displays in R.
+    - In LOP: the options of `Lop.mosaic` are described in the chapter *Lop Charts* of the [documentation](https://pr-ju.github.io/lop/).
+  </script>
+</notebook>

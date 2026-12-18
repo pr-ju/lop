@@ -1,0 +1,59 @@
+<!doctype html>
+<notebook theme="air" readonly>
+  <title>Parallel sets</title>
+  <script id="1" type="text/markdown">
+    # Parallel sets
+
+    Parallel sets show data with several categorical attributes. Every attribute is a row of bars, one bar for each category, as wide as the number of rows of the data in it. Ribbons connect the categories of neighbouring attributes, and a ribbon is as wide as the number of rows that have both categories. Parallel sets are the categorical counterpart of parallel coordinates: they show counts instead of single lines.
+  </script>
+  <script id="2" type="text/markdown">
+    ## Example
+
+    The 2,201 people on board the Titanic, by class, sex, age and whether they survived. Click a ribbon to select the people on that path of categories, or a bar to select everyone in that category; Shift, Ctrl or Cmd adds or removes. The selected share is drawn inside every bar and ribbon it touches. Drag an attribute name, or click its small arrows, to move it.
+  </script>
+  <script id="3" type="module" pinned>
+    display(Plot.plot({
+      marks: [Lop.parasets(titanic, {attr: ["class", "sex", "age", "survived"], tip: true})]
+    }));
+  </script>
+  <script id="4" type="text/markdown">
+    ## How to read it
+
+    - **Bars.** The bars of one attribute together are as wide as all the data, so a bar shows the share of its category.
+    - **Ribbons.** A ribbon shows how many rows go from one category to the next. Here the ribbons follow the whole path from the first attribute (the *tree* layout), so a ribbon between *sex* and *age* is, for example, the female adults of the first class.
+    - **Proportions.** Within one bar, the ribbons that leave it split its rows by the next attribute. Compare how they divide to see how strongly two attributes depend on each other.
+  </script>
+  <script id="5" type="text/markdown">
+    ## Colour by an outcome
+
+    With the outcome as the first attribute and as the colour, every ribbon keeps the colour of its outcome along the whole path. Here you can follow survivors and victims through class, sex and age. The ribbons are S-shaped (`curve: "bump"`).
+  </script>
+  <script id="6" type="module" pinned>
+    display(Plot.plot({
+      color: {legend: true},
+      marks: [Lop.parasets(titanic, {attr: ["survived", "class", "sex", "age"], fill: "survived", curve: "bump", tip: true})]
+    }));
+  </script>
+  <script id="7" type="text/markdown">
+    ## Strengths and limits
+
+    Parallel sets show how categories combine and how large every combination is, which neither a table of counts nor a bar chart shows at a glance. They work well with a few attributes of a few categories each.
+
+    The number of ribbons grows quickly with every attribute and category, and thin ribbons become hard to see. As with parallel coordinates, the order of the attributes changes the picture, and in the tree layout the first attribute dominates.
+  </script>
+  <script id="8" type="text/markdown">
+    ## Papers
+
+    - F. Bendix, R. Kosara and H. Hauser (2005). Parallel sets: visual analysis of categorical data. *IEEE Symposium on Information Visualization (InfoVis 2005)*, 133–140. [doi:10.1109/INFVIS.2005.1532139](https://doi.org/10.1109/INFVIS.2005.1532139). The first paper on parallel sets.
+    - R. Kosara, F. Bendix and H. Hauser (2006). Parallel sets: interactive exploration and visual analysis of categorical data. *IEEE Transactions on Visualization and Computer Graphics* 12(4), 558–568. [doi:10.1109/TVCG.2006.76](https://doi.org/10.1109/TVCG.2006.76).
+  </script>
+  <script id="9" type="text/markdown">
+    ## Links
+
+    - [Parallel sets](https://eagereyes.org/parallel-sets) by Robert Kosara, one of the inventors.
+    - [Parallel sets](https://www.jasondavies.com/parallel-sets/) with D3 by Jason Davies, also with the Titanic data.
+    - [Parallel sets](https://datavizcatalogue.com/methods/parallel_sets.html) in the Data Visualisation Catalogue.
+    - [Sankey diagram](https://en.wikipedia.org/wiki/Sankey_diagram) on Wikipedia: a related chart of flows.
+    - In LOP: the options of `Lop.parasets` are described in the chapter *Lop Charts* of the [documentation](https://pr-ju.github.io/lop/).
+  </script>
+</notebook>

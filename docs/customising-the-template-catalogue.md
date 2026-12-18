@@ -21,6 +21,7 @@ templates/
 ├── menu.json            sections and entries
 ├── cells/<id>.<ext>     the source of each entry
 ├── icons/<id>.svg       the icon of each entry
+├── info/<id>.onb.html   the info notebook of an entry (optional, see below)
 └── datasets/<name>.js   optional shared data (see below)
 ```
 
@@ -77,6 +78,20 @@ This is how a new example gets into the Add cell menu and into the Chart Collect
 5. **Try it.** The server reads `templates/` again whenever a menu opens, so close and reopen the menu, choose the entry, and check that the cell runs and that the chart reads well at the default cell width. No restart is needed.
 6. **Ship it.** In this repository, add a row for the entry to the catalogue tables of this README (and keep the counts in [Using the menu](the-add-cell-menu.html#using-the-menu) right). The VS Code extension copies `templates/` when it is built (`npm run package` in `vscode/`), so a new template reaches the extension with the next build.
 
+
+## Info notebooks
+
+An info notebook explains one chart of the catalogue: what it shows, how to read it, an example, the first papers and important links. It is an ordinary notebook file, `templates/info/<id>.onb.html`, named after the id of its entry in `menu.json`. If the file exists, the entry gets the **ⓘ** symbol in the Chart Collection; nothing else needs to be registered.
+
+Info notebooks are read only for everyone. The server refuses to change them, they never appear in the notebook list or the project folder, and their address is `#@info/<id>`. The bar above the cells offers **← Back** to the notebook you came from, and **Fork** makes a changeable copy in the project folder.
+
+To write or change one, work on a normal notebook and copy it into place:
+
+1. **Start from a copy:** open the info notebook and click **Fork**, or start a new notebook.
+2. **Edit it** like any notebook. The shipped ones are concise: an introduction, the example, *How to read it*, a variant, *Strengths and limits*, *Papers* (with DOI links) and *Links*.
+3. **Copy it into place** as `templates/info/<id>.onb.html` and add the word `readonly` to its `<notebook>` tag (`<notebook theme="air" readonly>`). The title in the file is the one shown, so remove the " Fork" that the fork added.
+
+Info notebooks run in the browser like any notebook, but R and Python cells do not run in them. The VS Code extension ships them with its copy of `templates/`.
 
 **Shared sample data (optional).** `menu.json` may also contain a `datasets` object, and items may list the names they `needs`. LOP then inserts the dataset cell in front of the template if no cell defines that name yet. The shipped catalogue does not use it: its templates use the Notebook Kit's built-in sample datasets.
 

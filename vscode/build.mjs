@@ -12,7 +12,7 @@ await fs.mkdir(media, {recursive: true}); await fs.mkdir(dist, {recursive: true}
 
 for (const f of ["index.html", "editor.js", "datatable.js", "dtcode.js", "exportclient.js", "lop-marks.js", "lop-data.js"]) await fs.copyFile(path.join(root, f), path.join(media, f));
 await fs.rm(path.join(media, "templates"), {recursive: true, force: true});
-await fs.cp(path.join(root, "templates"), path.join(media, "templates"), {recursive: true, filter: (s) => !s.endsWith(".html")});   // menu.json, cells/, datasets/, icons/
+await fs.cp(path.join(root, "templates"), path.join(media, "templates"), {recursive: true, filter: (s) => !s.endsWith(".html") || s.endsWith(".onb.html")});   // menu.json, cells/, datasets/, icons/, info/ (the info notebooks)
 
 import {buildLibs} from "../tools/libs.mjs";
 // the third-party files (runtime, inspector stylesheet, standard-library packages, font) are downloaded by tools/libs.mjs, which the Electron app uses too
