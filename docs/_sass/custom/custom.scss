@@ -11,3 +11,14 @@
 .nav-list-link { font-size: 0.8rem; }
 .site-title { font-size: 1.2rem; }
 .main-content ul, .main-content ol { margin-top: 0.4em; }
+
+// The sidebar stays at the left edge of the window, also in wide windows (the theme centres sidebar plus text and
+// stretches the sidebar's background to the left instead). The text column is centred in the space right of it.
+@media (min-width: 50rem) {
+  .side-bar { width: $nav-width; min-width: 0; }
+  .side-bar + .main { margin-left: $nav-width; }
+}
+@media (min-width: 66.5rem) {
+  .side-bar { width: $nav-width; min-width: 0; }
+  .side-bar + .main { margin-left: Max(#{$nav-width}, calc((100% - #{$content-width}) / 2 + #{$nav-width} / 2)); }
+}
