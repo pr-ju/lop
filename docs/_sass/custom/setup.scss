@@ -1,3 +1,5 @@
-// Layout sizes of the theme, set before its variables: a narrower sidebar (the theme's is 16.5rem), and the text column as wide as before
-$nav-width: 13rem;
+// Layout sizes of the theme, set before its variables: a narrower sidebar (the theme's is 16.5rem), and the text column as wide as before.
+// The sidebar is as wide as its longest line that does not wrap, "9. The notebook file format" (162px at 0.8rem), plus the 32px padding of a link on both
+// sides, so the space left and right of the entries is the same (14.25rem = 228px). Longer entries wrap.
+$nav-width: 14.25rem;
 $content-width: 54rem;
