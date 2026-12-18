@@ -152,7 +152,7 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 .gutter .del{position:relative}
 .gutter .del.armed{color:var(--c-ffffff, #fff)}
 .gutter .tool.off{opacity:.35;pointer-events:none}
-#gtip{position:fixed;z-index:90;display:none;width:max-content;max-width:300px;background:rgba(230,230,230,.88);color:#222;font:12px/1.35 var(--sans);padding:5px 8px;border-radius:6px;box-shadow:0 2px 8px #0003;pointer-events:none}
+#gtip{position:fixed;z-index:200;display:none;width:max-content;max-width:300px;background:rgba(230,230,230,.88);color:#222;font:12px/1.35 var(--sans);padding:5px 8px;border-radius:6px;box-shadow:0 2px 8px #0003;pointer-events:none}
 #toast{position:fixed;left:16px;bottom:16px;z-index:70;display:none;align-items:center;gap:12px;max-width:calc(100vw - 32px);background:var(--c-333333, #333);color:var(--c-ffffff, #fff);font:13px var(--sans);padding:8px 8px 8px 14px;border-radius:8px;box-shadow:0 4px 16px #0004}
 #trashfoot{margin:36px 0 0;padding:14px 0 0;border-top:1px solid var(--c-d9d9d9, #d9d9d9);font:13px var(--sans)}   /* the end of the notebook: a line, then the button */
 #footrow>button{border:1px solid var(--c-cccccc, #ccc);background:var(--c-ffffff, #fff);border-radius:4px;padding:2px 8px;font:13px var(--sans);cursor:pointer}#footrow>button:hover{background:var(--c-e9e9e9, #e9e9e9)}
@@ -1270,14 +1270,16 @@ function startResize(c, e) {   // dragging the left border of a cell moves the l
 }
 
 // ---------- cell type menu ----------
-// Tooltips of the cell buttons and the toolbar buttons: the browser's own title tooltip comes late, or not at all, over buttons in the left column (it is shown and hidden by CSS). So the title is shown here
-// after 0.5 s (at once if another one was just shown), to the right of a cell button (below a toolbar button), and the native one is switched off while the pointer is on it.
+// Tooltips of every element with a title (buttons, menus, outline, data table, …): the browser's own title tooltip comes late, or not at all, over buttons in the left column (it is shown and hidden by CSS).
+// So the title is shown here after 0.5 s (at once if another one was just shown) and the native one is switched off while the pointer is on the element. The tooltip sits to the right of a cell button,
+// below a toolbar button, and next to the pointer for everything else.
 {
   const tip = el("div"); tip.id = "gtip"; document.body.append(tip);
-  let btn = null, timer = 0, last = 0;
+  let btn = null, timer = 0, last = 0, mx = 0, my = 0;
   const hide = () => { clearTimeout(timer); tip.style.display = "none"; if (btn) { if (btn._tip != null && !btn.title) btn.title = btn._tip; btn._tip = null; btn = null; } };
+  document.addEventListener("mousemove", (e) => { mx = e.clientX; my = e.clientY; }, true);
   document.addEventListener("mouseover", (e) => {
-    const b = e.target.closest?.(".gutter button, header button");
+    const b = e.target.closest?.("[title]");
     if (b === btn) return;
     hide();
     if (!b || !b.title) return;
@@ -1285,9 +1287,12 @@ function startResize(c, e) {   // dragging the left border of a cell moves the l
     timer = setTimeout(() => {
       tip.textContent = b._tip; tip.style.display = "block";
       const r = b.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
-      const bar = !!b.closest("header");   // a toolbar button: the tooltip hangs below it; a cell button: to its right
-      tip.style.left = Math.max(4, Math.min(bar ? r.left + (r.width - w) / 2 : r.right + 8, innerWidth - w - 4)) + "px";
-      tip.style.top = Math.max(4, Math.min(bar ? r.bottom + 6 : r.top + (r.height - h) / 2, innerHeight - h - 4)) + "px";
+      let x, y;
+      if (b.closest("header") && b.tagName === "BUTTON") { x = r.left + (r.width - w) / 2; y = r.bottom + 6; }                    // a toolbar button: below it
+      else if (b.closest(".gutter") && b.tagName === "BUTTON") { x = r.right + 8; y = r.top + (r.height - h) / 2; }              // a cell button: to its right
+      else { x = mx + 12; y = my + 18; if (y + h > innerHeight - 4) y = my - h - 10; }                                          // anything else: next to the pointer
+      tip.style.left = Math.max(4, Math.min(x, innerWidth - w - 4)) + "px";
+      tip.style.top = Math.max(4, Math.min(y, innerHeight - h - 4)) + "px";
       last = Date.now();
     }, Date.now() - last < 600 ? 0 : 500);
   });
