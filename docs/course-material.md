@@ -1,10 +1,10 @@
 ---
-title: "8. Courses"
-nav_order: 9
+title: "9. Course Material"
+nav_order: 10
 ---
 <!-- A page made from README.md by tools/make-site.sh: change the README, not this file. -->
 
-# 8. Courses
+# 9. Course Material
 {: .no_toc }
 
 <details open markdown="block">

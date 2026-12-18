@@ -97,9 +97,9 @@ When you open the code with **‹›**, the Stage becomes the **Edit Stage**. Th
 
 Optional R and Python cells run next to your JavaScript cells, in one session per notebook and language. That way, R or pandas can prepare and model the data, while Plot, the Data table and the Lop charts show it. JavaScript connects the languages. One call brings a result (a table, a value or a plot) into JavaScript, for example `await R.csv("cars")` or `await Py.json("x")`, and `R.set` and `Py.set` send JavaScript data back. You can write plain R or Python cells, hybrid cells that mix the language with JavaScript, or `R` and `Py` templates inside JavaScript cells. The printed output is coloured, with p-values green or red by significance, which makes statistics output easy to read. Both languages are off by default. You switch them on when you start the server (`npm run start:all`) or in the settings of the VS Code extension. See [Data Integration with R and Python](data-integration-with-r-and-python.html).
 
-## Courses
+## Course Material
 
-If you teach with LOP, you can put the material of a course into a `courses/` folder: a content file lists the lectures, and a **Course** button gives your students one panel with the slides, videos, exercises, readings and notebooks of every lecture. The button appears only if the folder holds a course. See [Courses](courses.html).
+If you teach with LOP, you can put the material of a course into a `courses/` folder: a content file lists the lectures, and a **Course** button gives your students one panel with the slides, videos, exercises, readings and notebooks of every lecture. The button appears only if the folder holds a course. See [Course Material](course-material.html).
 
 ## VS Code extension
 
@@ -119,8 +119,8 @@ The source code of LOP is public, and LOP is free for noncommercial use (see [Li
 5. [Lop Charts](lop-charts.html)
 6. [The Data table](the-data-table.html)
 7. [Customising the template catalogue](customising-the-template-catalogue.html)
-8. [Courses](courses.html)
-9. [Data Integration with R and Python](data-integration-with-r-and-python.html)
+8. [Data Integration with R and Python](data-integration-with-r-and-python.html)
+9. [Course Material](course-material.html)
 10. [The notebook file format](the-notebook-file-format.html)
 11. [Configuration](configuration.html)
 12. [HTTP API](http-api.html)

@@ -19,7 +19,7 @@ npm run package          # builds, then creates lop-0.2.0.vsix
 
 ### Building a course into the extension
 
-If you teach with LOP, you can put the material of your course (slides, exercises, notebooks, links; see the chapter *Courses* of the main README) into the `.vsix` file. Your students then get the **Course** button without a courses folder of their own, and they do not see where the files are stored. Name your courses folder when you build:
+If you teach with LOP, you can put the material of your course (slides, exercises, notebooks, links; see the chapter *Course Material* of the main README) into the `.vsix` file. Your students then get the **Course** button without a courses folder of their own, and they do not see where the files are stored. Name your courses folder when you build:
 
 ```sh
 LOP_COURSES=~/teaching/courses npm run package

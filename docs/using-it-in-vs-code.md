@@ -36,7 +36,7 @@ To build **course material** into the file for your students, set `LOP_COURSES` 
 
 ## Shipping a course with the extension
 
-To give your students the Course button together with your slides, exercises and notebooks, build the extension with your courses folder. It has the same layout as in the [Courses](courses.html) chapter, with one folder per course:
+To give your students the Course button together with your slides, exercises and notebooks, build the extension with your courses folder. It has the same layout as in the [Course Material](course-material.html) chapter, with one folder per course:
 
 ```sh
 cd vscode
@@ -61,7 +61,7 @@ The folders are copied into the extension (`media/courses`), so the file `lop-<v
 | Editing the file elsewhere | – | Changes from the text editor, undo/redo or git appear in the notebook after a moment. |
 | R and Python cells | Flags `--rlang` and `--python` | Settings `lop.r.enabled` and `lop.python.enabled` (and `lop.r.path`, `lop.python.path`), plus the commands *Check R*, *Check Python environment* and *Set up Python environment*; see [vscode/README.md](https://github.com/pr-ju/lop/blob/main/vscode/README.md#r-and-python-cells-optional). |
 | Data folder | `FILES` | Setting `lop.filesFolder` (default `files`, relative to the workspace folder); the notebook's own folder is searched too. |
-| Courses folder | `COURSES` | Courses built into the extension, else the setting `lop.coursesFolder` (default `courses`, relative to the workspace folder); see [Shipping a course with the extension](#shipping-a-course-with-the-extension) and [Courses](courses.html). |
+| Courses folder | `COURSES` | Courses built into the extension, else the setting `lop.coursesFolder` (default `courses`, relative to the workspace folder); see [Shipping a course with the extension](#shipping-a-course-with-the-extension) and [Course Material](course-material.html). |
 
 **Commands:** *New LOP Notebook*, *Export as HTML Page…*, *Show Log* (errors from the page are written there), *Check R*, *Check Python environment*, *Set up Python environment*.
 

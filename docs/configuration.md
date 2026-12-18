@@ -23,7 +23,7 @@ Everything is configured through environment variables, all optional:
 | `NOTEBOOKS` | `./notebooks` | The folder with the notebook `.html` files. |
 | `FILES` | `./files` | The folder for data files and local modules used by `FileAttachment` and `import`. |
 | `TEMPLATES` | `./templates` | The folder with the Add cell menu catalogue. |
-| `COURSES` | `./notebooks/courses` (the `courses` folder inside `NOTEBOOKS`) | The folder with your courses (see [Courses](courses.html)). The Course button shows only if it holds a course. |
+| `COURSES` | `./notebooks/courses` (the `courses` folder inside `NOTEBOOKS`) | The folder with your courses (see [Course Material](course-material.html)). The Course button shows only if it holds a course. |
 | `RSCRIPT` | `Rscript` | The R to use for R cells (only with the `--rlang` flag; see [R](data-integration-with-r-and-python.html#r-optional)). |
 
 Two command-line flags switch on the optional languages: **`--rlang`** for R cells (if R is installed) and **`--python`** for Python cells (after `npm run setup:python`). You can combine them.
