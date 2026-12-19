@@ -2,9 +2,11 @@
 //   Lop.splom(data, {attr, fill, tip, parts, diagonal, …})   a scatterplot matrix; goes into the marks of a Plot.plot
 //   Lop.paracoords(data, {attr, stroke, tip, …})            parallel coordinates (Lop.pcp is the short name)
 //   Lop.star(data, {attr, stroke, fill, tip, …})            a star plot (parallel coordinates in a circular layout)
+//   Lop.line(data, {x, y, z, brush, tip, …})                a line chart (one line per series; hover, selection and a brush across x)
 //   Lop.parasets(data, {attr, layout, tip, …})              parallel sets (categories as bars, ribbons for the combinations)
 //   Lop.mosaic(data, {attr, split, fill, tip, …})            a mosaic plot (nested rectangles, as big as the number of rows with that path of categories)
 //   Lop.upset(data, {sets | attr, order, tip, …})                 an UpSet plot (the combinations of sets that the rows are in)
+//   Lop.linear(data, {sets | attr, fill, order, title, tip, …})  a linear diagram (every row a column, every set a line; the lines run where a row is in the set)
 //   Lop.burger(data, {sets | attr, fill, order, tip, …})        a burger chart (the combinations of sets as layered columns, as wide as they are big)
 //   Lop.plot({…})                                           like Plot.plot, and adds the plot settings the Lop marks need (no axes, the size of the matrix)
 // createLop(Plot, d3) gets the libraries of the notebook (index.html and the exported page hand them over).
@@ -1586,6 +1588,144 @@ export function createLop(Plot, d3) {
     return marks;
   }
 
+  // Lop.linear(data, {sets | attr, fill, order, minSize, limit, title, labels, tip, …}): a linear diagram (Chapman et al.; Rodgers et al.): every row is an element, drawn as one narrow column, and every
+  // set is a line (a row of the diagram). Where an element belongs to a set, the line of that set is drawn through its column. The elements are ordered by their combination of sets, so that
+  // elements in the same sets stand side by side and the lines become long runs. The sets are given as in Lop.upset and Lop.burger (the same code): sets (tests, columns with true / false, or a column
+  // that lists the sets of a row) or attr (categorical columns: every value is a set). Rows that are in no set are left out.
+  // order: how the combinations follow each other: "pattern" (default: by the first set, then the next, so that the first sets get the longest runs), "size", "degree" or "sets".
+  // fill: a column (or function) colours the elements (a run ends where the value changes), a CSS colour or nothing (every set gets a colour of Plot's colour scale).
+  // title: a column or a function of the row: the name of an element. With up to 100 elements the names stand under the columns, and the tooltip lists them.
+  // Click a run: its rows; click a column (anywhere): the elements of that combination; click the name of a set: all rows in the set; Shift / Ctrl / Cmd adds or takes away.
+  function linear(data, o = {}) {
+    const co = o.coordinator ?? (data?.isCoordinator ? data : null) ?? Coordinator(data);
+    const rows = Array.from(o.coordinator?.data ?? (data?.isCoordinator ? data.data : data) ?? []);
+    o = withDefaults(co, o, "categorical");
+    const o0 = o; o = withColor(co, o, "fill", {attrOnly: true}); const dyed = o !== o0;   // the colour of the Coordinator (dye), when the chart has none of its own
+    const {tip, axes = false, fillOpacity = 0.85, fill: fillOpt, order = "pattern", title: titleOpt} = o;
+    if (!["pattern", "size", "degree", "sets"].includes(order)) throw new Error(`Lop.linear: order "${order}" is unknown. Use "pattern" (default), "size", "degree" or "sets".`);
+    if (titleOpt != null && typeof titleOpt !== "function" && !(typeof titleOpt === "string" && rows.some((r) => r && typeof r === "object" && titleOpt in r))) throw new Error("Lop.linear: title is a column of the data or a function of the row");
+    const {fillFn, sets, groupNames, k, fvals, nv, fvIdx, fillLabel, combos: combos0, bits, setRows} = analyse(rows, {...o, order: "size", limit: o.limit ?? Infinity}, "Lop.linear");
+    const plainFill = fillOpt != null && !fillFn ? fillOpt : null, bySet = !fillFn && !plainFill;
+    const titleFn = titleOpt == null ? co.title : typeof titleOpt === "function" ? titleOpt : (r) => r?.[titleOpt];
+    const combos = [...combos0].sort((a, b) => (order === "pattern" ? (a.key < b.key ? 1 : -1) : order === "degree" ? a.in.length - b.in.length || b.rows.length - a.rows.length : order === "sets" ? a.in[0] - b.in[0] || a.in.length - b.in.length : b.rows.length - a.rows.length) || (a.key < b.key ? -1 : 1));
+    // the elements in the order of the columns: by combination, inside it by fill value; comboAt: the combination of a column
+    const elems = [], comboAt = [];
+    combos.forEach((g, i) => { for (const r of [...g.rows].sort((a, b) => fvIdx[a] - fvIdx[b])) { elems.push({r, i, v: fvIdx[r]}); comboAt.push(i); } });
+    const N = elems.length;
+    const colour = (j, v) => (plainFill ? null : fillFn ? (v < nv ? fvals[v] : null) : sets[j].name);   // null: neutral grey
+    // the runs: neighbouring elements in a set (with the same fill value)
+    const runsOf = (member) => {
+      const out = [];
+      sets.forEach((_, j) => {
+        let s = null;
+        for (let e = 0; e <= N; e++) {
+          const ok = e < N && elems[e].v !== undefined && bits[elems[e].r][j] && member(elems[e].r);
+          if (s !== null && (!ok || elems[e].v !== elems[s].v)) { out.push({j, v: elems[s].v, x1: s, x2: e}); s = null; }
+          if (ok && s === null) s = e;
+        }
+      });
+      return out;
+    };
+    const runs = runsOf(() => true).map((d, id) => ({...d, id, c: colour(d.j, d.v), n: d.x2 - d.x1}));
+    const runAt = sets.map(() => new Int32Array(N).fill(-1));
+    for (const d of runs) for (let e = d.x1; e < d.x2; e++) runAt[d.j][e] = d.id;
+    const rowsOfRun = (d) => elems.slice(d.x1, d.x2).map((e) => e.r);
+    const names = (d) => (titleFn && d.n <= 6 ? "\n" + rowsOfRun(d).map((r) => String(titleFn(rows[r]) ?? "")).join(", ") : "");
+    const text = (d) => `${sets[d.j].full}${fillFn ? `\n${fillLabel}: ${d.v < nv ? fvals[d.v] : "(no value)"}` : ""}\n${d.n} of ${rows.length} rows in this run${names(d)}`;
+    const labelled = !!titleFn && N <= 100;
+    const T = 0.25, H = 0.5;   // the line of a set is H of its row high, in the middle
+    const y1Of = (j) => -j - T - H, y2Of = (j) => -j - T, rowTop = (j) => -j;
+    const marks = [];
+    marks.push(Plot.rect([{x1: 0, x2: N, y1: -k, y2: 0}], {x1: "x1", x2: "x2", y1: "y1", y2: "y2", fill: "none", stroke: "none"}));
+    marks.push(Plot.rect(sets.map((s, j) => ({y1: -j - 1, y2: -j, g: groupNames ? s.group : j, c: bySet ? s.name : null})).filter((b) => bySet || b.g % 2 === 0), {x1: 0, x2: N, y1: "y1", y2: "y2", fill: bySet ? "c" : "currentColor", fillOpacity: bySet ? 0.1 : 0.06}));
+    const draw = (list, fill, op) => list.length && Plot.rect(list.map((d) => ({x1: d.x1, x2: d.x2, y1: y1Of(d.j), y2: y2Of(d.j), c: d.c})), {x1: "x1", x2: "x2", y1: "y1", y2: "y2", fill, fillOpacity: op, className: "lop-lr"});
+    const col = runs.filter((d) => d.c != null), neu = runs.filter((d) => d.c == null);
+    for (const d of [draw(col, "c", fillOpacity), draw(neu, plainFill ?? "currentColor", plainFill ? fillOpacity : 0.18)]) if (d) marks.push(d);
+    if (tip) marks.push(Plot.rect(runs.map((d) => ({x1: d.x1, x2: d.x2, y1: y1Of(d.j), y2: y2Of(d.j), text: text(d)})), {x1: "x1", x2: "x2", y1: "y1", y2: "y2", fill: "currentColor", fillOpacity: 0, title: "text", tip: plain(tip) ? tip : true}));
+    if (labelled) marks.push(Plot.text(elems.map((e, n) => ({x: n + 0.5, t: String(titleFn(rows[e.r]) ?? "")})), {x: "x", y: -k, text: "t", rotate: -90, textAnchor: "end", dy: 8, fontSize: 8, fill: "currentColor", fillOpacity: 0.8}));
+    const nameW = d3.max(sets, (s) => s.name.length) * 6.6 + 22, gl = groupNames ? 16 : 0;
+    if (groupNames) {   // attr: a thin line between the groups and the name of the column, turned, at the left of the names
+      const cuts = sets.map((s, j) => j).filter((j) => j > 0 && sets[j].group !== sets[j - 1].group).map((j) => ({y1: rowTop(j) - 0.02, y2: rowTop(j) + 0.02}));
+      if (cuts.length) marks.push(Plot.rect(cuts, {x1: 0, x2: N, y1: "y1", y2: "y2", fill: "currentColor", fillOpacity: 0.35}));
+      const spans = groupNames.map((t, g) => { const js = sets.map((s, j) => (s.group === g ? j : -1)).filter((j) => j >= 0); return js.length ? {x: 0, y: (rowTop(js[0]) + rowTop(js.at(-1)) - 1) / 2, t} : null; }).filter(Boolean);
+      marks.push(Plot.text(spans, {x: "x", y: "y", text: "t", rotate: -90, textAnchor: "middle", dx: -(nameW + 8), fontSize: 10, fill: "currentColor", fillOpacity: 0.55, className: "lop-bgroup"}));
+    }
+    marks.push(Plot.text(sets.map((s, j) => ({x: 0, y: rowTop(j) - 0.5, t: s.name})), {x: "x", y: "y", text: "t", textAnchor: "end", dx: -8, fontSize: 11, fontWeight: "bold", fill: "currentColor", fillOpacity: 0.75, className: "lop-uattr"}));
+    const mm = {marginTop: 8, marginRight: 10, marginBottom: labelled ? Math.min(120, d3.max(elems, (e) => String(titleFn(rows[e.r]) ?? "").length) * 4.8 + 16) : 8, marginLeft: Math.min(180, nameW) + gl};
+    if (!axes) marks.push(new TakeAxesAway(mm));
+    marks.margins = mm; marks.aspect = Math.max(0.08, k * 0.028); marks.coordinator = co; marks.dyeScale = dyed ? co.dyeScale : null;
+    marks.interact = (svg, st, {source}) => {
+      const W = +svg.getAttribute("width"), H0 = +svg.getAttribute("height"), iw = W - mm.marginLeft - mm.marginRight, ih = H0 - mm.marginTop - mm.marginBottom;
+      if (!(iw > 0 && ih > 0)) return null;
+      st.items ??= new Map();
+      const NS = "http://www.w3.org/2000/svg", layer = document.createElementNS(NS, "g");
+      layer.style.pointerEvents = "none";
+      const groups = [...svg.querySelectorAll("g.lop-lr")];
+      (groups.at(-1) ?? svg).after(layer);
+      const fills = new Map();   // the colour of a line, by set and fill value, read from the drawn rectangles (the coloured ones come first)
+      if (col.length && groups[0]) [...groups[0].querySelectorAll(":scope > rect")].forEach((e, n) => { if (col[n]) fills.set(col[n].j + "|" + col[n].v, e.getAttribute("fill")); });
+      const toSvg = (e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+      const at = (e) => {
+        const p = toSvg(e);
+        if (p.y < mm.marginTop || p.y > H0 - mm.marginBottom || p.x < 0 || p.x > W) return null;
+        const j = Math.min(k - 1, Math.floor(((p.y - mm.marginTop) / ih) * k)), u = ((p.x - mm.marginLeft) / iw) * N;
+        if (u < 0) return p.x < mm.marginLeft ? {j} : null;
+        if (u >= N) return null;
+        const id = runAt[j][Math.floor(u)];
+        return id >= 0 ? {run: id} : {i: comboAt[Math.floor(u)]};
+      };
+      const commit = () => {
+        if (!st.items.size) return co.select(source, null);
+        const picked = new Set(); for (const list of st.items.values()) for (const r of list) picked.add(r);
+        co.select(source, picked);
+      };
+      const choose = (id, list, e) => {
+        if (!co.tiers.select) return;
+        const add = e.shiftKey || e.ctrlKey || e.metaKey;
+        if (add) { if (st.items.has(id)) st.items.delete(id); else st.items.set(id, list); }
+        else if (st.items.size === 1 && st.items.has(id)) st.items.clear();
+        else { st.items.clear(); st.items.set(id, list); }
+        commit();
+      };
+      const listOf = (h) => (h?.run != null ? rowsOfRun(runs[h.run]) : h?.i != null ? combos[h.i].rows : h?.j != null ? setRows[h.j] : null), idOf = (h) => (h?.run != null ? "r" + h.run : h?.i != null ? "i" + h.i : h?.j != null ? "s" + h.j : "");
+      svg.style.cursor = "default";
+      svg.addEventListener("click", (e) => {
+        const h = at(e);
+        if (h) choose(idOf(h), listOf(h), e);
+        else if (co.tiers.select && st.items.size && !e.target.closest('g[aria-label="tip"]')) { st.items.clear(); commit(); }
+      });
+      let last = "";
+      svg.addEventListener("pointermove", (e) => {
+        if (e.buttons) return;
+        const h = at(e), id = idOf(h);
+        svg.style.cursor = id ? "pointer" : "default";
+        if (id === last) return; last = id;
+        co.setHover(listOf(h));
+      });
+      svg.addEventListener("pointerleave", () => { if (last) { last = ""; co.setHover(null); } });
+      const paint = (set, strength) => {   // the selected elements: their runs in full strength over the faded lines
+        for (const d of runsOf((r) => set.has(r))) {
+          const c = fills.get(d.j + "|" + d.v), e = document.createElementNS(NS, "rect");
+          const x1 = mm.marginLeft + (d.x1 / N) * iw, x2 = mm.marginLeft + (d.x2 / N) * iw, y1 = mm.marginTop + ((d.j + T) / k) * ih;
+          for (const [a, v] of Object.entries({x: x1, y: y1, width: Math.max(0.6, x2 - x1), height: (H / k) * ih, fill: c ?? plainFill ?? "currentColor", "fill-opacity": strength * (c || plainFill ? 1 : 0.6)})) e.setAttribute(a, v);
+          layer.append(e);
+        }
+      };
+      const restyle = () => {
+        if (st.items.size && !co.hasClause(source)) st.items.clear();
+        const sel = co.selection, hov = co.hover;
+        layer.replaceChildren();
+        for (const g of groups) g.style.fillOpacity = sel ? 0.3 : "";   // the elements that are not selected stay visible as pale colour (0.12 vanished on the grey rows for blue and green)
+        if (sel) paint(sel, 0.9);
+        if (hov) paint(hov, 1);
+      };
+      return {restyle};
+    };
+    const w = 900;
+    marks.plotOptions = {x: {axis: null, domain: [0, N]}, y: {axis: null, domain: [-k, 0]}, ...(bySet ? {color: {domain: sets.map((s) => s.name)}} : {}), width: w + mm.marginLeft + mm.marginRight, height: w * marks.aspect + mm.marginTop + mm.marginBottom, ...mm};
+    return marks;
+  }
+
   // Plot.plot with the settings the Lop marks bring along; what you write yourself wins.
   // A matrix is square, as a whole and in every cell: from a width of your own the height follows, and without a width the plot fills the space of its cell
   // and is laid out again when that space changes.
@@ -1745,6 +1885,88 @@ export function createLop(Plot, d3) {
     return new Brush(co, o);
   };
 
+  // Lop.line(data, {x, y, z, stroke, brush, tip, …}): a line chart that takes part in a Coordinator. It is a mark like Plot.line, so everything of Plot.line works (stroke, curve, marker, tip,
+  // title, strokeWidth, sort …): the data are the rows, x and y a column, a function (d, i) or an array. z (or a stroke given as a column) makes one line for every value: several series.
+  // Rows of a series must be in the order of x, as for Plot.line (or use sort: {channel: "x"}).
+  // With a Coordinator (co instead of the data): the point near the pointer is the hovered row (and its line is drawn strong in every chart that shows it), and the rows that other
+  // charts (or the table) have selected stay drawn in full strength while the rest of the lines fades; single selected rows get a dot. The chart itself brushes with a band across
+  // the x axis (brush: "x", the default; "xy" a rectangle, "y" a band across y, false none): the rows inside are the selection of this chart, as in Lop.brush.
+  // Without a Coordinator the chart brings its own: brushing and hover work in this chart alone.
+  function line(data, o = {}) {
+    const co = o.coordinator ?? (data?.isCoordinator ? data : null) ?? Coordinator(data);
+    const rows = Array.from(o.coordinator?.data ?? (data?.isCoordinator ? data.data : data) ?? []);
+    o = withDefaults(co, o, "categorical");
+    const o0 = o; o = withColor(co, o, "stroke"); const dyed = o !== o0;   // the colour of the Coordinator (dye), when the chart has none of its own
+    const {x, y, z, coordinator: _co, brush: brushMode = "x", ...rest} = o;
+    if (x == null || y == null) throw new Error("Lop.line: give x and y, for example Lop.line(data, {x: \"date\", y: \"close\"})");
+    if (!["x", "y", "xy", false, null].includes(brushMode)) throw new Error(`Lop.line: brush is "x", "y", "xy" or false, not "${brushMode}"`);
+    const has = (key) => rows.some((r) => r && typeof r === "object" && key in r);
+    const fn = (v) => (typeof v === "function" ? v : Array.isArray(v) || ArrayBuffer.isView(v) ? (d, k) => v[k] : typeof v === "string" && has(v) ? (d) => d?.[v] : plain(v) && "value" in v ? fn(v.value) : null);
+    const keyFn = fn(z !== undefined ? z : rest.stroke);   // which line a row belongs to (none: one line)
+    for (const [k, v] of Object.entries({x, y})) if (typeof v === "string" && !has(v)) throw new Error(`Lop.line: the data has no column "${v}" for ${k}.`);
+    const brushOf = (v) => (typeof v === "string" ? v : fn(v));
+    const CURVES = {linear: d3.curveLinear, step: d3.curveStep, "step-before": d3.curveStepBefore, "step-after": d3.curveStepAfter, basis: d3.curveBasis, cardinal: d3.curveCardinal, "catmull-rom": d3.curveCatmullRom, "monotone-x": d3.curveMonotoneX, "monotone-y": d3.curveMonotoneY, natural: d3.curveNatural, bump: d3.curveBumpX, "bump-x": d3.curveBumpX, "bump-y": d3.curveBumpY};
+    const curve = typeof rest.curve === "string" ? CURVES[rest.curve] ?? d3.curveLinear : d3.curveLinear;
+    const mark = Plot.line(rows, {x, y, ...(z !== undefined ? {z} : {}), ...rest});
+    const render = mark.render;
+    mark.render = function (index, scales, values) {
+      const g = render.apply(this, arguments), NS = "http://www.w3.org/2000/svg", doc = g?.ownerDocument ?? document;
+      const X = values.x, Y = values.y;
+      if (!g || !X || !Y) return g;
+      const ok = (i) => Number.isFinite(X[i]) && Number.isFinite(Y[i]);
+      const groups = new Map();   // the lines in the order Plot draws them, with the rows of each
+      for (const i of index) { const key = keyFn ? keyFn(rows[i], i) : null; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(i); }
+      const paths = [...g.querySelectorAll(":scope > path")], series = paths.length === groups.size ? [...groups.values()] : [];
+      const seriesOf = new Map(); series.forEach((s, j) => s.forEach((i) => seriesOf.set(i, j)));
+      const layer = doc.createElementNS(NS, "g"); layer.style.pointerEvents = "none"; g.append(layer);
+      const mk = d3.line().x((i) => X[i]).y((i) => Y[i]).curve(curve);
+      const restyle = () => {
+        const sel = co.selection, hov = co.hover, hot = new Set();
+        if (hov) for (const i of hov) if (seriesOf.has(i)) hot.add(seriesOf.get(i));
+        paths.forEach((p, j) => {
+          if (sel) p.style.strokeOpacity = hot.has(j) ? 0.35 : 0.12; else if (hot.has(j)) p.style.strokeOpacity = 1; else p.style.removeProperty("stroke-opacity");
+          if (hot.has(j)) p.style.strokeWidth = 2.5; else p.style.removeProperty("stroke-width");
+        });
+        layer.replaceChildren();
+        const dot = (i, r, w) => { const c = doc.createElementNS(NS, "circle"); c.setAttribute("cx", X[i]); c.setAttribute("cy", Y[i]); c.setAttribute("r", r); c.setAttribute("fill", colorOf(i)); c.setAttribute("stroke", "currentColor"); c.setAttribute("stroke-width", w); layer.append(c); };
+        const colorOf = (i) => { const p = paths[seriesOf.get(i)]; return p?.getAttribute("stroke") ?? g.getAttribute("stroke") ?? "currentColor"; };
+        if (sel) series.forEach((s, j) => {   // the selected rows of a line: runs of neighbours as a strong line, a single row as a dot
+          let run = [];
+          const flush = () => {
+            if (run.length > 1) { const p = doc.createElementNS(NS, "path"); p.setAttribute("d", mk(run)); p.setAttribute("fill", "none"); p.setAttribute("stroke", colorOf(run[0])); p.setAttribute("stroke-width", 2); p.setAttribute("stroke-linecap", "round"); p.setAttribute("stroke-linejoin", "round"); layer.append(p); }
+            else if (run.length === 1) dot(run[0], 3, 0);
+            run = [];
+          };
+          for (const i of s) { if (ok(i) && sel.has(i)) run.push(i); else flush(); }
+          flush();
+        });
+        if (hov) { let n = 0; for (const i of hov) if (seriesOf.has(i) && ok(i) && n++ < 200) dot(i, 4.5, 1.5); }
+      };
+      co.subscribe(restyle, g);
+      restyle();
+      queueMicrotask(() => {   // the pointer: the row nearest to it (within 14 px) is the hovered row
+        const svg = g.ownerSVGElement;
+        if (!svg || !co.tiers.highlight) return;
+        let mine = null;
+        const toSvg = (e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+        const set = (r) => { if (r !== mine) { mine = r; co.setHover(r == null ? null : [r]); } };
+        svg.addEventListener("pointermove", (e) => {
+          if (svg.hasAttribute("data-brushing")) return;
+          const p = toSvg(e); let best = null, bd = 14 * 14;
+          for (const i of index) if (ok(i)) { const d = (X[i] - p.x) ** 2 + (Y[i] - p.y) ** 2; if (d < bd) { bd = d; best = i; } }
+          set(best);
+        });
+        svg.addEventListener("pointerleave", () => { if (!svg.hasAttribute("data-brushing")) set(null); });
+      });
+      if (co.tiers.select) queueMicrotask(() => { const svg = g.ownerSVGElement; if (svg && !svg.__lopLine) { svg.__lopLine = true; svg.addEventListener("dblclick", (e) => { if (emptySpace(svg, e.target)) co.clear(); }); } });   // a double click in an empty space takes every selection away
+      return g;
+    };
+    const marks = [mark];
+    if (brushMode) marks.push(brush(co, {...(brushMode.includes("x") ? {x: brushOf(x)} : {}), ...(brushMode.includes("y") ? {y: brushOf(y)} : {})}));
+    marks.coordinator = co; marks.dyeScale = dyed ? co.dyeScale : null; marks.plotOptions = {};
+    return marks;
+  }
+
   // Is this element empty space in a Lop chart: the picture itself, or something that only makes a background (an outline without fill, a faint band or an empty slot)?
   const emptySpace = (svg, t) => {
     if (t === svg) return true;
@@ -1843,5 +2065,5 @@ export function createLop(Plot, d3) {
     Plot.plot = hand;
   } catch {}
 
-  return {splom, paracoords, pcp: paracoords, star, parasets, mosaic, upset, burger, highlight, brush, plot, Coordinator};
+  return {splom, paracoords, pcp: paracoords, star, line, parasets, mosaic, upset, burger, linear, highlight, brush, plot, Coordinator};
 }

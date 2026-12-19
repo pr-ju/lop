@@ -432,6 +432,12 @@
           "title": "Time and sequence",
           "items": [
             {
+              "id": "line-chart-lop",
+              "name": "Line chart (Lop)",
+              "description": "Lop.line: lines per series with hover, a brush across x and the Coordinator, with Plot's colour, legend and tooltip",
+              "type": "module"
+            },
+            {
               "id": "calendar-heatmap",
               "name": "Calendar heatmap",
               "description": "One cell per day, in weeks and weekdays",
@@ -536,6 +542,12 @@
               "id": "mosaic-plot",
               "name": "Mosaic plot",
               "description": "Two categories as rectangles, area = count",
+              "type": "module"
+            },
+            {
+              "id": "linear-diagram-lop",
+              "name": "Linear diagram (Lop)",
+              "description": "Lop.linear: every row a column, every set a line, with Plot's colour, legend, tooltip and the Coordinator",
               "type": "module"
             },
             {
@@ -998,6 +1010,7 @@
         "grouped-bar-chart",
         "stacked-bar-chart",
         "scatterplot-chart",
+        "line-chart-lop",
         "line-chart",
         "area-chart",
         "pie-chart",
@@ -1055,6 +1068,7 @@
         "mosaic-plot",
         "burger-chart-lop",
         "burger-chart",
+        "linear-diagram-lop",
         "linear-diagram",
         "waffle-chart",
         "stacked-bar-chart",
@@ -1095,6 +1109,7 @@
     {
       "title": "Time Series",
       "items": [
+        "line-chart-lop",
         "line-chart",
         "multi-series-line-chart",
         "moving-average-line-chart",

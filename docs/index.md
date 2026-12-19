@@ -69,7 +69,7 @@ The **Basic statistics** cell (`Stats(data, options)`, Add cell → Tables) comp
 
 ## Lop Charts
 
-**Lop** extends [Observable Plot](https://observablehq.com/plot/) with chart types that are essential for teaching and visual analytics: the scatterplot matrix (`Lop.splom`), parallel coordinates (`Lop.paracoords`), the star plot (`Lop.star`), parallel sets (`Lop.parasets`), the mosaic plot (`Lop.mosaic`), the UpSet plot (`Lop.upset`) and the burger chart (`Lop.burger`). Each one is not a separate drawing but a **mark**, like `Plot.dot` or `Plot.line`, that goes into the `marks` of an ordinary `Plot.plot`. As a result, the colour scale and legend, tooltips, the `fill` and `stroke` channels, titles and the other plot options work as in any Plot chart, and a Lop chart fits into the same notebook, theme and layout as the rest.
+**Lop** extends [Observable Plot](https://observablehq.com/plot/) with chart types that are essential for teaching and visual analytics: the scatterplot matrix (`Lop.splom`), parallel coordinates (`Lop.paracoords`), the star plot (`Lop.star`), the line chart (`Lop.line`), parallel sets (`Lop.parasets`), the mosaic plot (`Lop.mosaic`), the UpSet plot (`Lop.upset`) and the burger chart (`Lop.burger`) and the linear diagram (`Lop.linear`). Each one is not a separate drawing but a **mark**, like `Plot.dot` or `Plot.line`, that goes into the `marks` of an ordinary `Plot.plot`. As a result, the colour scale and legend, tooltips, the `fill` and `stroke` channels, titles and the other plot options work as in any Plot chart, and a Lop chart fits into the same notebook, theme and layout as the rest.
 
 ```js
 Plot.plot({color: {legend: true}, marks: [Lop.paracoords(penguins, {attr: ["flipper_length_mm", "body_mass_g"], stroke: "species"})]})
@@ -77,7 +77,7 @@ Plot.plot({color: {legend: true}, marks: [Lop.paracoords(penguins, {attr: ["flip
 
 Each mark brings the plot settings it needs, such as hidden axes or the size of a matrix (`Lop.plot` is `Plot.plot` with these settings). You can reorder the attributes by dragging their names. Add cell → *More examples* has a ready-to-run entry for each chart, marked *(Lop)*. The code is in `lop-marks.js`, and `createLop(Plot, d3)` passes it the libraries of the notebook.
 
-[Lop Charts](lop-charts.html) describes all seven charts, their options and the two ways to give the sets of the set charts. The Lop charts are also the basis for linked charts: if you pass a Coordinator to a Lop mark instead of the data, the chart takes part in a shared selection.
+[Lop Charts](lop-charts.html) describes all nine charts, their options and the two ways to give the sets of the set charts. The Lop charts are also the basis for linked charts: if you pass a Coordinator to a Lop mark instead of the data, the chart takes part in a shared selection.
 
 ## Linked Charts and Coordinated Interactions
 

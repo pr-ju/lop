@@ -1,0 +1,64 @@
+<!doctype html>
+<notebook theme="air" readonly>
+  <title>Linear diagram</title>
+  <script id="1" type="text/markdown">
+    # Linear diagram
+
+    A linear diagram shows sets as lines. Every element, such as a nation, a day or a penguin, is one narrow column, and every set is one horizontal line. Where an element belongs to a set, the line of that set is drawn through its column. If you look along a line, you see which elements are in the set, and if you look down a column, you see all the sets the element is in.
+  </script>
+  <script id="2" type="text/markdown">
+    ## Example
+
+    The 60 nations with the most athletes in seven sports at the Olympic Games, and the sports they sent athletes to. The columns are ordered by their combination of sports, so that nations in the same sports stand side by side and the lines become long runs. Click a line to select the nations of that run, click a column to select the nations with the same combination of sports, or click the name of a sport to select all its nations.
+  </script>
+  <script id="3" type="module" pinned>
+    const sports = ["fencing", "golf", "judo", "rowing", "sailing", "shooting", "tennis"];
+    const nations = d3.rollups(olympians.filter((d) => sports.includes(d.sport)), (v) => ({athletes: v.length, sports: new Set(v.map((d) => d.sport))}), (d) => d.nationality)
+      .sort((a, b) => d3.descending(a[1].athletes, b[1].athletes)).slice(0, 60)
+      .map(([nation, v]) => ({nation, athletes: v.athletes, ...Object.fromEntries(sports.map((s) => [s, v.sports.has(s)]))}));
+    display(Plot.plot({
+      color: {legend: true},
+      marks: [Lop.linear(nations, {sets: sports, title: "nation", tip: true})]
+    }));
+  </script>
+  <script id="4" type="text/markdown">
+    ## How to read it
+
+    - **A line is a set.** The longer its runs, the more elements are in the set. A gap is a stretch of elements that are not in it.
+    - **A column is an element.** The lines that pass through it are its sets. Elements with the same sets look the same, and they stand next to each other.
+    - **Overlap is vertical.** Two sets overlap where their lines are drawn in the same columns. To compare two sets, look for columns that have both.
+    - **Order matters.** The order of the columns decides how many separate runs a set gets. The default (`order: "pattern"`) sorts by the first set, then by the next, so the first lines are the longest and the last ones the most broken up.
+  </script>
+  <script id="5" type="text/markdown">
+    ## Categorical columns
+
+    Instead of sets you can give categorical columns. Every value of a column is a set, so each column gives a group of lines in which every element has exactly one line. The 344 penguins are columns here, coloured by species. The columns are ordered by species first, then by island and then by sex. The lines of the species are therefore long runs, the island lines are cut at the species borders, and the sex alternates inside every block, so its lines are broken up.
+  </script>
+  <script id="6" type="module" pinned>
+    display(Plot.plot({
+      color: {legend: true},
+      marks: [Lop.linear(penguins, {attr: ["species", "island", "sex"], fill: "species", tip: true})]
+    }));
+  </script>
+  <script id="7" type="text/markdown">
+    ## Strengths and limits
+
+    A linear diagram is easy to read. In the study of Chapman et al., people did most of the tasks faster with linear diagrams than with Euler diagrams, and the lines never cross or overlap, however many sets there are. It is also exact: every element is there.
+
+    It needs one column per element, so it suits tens or a few hundred elements. With more, the columns become thinner than a pixel, and only the runs are readable. The sizes of the combinations are visible only as the width of their blocks. For the sizes of the combinations, use the UpSet plot or the burger chart.
+  </script>
+  <script id="8" type="text/markdown">
+    ## Papers
+
+    - P. Chapman, G. Stapleton, J. Rodgers, L. Micallef and A. Blake (2014). Visualizing sets: an empirical comparison of diagram types. In *Diagrammatic Representation and Inference (Diagrams 2014)*, LNCS 8578, 146–160. Springer. [doi:10.1007/978-3-662-44043-8_18](https://doi.org/10.1007/978-3-662-44043-8_18). A study that compares linear diagrams with Euler diagrams and other set diagrams.
+    - J. Rodgers, G. Stapleton and P. Chapman (2015). Visualizing sets with linear diagrams. *ACM Transactions on Computer-Human Interaction* 22(6), 1–39. [doi:10.1145/2810012](https://doi.org/10.1145/2810012). The design of linear diagrams and how to order them.
+    - B. Alsallakh, L. Micallef, W. Aigner, H. Hauser, S. Miksch and P. Rodgers (2016). The state-of-the-art of set visualization. *Computer Graphics Forum* 35(1), 234–260. [doi:10.1111/cgf.12722](https://doi.org/10.1111/cgf.12722). A survey of the set visualizations, with the linear diagram among them.
+  </script>
+  <script id="9" type="text/markdown">
+    ## Links
+
+    - [Euler diagram](https://en.wikipedia.org/wiki/Euler_diagram) and [Venn diagram](https://en.wikipedia.org/wiki/Venn_diagram) on Wikipedia: the other main ways to draw sets.
+    - [UpSet](https://upset.app/): the matrix view of the same combinations, for larger numbers of elements. In LOP: *UpSet plot* and *Burger chart*.
+    - In LOP: the options of `Lop.linear` are described in the chapter *Lop Charts* of the [documentation](https://pr-ju.github.io/lop/).
+  </script>
+</notebook>

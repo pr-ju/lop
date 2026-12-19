@@ -231,7 +231,7 @@ Several charts and a Data table of the same dataset can work together: select ro
 const co = Coordinator(penguins);        // one Coordinator for one dataset
 ```
 
-Give `co` instead of the data to the charts and to the table. The charts are the **Lop Charts**. You find them in Add cell → *More examples*: the *(Lop)* versions of *Parallel coordinates*, *Star plot*, *Parallel sets*, *Mosaic plot*, *UpSet plot* and *Burger chart* under *Multivariate and flow*, and of *Scatterplot matrix* under *Basic charts*. They are built from Plot's own marks, so the colour scale, legend and tooltips work as in any Plot chart.
+Give `co` instead of the data to the charts and to the table. The charts are the **Lop Charts**. You find them in Add cell → *More examples*: the *(Lop)* versions of *Parallel coordinates*, *Star plot*, *Parallel sets*, *Mosaic plot*, *UpSet plot* and *Burger chart* and *Linear diagram* under *Multivariate and flow*, of *Scatterplot matrix* under *Basic charts* and of *Line chart* under *Time and sequence*. They are built from Plot's own marks, so the colour scale, legend and tooltips work as in any Plot chart.
 
 ```js
 display(Plot.plot({color: {legend: true}, marks: [Lop.paracoords(co, {attr: ["flipper_length_mm", "body_mass_g"], stroke: "species"})]}));
@@ -243,7 +243,7 @@ display(DataTable(co));
 **What you can do**
 
 - **Hover:** the row under the pointer is drawn strong in every chart and marked in the table. Nothing else fades; only the hovered rows change.
-- **Brush** (parallel coordinates and scatterplot matrix): drag on an axis or draw a rectangle in a cell. Drag the band or rectangle to move it, drag its edges to resize it (axes), click to remove it. Rows outside the selection fade in every chart; the table marks the selected rows and its summary charts show the selected share of every bin and category.
+- **Brush** (parallel coordinates, scatterplot matrix and line chart): drag on an axis, draw a rectangle in a cell, or drag a band across the time axis of a line chart. Drag the band or rectangle to move it, drag its edges to resize it (axes), click to remove it. Rows outside the selection fade in every chart; the table marks the selected rows and its summary charts show the selected share of every bin and category.
 - **Pick** (parallel sets, mosaic plot): click a ribbon or a tile (a path of categories), or a category bar or name; Shift, Ctrl or Cmd adds or removes it, a click on the background clears. The selected share is drawn inside every ribbon and bar it touches.
 - **Table:** click a row to select it; *Selected only* in the toolbar shows just the selected rows.
 - **Reorder:** drag an attribute name or use its arrows; the selections stay.

@@ -1,0 +1,72 @@
+<!doctype html>
+<notebook theme="air" readonly>
+  <title>Line chart</title>
+  <script id="1" type="text/markdown">
+    # Line chart
+
+    A line chart shows how a value changes along an ordered axis, most often time. Every row is a point, and the points of one series are joined by a line. The eye follows the line and reads the direction, the steepness and the turning points of the change, which no table of numbers shows as quickly.
+  </script>
+  <script id="2" type="text/markdown">
+    ## Example
+
+    The daily maximum temperature in Seattle and New York, 2012 to 2015. Colour tells the two cities apart. Move the pointer along a line: the row near it is marked and its line is drawn strong. Drag across the chart to brush a period: the rows inside stay strong, the rest fades, and the second chart, which shows the same rows, follows. A double click on an empty space clears the selection.
+  </script>
+  <script id="3" type="module" pinned>
+    const co = Coordinator(weather, {dye: "location"});
+    display(Plot.plot({
+      color: {legend: true},
+      y: {grid: true, label: "temp_max (°C)"},
+      marks: [Lop.line(co, {x: "date", y: "temp_max", tip: true})]
+    }));
+    display(Plot.plot({
+      y: {grid: true},
+      marks: [Lop.line(co, {x: "date", y: "wind", strokeWidth: 1})]
+    }));
+  </script>
+  <script id="4" type="text/markdown">
+    ## How to read it
+
+    - **Position along x is the order.** The line goes from left to right, so every point lies after the one before it. The axis must therefore be ordered, in time or in any other sequence.
+    - **Slope is the rate of change.** A steep line rises or falls fast, a flat line stays. The same data look calm or dramatic depending on the height of the chart, so compare slopes only in charts of the same shape.
+    - **One line per series.** With several series, the lines share the axes, and you can compare their levels and their timing. Colour tells the series apart. Beyond five or six lines the chart gets crowded.
+    - **Seasons and trends.** Regular waves show a season, a slow rise or fall behind the waves shows a trend. In the example the winter dips come every year, and New York has the colder winters.
+  </script>
+  <script id="5" type="text/markdown">
+    ## Monthly means
+
+    Daily values are noisy. Averaging them per month smooths the line and shows the season clearly. With only 36 points per city, a marker on every point is readable, and a curve can join them smoothly. The brush now selects whole months.
+  </script>
+  <script id="6" type="module" pinned>
+    const months = d3.flatRollup(weather, (v) => d3.mean(v, (d) => d.temp_max), (d) => d.location, (d) => +d3.utcMonth(d.date))
+      .map(([location, t, temp_max]) => ({location, date: new Date(t), temp_max}))
+      .sort((a, b) => a.date - b.date);
+    display(Plot.plot({
+      color: {legend: true},
+      y: {grid: true, label: "mean temp_max (°C)"},
+      marks: [Lop.line(months, {x: "date", y: "temp_max", stroke: "location", marker: "circle", curve: "monotone-x", tip: true})]
+    }));
+  </script>
+  <script id="7" type="text/markdown">
+    ## Strengths and limits
+
+    A line chart is the best-known way to show change over time. It shows the level, the trend, the season and the outliers at once, and it works for a few series as well as for one.
+
+    A line suggests that the value goes on between two points, which is not true for counts or for irregular measurements. Many series hide each other. And the impression depends on the aspect ratio: Cleveland's rule of banking to 45° says to choose the height so that the average slope of the line is about 45°, which makes changes of direction easy to see.
+  </script>
+  <script id="8" type="text/markdown">
+    ## Papers
+
+    - W. Playfair (1786). *The Commercial and Political Atlas*. London: Debrett. The book in which the line chart appears for the first time, with trade figures over the years. It has no DOI.
+    - W. S. Cleveland and R. McGill (1984). Graphical perception: Theory, experimentation, and application to the development of graphical methods. *Journal of the American Statistical Association* 79(387), 531–554. [doi:10.1080/01621459.1984.10478080](https://doi.org/10.1080/01621459.1984.10478080). Why position along a common scale is read more accurately than other encodings.
+    - W. S. Cleveland, M. E. McGill and R. McGill (1988). The shape parameter of a two-variable graph. *Journal of the American Statistical Association* 83(402), 289–300. [doi:10.1080/01621459.1988.10478598](https://doi.org/10.1080/01621459.1988.10478598). Banking to 45°.
+    - J. Heer and M. Agrawala (2006). Multi-scale banking to 45 degrees. *IEEE Transactions on Visualization and Computer Graphics* 12(5), 701–708. [doi:10.1109/TVCG.2006.163](https://doi.org/10.1109/TVCG.2006.163). Banking for series that have both fast and slow changes.
+  </script>
+  <script id="9" type="text/markdown">
+    ## Links
+
+    - [Line chart](https://en.wikipedia.org/wiki/Line_chart) and [time series](https://en.wikipedia.org/wiki/Time_series) on Wikipedia.
+    - [Line graph](https://datavizcatalogue.com/methods/line_graph.html) in the Data Visualisation Catalogue.
+    - [Observable Plot: line mark](https://observablehq.com/plot/marks/line): the mark that `Lop.line` is built on.
+    - In LOP: the options of `Lop.line` are described in the chapter *Lop Charts* of the [documentation](https://pr-ju.github.io/lop/).
+  </script>
+</notebook>
