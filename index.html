@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Notebooks</title>
 <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEyklEQVR4nMRXS0ijVxS+efiOz+iMmOLCaseCZZRAN127KYTCgKsuuipIEXwU6gNhXFghXbgQSncF1zItblqptovS6hQcO2XoonSEUfGBGt/xEU0y33fnnp/fTJI/IwweuNyb+zjnO985594/bnXL4la3LLcOwJttcXh4+F4ikQhjWJFMJv8pKCjoHRkZSXBtfHy8yOfz3eP45OTkv76+vjOOOzo6PI2NjeMul+s+zux7PJ6vRkdH/89kw5Vpob+/PwQljzDMk7na2tpPCgsLP4fSNqzVoblghEtJAN1A/zfAfL+9vf2DnMH6BfaHxsbGZnMGMDQ0dDcejz/HYR9/5+fnK7/fr+CxcrvdusG2bsaIbgCh2/Hxsdrb21OxWExURrD33XA4fJhqK20IcPBLdD4gV2VlZaqqqkp5vV7daJTzdgAUANbA2PMMmFL7+/vq4OCAy34A60QfTrWVLglJ62f0pLS0VFVUVGjDNEoDMhZAeXl51m/2so/z5eXlGgxBQeenaWy9DqCnp4fJc4cKioqKrnkr9GczLvvYiw72cOiD7u7uu7kw0EjvGXehnO3i4kItLCyoSCRihUFACLDNzU21uLiozs/PrfBwnfuYI9hz3xEAjAe4WbwUYWLNzc2plZUV/dueePJ7Y2NDzczM6L2mOiygJkHfS7XnTQPgHdvYMlRdXa06OztZikKpury8tBjCHaFaW1tVIBDQeWPirvVw3YAN5AKgWg5cXV1pD2iMc8FgUCeV0Ds7+6q029vbLRYODw/V8vKyBZ6laGOqyhEANpeK1zzMJKLRkpISXY4UekdpaGi4dpZgeV8QxNnZmS5BsmRjsjgXBjz0kN4z8U5PT7XHLCkxwvm1tTV92cgcqS8uLlaSwFtbWxoEE5JzAjoXBk7Fe8Z6fX1dNTc3J4+OjlxCM5OKBuvq6vQZAqRREezVVcGkJHMEbPIh6ggASLd4mJlMxVS2s7OTBJWu+fl5bZRKCXB3d1crrqmp0UmId0AD5hzKNYlQ8LnQ8yYH1h0BQJ7Knc6aN6DcpJmyurpqxVSEV65UA1kzIXSRdtFhmHriCACbfom/Cpi2SDZYVhSCoAHSXVlZqdckYZkPzBseZeM6wdqARjH+LdWeJ3ViaWkpinrmXRDk4fr6ev0Kiod8ZCQMpJ2Nc/zNhJWsJzh5GQ3IrycnJ391BEBpamr6CYm2hv5DeO+zP780ztJ8TZFhh+GQuicosLWNcvwCxifS2Ur7STY1NRVva2ubg4Ja/paYs8yoNJNwjc1+g6J876CKfs90JuM3YW9v7wt+hokyxpUAnIThsH+coP01ODj44o0BUHD4sVwicsE4CXNC9hvwT7PtzwoAir5DiwkI3mxOIjefaTGc+1bdFMDAwABD8FA8ygUAK0H2o38IHc/UTQFQ4NE3oPFPJhergFkejUavXUQcc858/+lEhPHHPOuk36VykOnp6Qcw8og1LtnNV48JZ0BaN568CyjLB6FQ6Ecn3Tn9M4KhhIxpXF5LEY7lnrB9ijnHSzkzwKIvQ/NOTEx8jEvoI3jmB9VPIP/iEdLfeHiwnrW0tLyPSysI6iN4iv/o6ur6mdi4rNK8grkCIEPkmW+GxzR3lnNMDLIVN40Azs3cjQC8dXkJAAD//zbgKocAAAAGSURBVAMAZEQRQ8m5HRwAAAAASUVORK5CYII=">   <!-- the lop rabbit -->
-<script>try { const t = localStorage.getItem("obsTheme"); if (localStorage.getItem("obsLines") === "hidden") document.documentElement.classList.add("lines-hidden"); if (!window.__OBS_VSCODE__ && (t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches))) document.documentElement.classList.add("dark"); } catch {}</script>
+<script>try { const t = localStorage.getItem("obsTheme"); if (localStorage.getItem("obsLines") === "hidden") document.documentElement.classList.add("lines-hidden"); if (!window.__OBS_VSCODE__ && (t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches))) document.documentElement.classList.add("dark"); const st = localStorage.getItem("obsStyle"); if (!window.__OBS_VSCODE__ && ["soft", "paper", "graphite"].includes(st)) document.documentElement.classList.add("st", "st-" + st); } catch {}</script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@observablehq/inspector@5/dist/inspector.css">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap">
@@ -110,7 +110,7 @@ html.tb-icons header .lbl,html.tb-icons #footrow .lbl{display:none}html.tb-icons
 #viewmenu.open{display:flex}#viewmenu .row{display:flex;align-items:center;justify-content:space-between;gap:18px}#viewmenu .seg{display:flex;border:1px solid var(--c-cccccc, #ccc);border-radius:6px;overflow:hidden}
 #viewmenu .seg button{border:0;border-radius:0;border-right:1px solid var(--c-cccccc, #ccc);background:var(--c-ffffff, #fff);padding:3px 10px;font:13px var(--sans);cursor:pointer}#viewmenu .seg button:last-child{border-right:0}
 #viewmenu [data-k=help] a{color:var(--blue);text-decoration:none}#viewmenu [data-k=help] a:hover{text-decoration:underline}
-#viewmenu .seg button.on{background:var(--c-eef2fc, #eef2fc);color:var(--blue);font-weight:600}body.vs #viewmenu [data-k=theme]{display:none}   /* in VS Code the page follows the VS Code theme */.add button:hover{background:var(--c-f3f3f3, #f3f3f3)}
+#viewmenu .seg button.on{background:var(--c-eef2fc, #eef2fc);color:var(--blue);font-weight:600}#viewmenu select{font:13px var(--sans);padding:3px 6px;border:1px solid var(--c-cccccc, #ccc);border-radius:6px;background:var(--c-ffffff, #fff);color:inherit;min-width:140px}body.vs #viewmenu :is([data-k=theme],[data-k=style]){display:none}   /* in VS Code the page follows the VS Code theme */.add button:hover{background:var(--c-f3f3f3, #f3f3f3)}
 #addchart,#lecture,#adddata{color:var(--blue);border-color:var(--c-b9c6ee, #b9c6ee)!important}#addchart.open,#lecture.open,#adddata.open{background:var(--c-eef2fc, #eef2fc)!important}
 #lecturemenu{position:fixed;left:12px;right:12px;z-index:70;display:none;flex-direction:column;background:var(--c-ffffff, #fff);border:1px solid var(--c-d6d6d6, #d6d6d6);border-radius:10px;box-shadow:0 10px 32px #0003;font:300 14px var(--sans);overflow:hidden}
 #lecturemenu.show{display:flex}
@@ -142,7 +142,8 @@ html.tb-icons header .lbl,html.tb-icons #footrow .lbl{display:none}html.tb-icons
 #list .nbt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}   /* the title above, the file name small beneath; long ones are cut with … */
 #list .nbt>span,#list small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #list small{display:block;font-size:11px;color:var(--c-888888, #888)}
-#list div:last-child{border-top:1px solid var(--c-eeeeee, #eee)}
+#list .lsth{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;margin:0;padding:6px 8px 6px 12px;background:inherit;border-bottom:1px solid var(--c-eeeeee, #eee)}#list .lsth b{font-weight:600}#list .lsth .cnt{flex:1;font-size:12px;color:var(--c-888888, #888)}   /* the head of the list: title, number of notebooks, + for a new one */
+#list .lsth button{border:0;background:none;color:var(--c-666666, #666);border-radius:5px;padding:4px;line-height:0;cursor:pointer}#list .lsth button:hover{background:var(--c-f3f3f3, #f3f3f3);color:var(--blue)}
 #list .nbdel{border:0;background:none;color:var(--c-b5b5b5, #b5b5b5);font:12px var(--sans);padding:0 4px;border-radius:4px;visibility:hidden;cursor:pointer}
 #list div:hover .nbdel{visibility:visible}#list .nbdel:hover{color:var(--c-c0392b, #c0392b)}#list .nbdel.armed{visibility:visible;background:var(--c-c0392b, #c0392b);color:var(--c-ffffff, #fff);padding:1px 7px}
 main{box-sizing:content-box;width:max(90vw,704px);max-width:calc(100% - 128px);margin:0;padding:16px 16px 40vh 112px}   /* left-aligned: the left padding holds the cell numbers and the two button columns, whose outer edge is 15px from the window's edge */
@@ -339,6 +340,42 @@ body.vs a,body.vs a:hover{color:-webkit-link}
 :root.dark .dt .cats.dim .seg:not(.hl),:root.dark .dt .cats.hasel .seg:not(.sel){color:#9aa3b5}   /* the labels of dimmed Data table categories (white on pale in light) */
 :root.dark .observablehq input:not([type=range]):not([type=checkbox]):not([type=radio]),:root.dark .observablehq select,:root.dark .observablehq textarea{background:var(--c-ffffff,#fff);color:inherit}
 :root.vst{--c-111111:color-mix(in srgb, var(--vscode-editor-background, #fff) 7%, var(--vscode-editor-foreground, #000));--c-222222:color-mix(in srgb, var(--vscode-editor-background, #fff) 13%, var(--vscode-editor-foreground, #000));--c-333333:color-mix(in srgb, var(--vscode-editor-background, #fff) 20%, var(--vscode-editor-foreground, #000));--c-444444:color-mix(in srgb, var(--vscode-editor-background, #fff) 27%, var(--vscode-editor-foreground, #000));--c-555555:color-mix(in srgb, var(--vscode-editor-background, #fff) 33%, var(--vscode-editor-foreground, #000));--c-666666:color-mix(in srgb, var(--vscode-editor-background, #fff) 40%, var(--vscode-editor-foreground, #000));--c-777777:color-mix(in srgb, var(--vscode-editor-background, #fff) 47%, var(--vscode-editor-foreground, #000));--c-888888:color-mix(in srgb, var(--vscode-editor-background, #fff) 53%, var(--vscode-editor-foreground, #000));--c-8a8a8a:color-mix(in srgb, var(--vscode-editor-background, #fff) 54%, var(--vscode-editor-foreground, #000));--c-8f8f8f:color-mix(in srgb, var(--vscode-editor-background, #fff) 56%, var(--vscode-editor-foreground, #000));--c-999999:color-mix(in srgb, var(--vscode-editor-background, #fff) 60%, var(--vscode-editor-foreground, #000));--c-aaaaaa:color-mix(in srgb, var(--vscode-editor-background, #fff) 67%, var(--vscode-editor-foreground, #000));--c-b5b5b5:color-mix(in srgb, var(--vscode-editor-background, #fff) 71%, var(--vscode-editor-foreground, #000));--c-b8b8b8:color-mix(in srgb, var(--vscode-editor-background, #fff) 72%, var(--vscode-editor-foreground, #000));--c-bbbbbb:color-mix(in srgb, var(--vscode-editor-background, #fff) 73%, var(--vscode-editor-foreground, #000));--c-cccccc:color-mix(in srgb, var(--vscode-editor-background, #fff) 80%, var(--vscode-editor-foreground, #000));--c-d3d3d3:color-mix(in srgb, var(--vscode-editor-background, #fff) 83%, var(--vscode-editor-foreground, #000));--c-d6d6d6:color-mix(in srgb, var(--vscode-editor-background, #fff) 84%, var(--vscode-editor-foreground, #000));--c-d9d9d9:color-mix(in srgb, var(--vscode-editor-background, #fff) 85%, var(--vscode-editor-foreground, #000));--c-e4e4e4:color-mix(in srgb, var(--vscode-editor-background, #fff) 89%, var(--vscode-editor-foreground, #000));--c-e6e6e6:color-mix(in srgb, var(--vscode-editor-background, #fff) 90%, var(--vscode-editor-foreground, #000));--c-e8e8e8:color-mix(in srgb, var(--vscode-editor-background, #fff) 91%, var(--vscode-editor-foreground, #000));--c-e9e9e9:color-mix(in srgb, var(--vscode-editor-background, #fff) 91%, var(--vscode-editor-foreground, #000));--c-ececec:color-mix(in srgb, var(--vscode-editor-background, #fff) 93%, var(--vscode-editor-foreground, #000));--c-eeeeee:color-mix(in srgb, var(--vscode-editor-background, #fff) 93%, var(--vscode-editor-foreground, #000));--c-f0f0f0:color-mix(in srgb, var(--vscode-editor-background, #fff) 94%, var(--vscode-editor-foreground, #000));--c-f3f3f3:color-mix(in srgb, var(--vscode-editor-background, #fff) 95%, var(--vscode-editor-foreground, #000));--c-f7f7f7:color-mix(in srgb, var(--vscode-editor-background, #fff) 97%, var(--vscode-editor-foreground, #000));--c-f7f8fa:color-mix(in srgb, var(--vscode-editor-background, #fff) 97%, var(--vscode-editor-foreground, #000));--c-f8f9fc:color-mix(in srgb, var(--vscode-editor-background, #fff) 97%, var(--vscode-editor-foreground, #000));--c-ffffff:color-mix(in srgb, var(--vscode-editor-background, #fff) 100%, var(--vscode-editor-foreground, #000))}
+/* ---------- styles (View ▸ Style): Basic is everything above; Soft cards, Paper and Graphite set the --st-* variables below, each in a light and a dark version (html.dark) ---------- */
+html.st-soft{--st-page:#f3f4f8;--st-chrome:#ffffffd9;--st-side:#f3f4f8;--st-line:#e2e4ea;--st-btn:transparent;--st-btn-bd:transparent;--st-btn-hov:#fff;--st-btn-shadow:0 1px 2px #141e3c1f;--st-field:#e9ebf1;--st-field-bd:transparent;--st-pri:var(--blue);--st-pri-fg:#fff;--st-card:#fff;--st-card-shadow:0 1px 3px #141e3c14,0 0 0 1px #141e3c0a;--st-cellline:transparent;--st-cellhov:#d5d9e3;--st-code:#f5f6f9;--st-active:#fff;--st-menu:#fff;--st-gbtn:#fff;--st-radius:8px}
+html.st-soft.dark{--st-page:#15171c;--st-chrome:#1d2026e6;--st-side:#15171c;--st-line:#2b2f37;--st-btn-hov:#2a2e37;--st-btn-shadow:0 1px 2px #0006;--st-field:#23262e;--st-pri:#4d6fd0;--st-card:#1f2229;--st-card-shadow:0 1px 3px #0005,0 0 0 1px #ffffff0a;--st-cellhov:#3a3f4a;--st-code:#191c22;--st-active:#262a33;--st-menu:#1f2229;--st-gbtn:#262a33}
+html.st-paper{--blue:#b4532a;--c-eef2fc:#f3e6dc;--c-e8eefc:#f0e0d3;--c-b9c6ee:#d9b8a5;--st-page:#fbf8f2;--st-chrome:#fbf8f2;--st-side:#f4efe4;--st-line:#e6dccb;--st-btn:transparent;--st-btn-bd:transparent;--st-btn-hov:#efe7d8;--st-btn-shadow:none;--st-field:transparent;--st-field-bd:#cfc3ad;--st-pri:#2b2620;--st-pri-fg:#fbf8f2;--st-card:transparent;--st-card-shadow:none;--st-cellline:#ece4d4;--st-cellhov:#d8ccb6;--st-code:#f4efe4;--st-active:#efe7d8;--st-menu:#fbf8f2;--st-gbtn:#fbf8f2;--st-radius:4px;--st-text:#2b2620}
+html.st-paper.dark{--blue:#e08158;--c-eef2fc:#3a2a20;--c-e8eefc:#43301f;--c-b9c6ee:#6b4a36;--st-page:#1d1a16;--st-chrome:#1d1a16;--st-side:#24201b;--st-line:#3a342b;--st-btn-hov:#2f2a23;--st-field-bd:#5a5142;--st-pri:#e9e2d4;--st-pri-fg:#1d1a16;--st-cellline:#2e2922;--st-cellhov:#4a4236;--st-code:#26221c;--st-active:#2f2a23;--st-menu:#24201b;--st-gbtn:#24201b;--st-text:#e9e2d4}
+html.st-graphite{--st-page:#fff;--st-chrome:#f6f7f9;--st-side:#f6f7f9;--st-line:#d9dde3;--st-btn:#fff;--st-btn-bd:#cfd4db;--st-btn-hov:#eef0f3;--st-btn-shadow:none;--st-field:#fff;--st-field-bd:#cfd4db;--st-pri:#2b3138;--st-pri-fg:#fff;--st-card:transparent;--st-card-shadow:0 0 0 1px #e1e4e9;--st-cellline:#e1e4e9;--st-cellhov:#c4cad3;--st-code:#f8f9fa;--st-active:#e4e8ee;--st-menu:#fff;--st-gbtn:#fff;--st-radius:6px}
+html.st-graphite.dark{--st-page:#16181c;--st-chrome:#1d2025;--st-side:#1d2025;--st-line:#30353c;--st-btn:#23272d;--st-btn-bd:#3a4048;--st-btn-hov:#2c3138;--st-field:#23272d;--st-field-bd:#3a4048;--st-pri:#e6e8eb;--st-pri-fg:#16181c;--st-card-shadow:0 0 0 1px #2c3138;--st-cellline:#2c3138;--st-cellhov:#454c56;--st-code:#1d2025;--st-active:#2a2f36;--st-menu:#1d2025;--st-gbtn:#23272d}
+/* what all three styles share */
+html.st body{background:var(--st-page)}html.st body,html.st #title{color:var(--st-text, var(--c-111111, #111))}
+html.st header{background:var(--st-chrome);border-bottom-color:var(--st-line);backdrop-filter:blur(8px)}
+html.st header button,html.st #footrow>button{background:var(--st-btn);border-color:var(--st-btn-bd);border-radius:var(--st-radius);padding:3px 9px}
+html.st header button:hover,html.st #footrow>button:hover{background:var(--st-btn-hov);box-shadow:var(--st-btn-shadow)}
+html.st header #addchart{background:var(--st-pri);color:var(--st-pri-fg);border-color:var(--st-pri)!important}html.st header #addchart:hover,html.st header #addchart.open{background:var(--st-pri)!important;filter:brightness(1.12)}
+html.st #lecture,html.st #adddata{border-color:var(--st-btn-bd)!important}html.st #lecture.open,html.st #adddata.open{background:var(--st-btn-hov)!important}
+html.st #search{background:var(--st-field);border-color:var(--st-field-bd);border-radius:var(--st-radius);padding:3px 9px}
+html.st #project,html.st #outline{background:var(--st-side);border-color:var(--st-line)}html.st #project .pjh,html.st #outline .oh{border-bottom-color:var(--st-line)}
+html.st #project .row.active{background:var(--st-active)}
+html.st :is(#viewmenu,#list,#pjmenu,#runmenu,#exportmenu,#lecturemenu){background:var(--st-menu);border-color:var(--st-line);border-radius:calc(var(--st-radius) + 2px)}
+html.st .cell{background:var(--st-card);box-shadow:var(--st-card-shadow);border-left-color:var(--st-cellline)}
+html.st .cell:hover:not(.code){border-left-color:var(--st-cellhov)}
+html.st.lines-hidden .cell:not(.code){border-left-color:transparent}html.st.lines-hidden .cell:hover:not(.code){border-left-color:var(--st-cellhov)}
+html.st .editor{background:var(--st-code)}
+html.st .gutter button{background:var(--st-gbtn);border-color:var(--st-line);border-radius:var(--st-radius)}html.st .gutter button:hover{background:var(--blue);color:#fff}html.st .gutter .tool:hover{background:var(--c-555555, #555);color:var(--c-ffffff, #fff)}html.st .gutter .del:hover{background:var(--c-c0392b, #c0392b)}
+/* Soft cards: every cell is a white card with a soft shadow; the open notebook in the panel is lifted */
+html.st-soft .cell{border-radius:10px;padding:6px 12px 6px 10px;margin-top:8px;margin-bottom:8px}
+html.st-soft #project .row.active{box-shadow:var(--st-btn-shadow);border-left-color:transparent;border-radius:6px;margin:0 6px}
+html.st-soft .editor{border-radius:6px}
+/* Paper: a serif title, thin rules, the accent in a muted terracotta */
+html.st-paper #title{font:italic 600 17px/1.3 Georgia,"Times New Roman",serif}
+html.st-paper .cellnum{font:italic 13px/1 Georgia,serif}
+html.st-paper .editor{border-radius:4px}
+html.st-paper #project .pjh b{font:700 15px Georgia,serif}
+/* Graphite: thin outlines, small monospaced cell numbers, everything else stays grey */
+html.st-graphite .cell{border-radius:0 6px 6px 0;padding:4px 10px 4px 10px;margin-top:6px;margin-bottom:6px}
+html.st-graphite .cellnum{font:11px/1 var(--mono)}html.st-graphite .cell.code .cellnum{color:var(--blue);font-weight:600}
+html.st-graphite #project .pjh b{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--c-6b7280, #6b7280)}
 </style>
 </head>
 <body>
@@ -413,8 +450,10 @@ const isProse = (c) => c.type === "text/markdown" || c.type === "text/html";
 // VS Code: always the VS Code theme.
 const pref = (key, allowed, dflt) => { try { const t = localStorage.getItem(key); return allowed.includes(t) ? t : dflt; } catch { return dflt; } };
 const MD_SIZE = {min: 10, max: 32, dflt: 16}, mdSizePref = () => { try { const n = +localStorage.getItem("obsMdSize"); return Number.isInteger(n) && n >= MD_SIZE.min && n <= MD_SIZE.max ? n : MD_SIZE.dflt; } catch { return MD_SIZE.dflt; } };
+const stylePref = () => pref("obsStyle", ["basic", "soft", "paper", "graphite"], "basic");
 const themePref = () => pref("obsTheme", ["light", "dark", "auto"], "light"), toolbarPref = () => pref("obsToolbar", ["auto", "text", "icons"], "auto"), linesPref = () => pref("obsLines", ["grey", "hidden"], "grey");
 const viewMenu = Object.assign(el("div", "", `<div class="row" data-k="theme"><span>Theme</span><div class="seg"><button data-v="light">Light</button><button data-v="dark">Dark</button><button data-v="auto" title="Follow the system">Auto</button></div></div>
+  <div class="row" data-k="style"><span>Style</span><select title="The look of the buttons, toolbars and cells; each style has a light and a dark version"><option value="basic">Basic</option><option value="soft">Soft cards</option><option value="paper">Paper</option><option value="graphite">Graphite</option></select></div>
   <div class="row" data-k="lines"><span>Cell Marker</span><div class="seg"><button data-v="grey" title="The grey line at the left of every cell is always there">Always</button><button data-v="hidden" title="No line at the left of a cell until you hover it">On hover</button></div></div>
   <div class="row" data-k="toolbar"><span>Toolbar</span><div class="seg"><button data-v="auto" title="Text while there is room, icons when the window is narrow">Auto</button><button data-v="text">Icons + text</button><button data-v="icons">Icons</button></div></div>
   <div class="row" data-k="mdsize"><span>Text size</span><div class="seg"><button data-v="down" title="Smaller text in Markdown cells (headings follow)">A−</button><button data-v="reset" class="val" title="Back to the standard size">16 px</button><button data-v="up" title="Larger text in Markdown cells (headings follow)">A+</button></div></div>
@@ -424,12 +463,16 @@ function renderView() {
   document.documentElement.classList.toggle("lines-hidden", linesPref() === "hidden");
   const size = mdSizePref(); document.documentElement.style.setProperty("--md-size", size + "px"); viewMenu.querySelector("[data-k=mdsize] .val").textContent = size + " px";
   viewMenu.querySelector("[data-k=mdsize] [data-v=down]").disabled = size <= MD_SIZE.min; viewMenu.querySelector("[data-k=mdsize] [data-v=up]").disabled = size >= MD_SIZE.max;
+  viewMenu.querySelector("[data-k=style] select").value = stylePref();
   for (const [k, v] of [["theme", themePref()], ["lines", linesPref()], ["toolbar", toolbarPref()]]) viewMenu.querySelectorAll(`[data-k=${k}] button`).forEach((b) => b.classList.toggle("on", b.dataset.v === v));
 }
 function applyTheme() {
   const b = document.body, hc = b.classList.contains("vscode-high-contrast") && !b.classList.contains("vscode-high-contrast-light"), p = themePref();
   const dark = VS ? b.classList.contains("vscode-dark") || hc : p === "dark" || (p === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.classList.toggle("dark", dark); document.documentElement.classList.toggle("vst", !!VS);
+  const st = VS ? "basic" : stylePref(), root = document.documentElement;   // VS Code: always Basic, in the colours of the VS Code theme
+  for (const k of ["soft", "paper", "graphite"]) root.classList.toggle("st-" + k, st === k);
+  root.classList.toggle("st", st !== "basic");
   renderView();
 }
 function fitToolbar() {   // "Auto": labels stay while the toolbar fits on one row, otherwise the buttons shrink to icons
@@ -449,6 +492,7 @@ viewMenu.addEventListener("click", (e) => {
   try { localStorage.setItem({theme: "obsTheme", lines: "obsLines", toolbar: "obsToolbar"}[b.closest(".row").dataset.k], b.dataset.v); } catch {}
   applyTheme(); fitToolbar();
 });
+viewMenu.querySelector("[data-k=style] select").addEventListener("change", (e) => { try { localStorage.setItem("obsStyle", e.target.value); } catch {} applyTheme(); fitToolbar(); });
 document.addEventListener("mousedown", (e) => { if (viewMenu.classList.contains("open") && !viewMenu.contains(e.target) && !e.target.closest("#viewbtn")) toggleView(false); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && viewMenu.classList.contains("open")) toggleView(false); });
 addEventListener("resize", fitToolbar); document.fonts?.ready.then(fitToolbar);
@@ -2073,7 +2117,16 @@ async function deleteNotebook(n) {
 async function refreshList() {
   let list = await api("notebooks").catch((e) => ({error: e.message})); const box = $("#list");
   if (!Array.isArray(list)) { status("Could not list notebooks: " + (list.error ?? "unexpected response")); list = []; }
-  box.replaceChildren();
+  // the head stays at the top while the list scrolls: its + makes a new notebook, so it is never at the end of a long list
+  const head = el("p", "lsth", `<b>Notebooks</b><span class="cnt">${list.length}</span><button title="New notebook"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>`);
+  head.querySelector("button").onclick = async () => {
+    const t = prompt("Notebook title"), stem = t && fileNameOf(t).replace(/\.onb$/i, "");
+    if (!stem) return;
+    const n = stem + ".onb";                                   // every new notebook is a .onb notebook: <title>.onb.html
+    await api("notebooks/" + encodeURIComponent(n), {method: "PUT", body: {title: t.trim(), cells: [{type: "module", value: "1 + 2", pinned: true}]}});
+    box.classList.remove("open"); await refreshList(); open(n);
+  };
+  box.replaceChildren(head);
   for (const nb of list) {
     const row = el("div", "", `<span class="nbt"><span>${esc(nb.title)}</span>${nb.title === nb.name ? "" : `<small>${esc(nb.name)}</small>`}</span>`);
     row.title = nb.name;
@@ -2090,15 +2143,6 @@ async function refreshList() {
     row.onmouseleave = disarm; row.append(del);
     box.append(row);
   }
-  const add = el("div", "", "<b>+ New notebook</b>");
-  add.onclick = async () => {
-    const t = prompt("Notebook title"), stem = t && fileNameOf(t).replace(/\.onb$/i, "");
-    if (!stem) return;
-    const n = stem + ".onb";                                   // every new notebook is a .onb notebook: <title>.onb.html
-    await api("notebooks/" + encodeURIComponent(n), {method: "PUT", body: {title: t.trim(), cells: [{type: "module", value: "1 + 2", pinned: true}]}});
-    box.classList.remove("open"); await refreshList(); open(n);
-  };
-  box.append(add);
   return list;
 }
 
