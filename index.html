@@ -2067,8 +2067,8 @@ async function deleteNotebook(n) {
   if (!current) return;
   $("#list").classList.remove("open");
   if (rest.length) return open(rest[0].name);
-  await api("notebooks/Untitled", {method: "PUT", body: {title: "Untitled", cells: [{type: "module", value: "1 + 2", pinned: true}]}});   // never leave the editor without a notebook
-  await refreshList(); open("Untitled");
+  await api("notebooks/Untitled.onb", {method: "PUT", body: {title: "Untitled", cells: [{type: "module", value: "1 + 2", pinned: true}]}});   // never leave the editor without a notebook
+  await refreshList(); open("Untitled.onb");
 }
 async function refreshList() {
   let list = await api("notebooks").catch((e) => ({error: e.message})); const box = $("#list");
@@ -2092,9 +2092,10 @@ async function refreshList() {
   }
   const add = el("div", "", "<b>+ New notebook</b>");
   add.onclick = async () => {
-    const n = prompt("File name (letters, numbers, - and _)");
-    if (!n || !/^[\w-]+$/.test(n)) return;
-    await api("notebooks/" + encodeURIComponent(n), {method: "PUT", body: {title: n, cells: [{type: "module", value: "1 + 2", pinned: true}]}});
+    const t = prompt("Notebook title"), stem = t && fileNameOf(t).replace(/\.onb$/i, "");
+    if (!stem) return;
+    const n = stem + ".onb";                                   // every new notebook is a .onb notebook: <title>.onb.html
+    await api("notebooks/" + encodeURIComponent(n), {method: "PUT", body: {title: t.trim(), cells: [{type: "module", value: "1 + 2", pinned: true}]}});
     box.classList.remove("open"); await refreshList(); open(n);
   };
   box.append(add);
@@ -2294,8 +2295,8 @@ $("#fork").onclick = async () => {
 // are not accepted in the title at all; the user is only told about those, never about the file name.
 const BLOCKED = VS ? /(?!)/g : /[\\/:*?"<>|#%.\u0000-\u001f]/g;   // no dot at all (so no ".html" either); in VS Code the title is just a title
 const fileNameOf = (title) => title.trim().replace(/\s+/g, "_").replace(/[^\p{L}\p{N}_-]+/gu, "_").replace(/_{2,}/g, "_").slice(0, 100).replace(/^[_-]+|[_-]+$/g, "");
-// A notebook whose file name ends in ".onb" (every fork does) keeps that ending when it is renamed: Penguin_study_v2.onb.html
-const fileNameFor = (title) => { const f = fileNameOf(title).replace(/\.onb$/i, ""); return f && f + (/\.onb$/.test(name ?? "") ? ".onb" : ""); };
+// The file name for a title: every notebook that is created, forked or renamed is a .onb notebook (Penguin study v2 -> Penguin_study_v2.onb.html)
+const fileNameFor = (title) => { const f = fileNameOf(title).replace(/\.onb$/i, ""); return f && f + ".onb"; };
 // A refused letter never enters the title. It is shown for a moment in red, at the place where it was typed, and named in a bubble under it.
 const titleEl = $("#title"), flashEl = $("#titleflash"), tipEl = $("#titletip"); let flashTimer;
 const endFlash = () => { clearTimeout(flashTimer); flashEl.hidden = tipEl.hidden = true; titleEl.classList.remove("flashing"); };
@@ -2521,9 +2522,10 @@ if (APP) {
   const fail = (r) => { if (r?.error) { status(r.error); return true; } return false; };
   async function newNotebook(dir) {
     askName(dir, "Untitled", async (v) => {
-      const n = join(dir, v.replace(/\.html$/i, ""));
+      const stem = fileNameOf(v.replace(/(\.onb)?\.html$/i, "")).replace(/\.onb$/i, ""); if (!stem) return status("The name needs a letter or a digit");
+      const n = join(dir, stem + ".onb");                     // the file name follows the title and is a .onb notebook: <title>.onb.html
       if (entries.some((e) => e.path.toLowerCase() === nbPath(n).toLowerCase())) return status(`“${v}” already exists`);
-      const r = await api("notebooks/" + encodeURIComponent(n), {method: "PUT", body: {title: v, cells: [{type: "module", value: "1 + 2", pinned: true}]}});
+      const r = await api("notebooks/" + encodeURIComponent(n), {method: "PUT", body: {title: v.replace(/(\.onb)?\.html$/i, ""), cells: [{type: "module", value: "1 + 2", pinned: true}]}});
       if (fail(r)) return;
       await refresh(true); openNotebook(n);
     });
@@ -2569,7 +2571,7 @@ if (APP) {
     if (e.kind === "file") items.push(["Insert into the notebook", () => insertFile(e.path)], "-");
     items.push(["Rename", () => {
       const r2 = tree.querySelector(`.row[data-path="${CSS.escape(e.path)}"]`); if (!r2) return;
-      askName(null, e.kind === "notebook" ? baseOf(e.path).slice(0, -5) : baseOf(e.path), (v) => move(e.path, join(parentOf(e.path), e.kind === "notebook" ? v.replace(/\.html$/i, "") + ".html" : v)), r2);
+      askName(null, e.kind === "notebook" ? baseOf(e.path).slice(0, -5) : baseOf(e.path), (v) => move(e.path, join(parentOf(e.path), e.kind === "notebook" ? v.replace(/(\.onb)?(\.html)?$/i, "") + ".onb.html" : v)), r2);   // a notebook keeps (or gets) the .onb.html ending
     }]);
     if (e.kind === "notebook") items.push(["Duplicate", async () => { const r = await api("notebooks/" + encodeURIComponent(e.path.slice(0, -5)) + "/fork", {method: "POST", body: {}}); if (!fail(r)) { await refresh(true); } }]);
     items.push(["Reveal in " + (navigator.platform.startsWith("Mac") ? "Finder" : "the file manager"), null, "reveal"]);
