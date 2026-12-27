@@ -255,6 +255,21 @@ exports.run = async () => {
   const page1 = fs.readFileSync(exported, "utf8");
   assert.ok(page1.includes('id="nb-data"') && page1.includes("<title>Untitled 1</title>"), "the export is a stand-alone page");
   console.log("ok  New Observable Notebook and Export as HTML");
+  // Print / Save as PDF: the print page is written to a temporary file and handed to the browser, from the command and from the page's Export menu
+  let opened = null; api.hooks.openExternal = async (u) => ((opened = u), true);
+  await vscode.commands.executeCommand("lop.printPdf");
+  await until("the command writes the print page and opens it", () => opened);
+  const printed = fs.readFileSync(opened.fsPath, "utf8");
+  assert.ok(opened.fsPath.endsWith("Untitled-1.print.html") && printed.includes('"print":{') && printed.includes("startPrint"), "the page has the print settings and the print script");
+  opened = null;
+  await api.evalIn(vscode.Uri.file(fresh), "document.querySelector('#exportbtn').click(); document.querySelector('#exportmenu [data-k=print]').click()");
+  await until("the Export menu prints too", () => opened);
+  assert.strictEqual(await api.evalIn(vscode.Uri.file(fresh), "[...document.querySelectorAll('#exportmenu [data-k]')].map((e) => e.dataset.k).join()"), "notebook,download,print", "no preview link in VS Code");
+  const copy = path.join(ws, "copy.onb.html"); api.hooks.saveDialog = async () => vscode.Uri.file(copy);
+  await api.evalIn(vscode.Uri.file(fresh), "document.querySelector('#exportbtn').click(); document.querySelector('#exportmenu [data-k=notebook]').click()");
+  await until("the notebook file is exported", () => fs.existsSync(copy) && fs.readFileSync(copy, "utf8") === fs.readFileSync(fresh, "utf8"));
+  api.hooks.openExternal = null;
+  console.log("ok  Print / Save as PDF");
   // ---- the Notebook Kit's built-in sample datasets: plain variables in every notebook (local copies in media/datasets)
   const dsFile = path.join(nbDir, "datasets.onb.html"), dsUri = vscode.Uri.file(dsFile);
   fs.writeFileSync(dsFile, `<!doctype html>\n<notebook theme="air">\n  <title>Datasets</title>\n${[b("penguins", "penguins.length"), b("pizza", "pizza.length")].map((c, i) => cell("module", c, " pinned").replace('id="X"', `id="${i + 1}"`)).join("\n")}\n</notebook>\n`);

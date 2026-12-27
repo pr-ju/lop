@@ -114,3 +114,6 @@ for (const p of done) {
   if (p.error) fail(p.c, p.error);
   else define(p.c, p.c, p.fn);
 }
+
+// Export ▸ Print / Save as PDF: the notebook keeps running out of view, and exportprint.js copies it into pages (with an options panel)
+if (D.print) (await import(URL.createObjectURL(new Blob([D.printjs], {type: "text/javascript"})))).startPrint(D.print, nb);

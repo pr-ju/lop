@@ -59,6 +59,11 @@
         "category": "LOP"
       },
       {
+        "command": "lop.printPdf",
+        "title": "Print / Save as PDF…",
+        "category": "LOP"
+      },
+      {
         "command": "lop.showOutput",
         "title": "Show Log",
         "category": "LOP"
@@ -96,6 +101,10 @@
       "commandPalette": [
         {
           "command": "lop.exportHtml",
+          "when": "activeCustomEditorId == lop.notebook"
+        },
+        {
+          "command": "lop.printPdf",
           "when": "activeCustomEditorId == lop.notebook"
         }
       ]

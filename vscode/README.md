@@ -17,7 +17,7 @@ The file stays plain Notebook Kit HTML, so saving, undo/redo, the dirty marker, 
 2. Open a `*.onb.html` or `*.onb` file. The extension is the default editor for both; **Reopen Editor With… → Text Editor** shows the raw file.
 3. Command Palette → **Create: New LOP Notebook** (also in File ▸ New File… and the Explorer's folder menu) creates `Untitled-1.onb.html` in the workspace folder and opens it.
 
-Commands: *New LOP Notebook*, *Export as HTML Page…* (a stand-alone page with the data files embedded), *Show Log*.
+Commands: *New LOP Notebook*, *Export as HTML Page…* (a stand-alone page with the data files embedded), *Print / Save as PDF…*, *Show Log*. The last two are also in the **Export** menu of the notebook (the HTML page as **Standalone HTML page**), which can save a copy of the **Notebook file** too. *Print / Save as PDF…* writes a print preview to a temporary file and opens it in your default browser, where you choose the layout and print or save a PDF; it needs an internet connection.
 
 ## Cells: buttons, side by side, undo
 

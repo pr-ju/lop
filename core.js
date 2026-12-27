@@ -301,8 +301,9 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
   }
 
   // The stand-alone page of a notebook (see export.js). `embed`: put the data files into it.
-  async function exportPage(n, embed) {
-    return buildExport(parse(await readNb(n)), {compileCell, embed, dtSource: await fs.readFile(path.join(assetsDir, "datatable.js"), "utf8"), readData: (rel) => readData(rel, n), assetsDir});
+  // `print`: the print preview (Export ▸ Print / Save as PDF): {code: indexes of the cells whose code is open in the editor, w: the notebook's width there}
+  async function exportPage(n, embed, print = null) {
+    return buildExport(parse(await readNb(n)), {compileCell, embed, print: print && {...print, name: n}, dtSource: await fs.readFile(path.join(assetsDir, "datatable.js"), "utf8"), readData: (rel) => readData(rel, n), assetsDir});
   }
 
   // A copy of a notebook, titled "<title> Fork" (then "Fork 2", …); its file name follows the title like a rename does, and is a .onb notebook.
@@ -394,7 +395,8 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
         })));
       }
       let m = /^\/api\/export\/([^/]+)$/.exec(p);
-      if (m && method === "GET") return {status: 200, type: "text/html; charset=utf-8", body: await exportPage(decodeURIComponent(m[1]), query.get("download") === "1")};
+      if (m && method === "GET") return {status: 200, type: "text/html; charset=utf-8", body: query.get("notebook") === "1" ? await readNb(decodeURIComponent(m[1])) : await exportPage(decodeURIComponent(m[1]), query.get("download") === "1",
+        query.get("print") === "1" ? {code: (query.get("code") ?? "").split(",").filter((x) => /^\d+$/.test(x)).map(Number), w: Math.min(3000, Math.max(300, +query.get("w") || 1000))} : null)};
       m = /^\/api\/notebooks\/([^/]+)\/(fork|rename)$/.exec(p); // fork: a copy titled "<title> Fork"; rename: the file takes a new name
       if (m && method === "POST") {
         const from = decodeURIComponent(m[1]);

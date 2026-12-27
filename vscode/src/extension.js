@@ -2,6 +2,7 @@
 // The page talks to this file with messages where it would otherwise use HTTP; the answers come from the same core.js that server.js uses.
 import * as vscode from "vscode";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import {createCore, pruneTrash} from "../../core.js";
@@ -14,6 +15,37 @@ const norm = (t) => t.replace(/\r\n/g, "\n");      // a file with Windows line e
 const editors = new Map();                          // document uri -> {name, core, flush, applyText, send, ...}
 let output, langs;
 const hooks = {};                                   // tests replace dialogs here
+const openExternal = (uri) => (TEST && hooks.openExternal ? hooks.openExternal(uri) : vscode.env.openExternal(uri));
+
+// ---- Export: the notebook is saved into the document first, so the page shows the current state
+async function freshPage(ed, print) {
+  const pend = await ed.flush(); if (pend) await ed.core.api("PUT", "/api/notebooks/" + encodeURIComponent(ed.name), pend);
+  return ed.core.exportPage(ed.name, true, print);
+}
+async function exportHtml(ed) {
+  const uri = await saveDialog({defaultUri: vscode.Uri.file(path.join(ed.dir, ed.name.replace(/\.onb$/, "") + ".html")), filters: {"HTML page": ["html"]}, saveLabel: "Export"});
+  if (!uri) return;
+  await vscode.workspace.fs.writeFile(uri, Buffer.from(await freshPage(ed), "utf8"));
+  vscode.window.showInformationMessage(`Exported ${path.basename(uri.fsPath)} — a stand-alone page with the data files embedded.`);
+}
+// a copy of the notebook file, to hand on
+async function exportNotebook(ed) {
+  const uri = await saveDialog({defaultUri: vscode.Uri.file(path.join(ed.dir, ed.name.replace(/\.onb$/, "") + "_copy.onb.html")), filters: {"Observable notebook": ["onb.html"]}, saveLabel: "Export"});
+  if (!uri) return;
+  const pend = await ed.flush(); if (pend) await ed.core.api("PUT", "/api/notebooks/" + encodeURIComponent(ed.name), pend);
+  await vscode.workspace.fs.writeFile(uri, Buffer.from(ed.document.getText(), "utf8"));
+  vscode.window.showInformationMessage(`Exported ${path.basename(uri.fsPath)}`);
+}
+// Print / Save as PDF: a webview cannot print, so the print preview is written to a temporary folder and opened in the default browser
+let printDir = null;
+async function printPdf(ed, {code, w}) {
+  const page = await freshPage(ed, {code: (code ?? []).filter(Number.isInteger), w: Math.min(3000, Math.max(300, +w || 1000))});
+  if (!printDir || !fs.existsSync(printDir)) printDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), "lop-print-"));
+  const file = path.join(printDir, ed.name.replace(/\.onb$/, "") + ".print.html");
+  await fs.promises.writeFile(file, page);
+  if (!(await openExternal(vscode.Uri.file(file)))) throw new Error(`The browser did not open. The page is in ${file}`);
+  vscode.window.setStatusBarMessage("The print preview opens in your browser", 5000);
+}
 const saveDialog = (o) => (TEST && hooks.saveDialog ? hooks.saveDialog(o) : vscode.window.showSaveDialog(o));
 
 const lastPrune = new Map();   // deleted cells are removed for real after 30 days; checked at most once every 6 hours per folder
@@ -86,6 +118,10 @@ class NotebookEditorProvider {
         if (!uri) return {};
         await vscode.workspace.fs.writeFile(uri, Buffer.from(text, "utf8"));
         vscode.window.setStatusBarMessage(`Saved ${path.basename(uri.fsPath)}`, 3000);
+        return {};
+      },
+      async export({kind, code, w}) {   // the Export menu of the page
+        if (kind === "print") await printPdf(entry, {code, w}); else if (kind === "notebook") await exportNotebook(entry); else await exportHtml(entry);
         return {};
       },
       async openCourseFile({course, file}) {   // a file or notebook of a course (the page cannot show it): notebooks open in this editor, anything else in its default app
@@ -205,11 +241,12 @@ export function activate(context) {
     }),
     vscode.commands.registerCommand("lop.exportHtml", async () => {
       const ed = currentEditor(); if (!ed) return vscode.window.showInformationMessage("Open a notebook in the LOP Notebook editor first.");
-      const pend = await ed.flush(); if (pend) await ed.core.api("PUT", "/api/notebooks/" + encodeURIComponent(ed.name), pend);
-      const uri = await saveDialog({defaultUri: vscode.Uri.file(path.join(ed.dir, ed.name.replace(/\.onb$/, "") + ".html")), filters: {"HTML page": ["html"]}, saveLabel: "Export"});
-      if (!uri) return;
-      await vscode.workspace.fs.writeFile(uri, Buffer.from(await ed.core.exportPage(ed.name, true), "utf8"));
-      vscode.window.showInformationMessage(`Exported ${path.basename(uri.fsPath)} — a stand-alone page with the data files embedded.`);
+      await exportHtml(ed);
+    }),
+    // the page knows which code is open and how wide it is, so the command asks it to start the printing
+    vscode.commands.registerCommand("lop.printPdf", () => {
+      const ed = currentEditor(); if (!ed) return vscode.window.showInformationMessage("Open a notebook in the LOP Notebook editor first.");
+      ed.send({type: "print"});
     })
   );
   // what the extension tests use to look into an open notebook page (only with OBS_LOCAL_TEST=1)
@@ -219,4 +256,4 @@ export function activate(context) {
     evalIn: async (uri, code) => { const e = editors.get(uri.toString()); const r = await e.ask({type: "eval", code}, 15000); if (!r) throw new Error("no answer from the page"); if (r.error) throw new Error(r.error); return r.value; }
   } : undefined;
 }
-export function deactivate() {}
+export function deactivate() { if (printDir) fs.rmSync(printDir, {recursive: true, force: true}); }

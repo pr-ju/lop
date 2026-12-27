@@ -31,6 +31,7 @@ nav_order: 15
 | `dtcode.js` | Rewrites the options and first argument of a `DataTable(…)` call in a cell's source while preserving the rest of the code and its comments. |
 | `editor.js` | Syntax highlighting and completion sources. Pure logic with no DOM, so it can be tested in Node. |
 | `export.js`, `exportclient.js` | Build the stand-alone page for **Export**: `export.js` compiles the cells and writes the HTML, `exportclient.js` is the small runtime that is inlined into it. |
+| `exportprint.js` | The print preview for **Print / Save as PDF**: the options panel, the copy of the notebook prepared for paper, and the page layout with Paged.js. It is inlined into the export page only when printing. |
 | `format.js` | Reads and writes the Notebook Kit HTML format. |
 | `ojs.js` | Converts classic Observable JavaScript cells to the Notebook Kit syntax. |
 | `imports.js` | Rewrites `import` declarations (`npm:`, `jsr:`, URLs, local modules). |

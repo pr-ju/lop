@@ -137,8 +137,9 @@ http.createServer(async (req, res) => {
     if (p.startsWith("/api/")) {
       const body = req.method === "POST" || req.method === "PUT" ? await readJSON(req) : {};
       const r = await core.api(req.method, p, body, url.searchParams);
-      if (r.type) { // the notebook as a stand-alone page: ?download=1 embeds the data files and sends it as a file
-        const n = decodeURIComponent(p.split("/").pop()).split("/").pop(), download = url.searchParams.get("download") === "1";
+      if (r.type) { // the notebook as a stand-alone page: ?download=1 embeds the data files and sends it as a file; ?notebook=1 sends the notebook file itself
+        const full = decodeURIComponent(p.split("/").pop()).split("/").pop(), notebook = url.searchParams.get("notebook") === "1";
+        const n = notebook ? full : full.replace(/\.onb$/, ""), download = notebook || url.searchParams.get("download") === "1";   // X.onb.html is the notebook, X.html its page
         res.writeHead(r.status, {"content-type": r.type, "cache-control": "no-store", ...(download ? {"content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(n)}.html`} : {})});
         return res.end(r.body);
       }

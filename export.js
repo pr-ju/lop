@@ -34,7 +34,8 @@ main{width:90%;margin:0 auto;padding:24px 0 80px}
 @media print{main{width:100%;padding:0}}
 `;
 
-export async function buildExport(nb, {compileCell, embed, dtSource, readData, assetsDir = here}) {
+// `print` (the print preview): {name, code, w}; the page then also gets every cell's source and exportprint.js, which lays it out in pages
+export async function buildExport(nb, {compileCell, embed, print = null, dtSource, readData, assetsDir = here}) {
   const compiled = await Promise.all(nb.cells.map(async (c, i) => {
     const base = {id: i + 1, hidden: !!c.hidden, width: c.attrs?.width};   // width: the share of a row (side by side), see index.html
     if (!RUNNABLE.has(c.type) || !c.value.trim()) return {...base, skip: true};
@@ -58,6 +59,7 @@ export async function buildExport(nb, {compileCell, embed, dtSource, readData, a
 
   const client = await fs.readFile(path.join(assetsDir, "exportclient.js"), "utf8");
   const data = {cells: compiled, files, datatable: dtSource, lopmarks: await fs.readFile(path.join(assetsDir, "lop-marks.js"), "utf8"), lopdata: await fs.readFile(path.join(assetsDir, "lop-data.js"), "utf8")};
+  if (print) { data.print = {...print, title: nb.title || "Notebook", src: nb.cells.map((c) => ({type: c.type, value: c.value}))}; data.printjs = await fs.readFile(path.join(assetsDir, "exportprint.js"), "utf8"); }
   return `<!doctype html>
 <html lang="en">
 <head>

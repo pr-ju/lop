@@ -26,7 +26,7 @@ nav_order: 3
 | **Search** | Searches the *source code* of every cell (case-insensitive). See below. |
 | **Title field** (centred) | The title of the notebook. It is stored as typed in the file's `<title>` and shown in the browser tab; spaces and most characters are fine. These are not accepted: `/ \ : * ? " < > | # %` and the dot `.` (the `.onb.html` ending is added to the file name automatically). A refused character never enters the title; it flashes in red in the field, where it was typed, and a small bubble below names it (for example “/” is not allowed in a title). The same applies to pasted text. When you finish editing (leave the field or press Enter), the notebook's **file is renamed** to match. The file name is made from the title: spaces and any character other than letters, digits, `_` and `-` become `_` (repeated `_` collapse, and `_` and `-` at the start and end are dropped), so `Penguin study (v2)` becomes `Penguin_study_v2.onb.html`. Every notebook gets the `.onb.html` ending, whether it is new, forked or renamed; an older notebook without it gets it at its next rename. The name is at most 100 characters. If a notebook with that name already exists, the file keeps its name and a message says so. |
 | **Status** | A small ring with a symbol inside: a check mark when saved, a turning arc while a save is pending (`Saving…`), a red exclamation mark if something failed. Edits are saved automatically a moment after you stop typing. In VS Code the status is not shown, because VS Code's own editor shows what is saved. |
-| **Export ▾** | Previews the notebook as a clean page in a new tab or window, or downloads it as one HTML file. See [Exporting and previewing](#exporting-and-previewing). |
+| **Export** | Exports the notebook file or a standalone HTML page (with a preview), or prints the notebook and saves it as PDF. See [Exporting and previewing](#exporting-and-previewing) and [Printing and saving as PDF](#printing-and-saving-as-pdf). |
 | **Run all** (fast-forward icon) | Runs every cell. In a notebook that uses R or Python, the **▾** beside it offers *Restart R and run all* (and the same for Python), which stops the session first, so that no old variables are left. |
 | **Code** (`<>` icon) | Opens the code of every cell. If any cell is open, it closes them all instead. |
 | **View** (sliders icon) | A small panel with the settings of the page, remembered in this browser: **Theme** (Light, the default; Dark; Auto, which follows the system; in VS Code the page always follows the VS Code theme), **Style** (a dropdown: **Basic**, the default; **Soft cards**; **Paper**; **Graphite**; each in a light and a dark version, see [Light and dark](#light-and-dark); not in VS Code), **Cell Marker** (**Always**: the grey line at the left of every closed cell; **On hover**: no line until the pointer is over the cell; a blue line for open code stays in both), **Toolbar** (**Auto**: labels while they fit, icons when the window is narrow; **Icons + text**; **Icons**), and **Text size** (**A−** and **A+** change the base size of the text in Markdown cells in steps of 1 px, between 10 and 32 px; the headings, lists and code in them follow in proportion; the middle button shows the size and resets it to 16 px). At the bottom, **Help** has a link to the documentation site ([pr-ju.github.io/lop](https://pr-ju.github.io/lop/)), which opens in a new tab. Esc or a click outside closes it. |
@@ -220,10 +220,11 @@ The place is the first of these that applies: for a **syntax error** the token t
 
 ## Exporting and previewing
 
-The **Export ▾** menu in the header turns the notebook into a page for readers instead of authors. It has three entries:
+The **Export** menu in the header hands the notebook on: as it is, to work on in LOP, or as a page or PDF for readers. It has three entries:
 
-- **Preview in a new tab** and **Preview in a new window** open the page right away, so you can check how the notebook looks to someone who only reads it.
-- **Download as HTML file** saves the same page as `<notebook name>.html`. This file is self-contained: you can send it to someone, put it on a web server, or open it from disk.
+- **Notebook file** downloads the notebook itself, `<notebook name>.onb.html`. It holds the cells, not the data files they read.
+- **Standalone HTML page** downloads a page for readers as `<notebook name>.html`. This file is self-contained, with the data files in it: you can send it to someone, put it on a web server, or open it from disk. The **preview** link on the same line opens the page in a new tab, so you can check it first.
+- **Print / Save as PDF…** opens the page laid out on paper; see [Printing and saving as PDF](#printing-and-saving-as-pdf).
 
 The notebook is saved first, so the page always shows the current state. What the page contains:
 
@@ -233,6 +234,32 @@ The notebook is saved first, so the page always shows the current state. What th
 - **Data files.** A downloaded file *embeds* every data file that a cell reads with `FileAttachment("…")` (when the name is a literal string), so it works without the server. The preview reads the files from the running server instead, so it opens faster.
 
 The page loads the Observable runtime, the standard library and any `npm:` imports from the CDN when it is opened, so the viewer needs an internet connection. Everything else is in the file.
+
+## Printing and saving as PDF
+
+**Export ▸ Print / Save as PDF…** opens a print preview in a new tab. The notebook runs there once, and its pages are laid out as they will be printed, with the options in a panel on the left. **Print…** opens the browser's print dialog; choose *Save as PDF* as the printer to get a PDF file. The browser's own margins and headers don't apply, because the page sets them itself.
+
+What goes on paper is what you see in the editor:
+
+- **Results only, without controls.** Toolbars, buttons and inputs such as sliders are left out; the charts show the state they are in. Cells that print nothing are dropped.
+- **Code** is printed only for the cells whose code area is open in the editor (this can be changed, see below).
+- **R and Python cells** don't run in the preview, just as in the exported page, so their results are missing.
+- **Data tables** print the rows that are visible in their scroll area, with the current filters, sorting and selection. `Inputs.table` and HTML tables print as they are.
+- **Page breaks** don't cut a chart, a formula, a short table, cells that sit side by side, or a chart from its code. A short text before a chart moves to the next page with the chart.
+
+The options in the panel:
+
+| Option | Choices |
+|---|---|
+| **Cells side by side** | Keep them side by side, or stack them one below the other. |
+| **Chart size** | *Fit the page* draws the notebook for the width of the paper; charts with a fixed size keep it, and one that is taller than a page is shrunk to fit. *Paper width* scales every chart to the full width of its cell, also small ones (a row of its own is the full text width). *As on screen* draws the notebook as wide as in the editor and scales it down, so it keeps its look but gets smaller text. |
+| **Paper** | A4 or Letter. |
+| **Orientation** | Portrait or landscape. |
+| **Code** | *As on screen* (the open code areas), *None*, or *All cells* (all code cells, not the Markdown source). |
+| **Charts with their text** | *Keep together* moves a short text to the page of the chart that follows it; *Fill pages* lets the break fall in between. |
+| **Title and page numbers** | The notebook title at the bottom left and *page / pages* at the bottom right of every page, or nothing. |
+
+The choices are remembered per notebook in the browser. The preview loads its page layout library ([Paged.js](https://pagedjs.org)) from the CDN, so it needs an internet connection.
 
 ## Readonly notebooks
 
