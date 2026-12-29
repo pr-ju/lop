@@ -145,6 +145,7 @@ Open <http://127.0.0.1:3000> in your browser.
 - `penguin-explorer.onb.html`: a Data table, a scatterplot, a histogram with a slider for the bins, and a scatterplot matrix of the built-in `penguins` data.
 - `coordinator-demo.onb.html`: several charts and a Data table that share one selection (see [Linked Charts](#linked-charts-and-coordinated-interactions-the-coordinator)).
 - `R_in_LOP.onb.html` and `Python_in_LOP.onb.html`: the ways to use R and Python in a notebook. They need R or the Python environment, and the server flag `--rlang` or `--python`; see [R](#r-optional) and [Python](#python-optional).
+- `LaTeX_in_LOP.onb.html`: a short report with captions, labels and references, ready for the [LaTeX export](#latex-export).
 
 If the notebooks folder contains no notebook at all, for example because you pointed `NOTEBOOKS` at a new folder, the server writes a small `hello.html` into it. Its slider sets the number of bars in a chart in the next cell, and moving it shows the core idea of a reactive notebook: only the cells that depend on the slider run again. The notebook also has a LaTeX formula and a button that counts clicks in a `Mutable`.
 

@@ -4,7 +4,7 @@
 import {isGraphic, REF} from "./refs.js";
 
 const PREFIX = {figure: "fig", table: "tab", equation: "eq"};
-const UNICODE = {"−": "$-$", "≤": "$\\leq$", "≥": "$\\geq$", "≠": "$\\neq$", "≈": "$\\approx$", "×": "$\\times$", "±": "$\\pm$", "·": "$\\cdot$", "→": "$\\rightarrow$", "←": "$\\leftarrow$", "°": "\\textdegree{}", "²": "\\textsuperscript{2}", "³": "\\textsuperscript{3}", "…": "\\dots{}",
+const UNICODE = {"−": "$-$", "≤": "$\\leq$", "≥": "$\\geq$", "≠": "$\\neq$", "≈": "$\\approx$", "×": "$\\times$", "±": "$\\pm$", "·": "$\\cdot$", "→": "$\\rightarrow$", "▸": "$\\triangleright$", "←": "$\\leftarrow$", "°": "\\textdegree{}", "²": "\\textsuperscript{2}", "³": "\\textsuperscript{3}", "…": "\\dots{}",
   ...Object.fromEntries([..."αβγδεζηθικλμνξπρστυφχψω"].map((c, i) => [c, `$\\${"alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi pi rho sigma tau upsilon phi chi psi omega".split(" ")[i]}$`])),
   ...Object.fromEntries([..."ΓΔΘΛΞΠΣΦΨΩ"].map((c, i) => [c, `$\\${"Gamma Delta Theta Lambda Xi Pi Sigma Phi Psi Omega".split(" ")[i]}$`]))};
 const SPECIAL = {"\\": "\\textbackslash{}", "{": "\\{", "}": "\\}", $: "\\$", "&": "\\&", "#": "\\#", "%": "\\%", _: "\\_", "^": "\\textasciicircum{}", "~": "\\textasciitilde{}"};
@@ -74,7 +74,7 @@ function tableData(table) {
     const r = tr.getBoundingClientRect(); return r.bottom > view.top + head[0].offsetHeight + 4 && r.top < view.bottom - 4;
   });
   const text = (td) => (td?.textContent ?? "").replace(/\s+/g, " ").trim();
-  const cols = head.map((th, j) => j).filter((j) => keep[j]);
+  const cols = head.map((th, j) => j).filter((j) => keep[j] && (text(head[j]) || rows.some((tr) => text(tr.children[j]))));   // Inputs.table without a selection keeps an empty column
   return {
     head: cols.map((j) => text(head[j].querySelector(".hn > .grow") ?? head[j])),   // a Data table header also holds a chart and menus
     align: cols.map((j) => { const td = rows[0]?.children[j]; const a = td && getComputedStyle(td).textAlign; return a === "right" || a === "end" ? "r" : a === "center" ? "c" : "l"; }),

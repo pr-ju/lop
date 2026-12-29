@@ -1,0 +1,89 @@
+<!doctype html>
+<notebook theme="air">
+  <title>LaTeX in LOP</title>
+  <script id="1" type="text/markdown">
+    # LaTeX in LOP
+
+    This notebook is a small report on the penguins of the Palmer Archipelago. It is also an example of what LOP needs to turn a notebook into a LaTeX project: captions, labels and references. Choose **LaTeX** in the **Export** menu to download a `.zip` with `main.tex`, the figures and the tables. The code is open here so that you can read it, and open code also goes into `main.tex`. For a report without code, close it first.
+  </script>
+  <script id="2" type="text/markdown">
+    ## Figures
+
+    A code cell gives its chart a caption and a label in two comment lines. The label of the next chart is `mass`, so the text can refer to it as @mass. It shows that penguins with longer flippers are heavier.
+  </script>
+  <script id="3" type="module" pinned>
+    //| label: mass
+    //| caption: Body mass against flipper length, coloured by species.
+    //|   Gentoo penguins form a group of their **own**.
+    Plot.plot({
+      color: {legend: true},
+      grid: true,
+      x: {label: "Flipper length (mm)"},
+      y: {label: "Body mass (g)"},
+      marks: [Plot.dot(penguins, {x: "flipper_length_mm", y: "body_mass_g", stroke: "species"})]
+    })
+  </script>
+  <script id="4" type="text/markdown">
+    ## Tables
+
+    A table takes the same two lines. @means is computed by the cell below it, so its numbers follow the data.
+  </script>
+  <script id="5" type="module" pinned>
+    //| label: means
+    //| caption: Mean body size by species.
+    const means = d3.rollups(penguins, (v) => ({
+      penguins: v.length,
+      "flipper length (mm)": +d3.mean(v, (d) => d.flipper_length_mm).toFixed(1),
+      "body mass (g)": Math.round(d3.mean(v, (d) => d.body_mass_g))
+    }), (d) => d.species).map(([species, m]) => ({species, ...m}));
+
+    display(Inputs.table(means, {select: false}));
+  </script>
+  <script id="6" type="text/markdown">
+    A table that you write yourself in Markdown gets its caption and label from comments directly above it, as @islands does.
+
+    <!--| label: islands -->
+    <!--| caption: The islands on which each species was observed. -->
+    | Species   | Islands                  |
+    |-----------|--------------------------|
+    | Adelie    | Biscoe, Dream, Torgersen |
+    | Chinstrap | Dream                    |
+    | Gentoo    | Biscoe                   |
+  </script>
+  <script id="7" type="text/markdown">
+    ## Formulas
+
+    A formula in a TeX cell goes into `main.tex` as it is written. It is numbered only if it has a label. The straight lines in @lines follow the model in @model, fitted to each species separately:
+  </script>
+  <script id="8" type="application/x-tex" pinned>
+    %| label: model
+    y_i = \beta_0 + \beta_1 x_i + \varepsilon_i
+  </script>
+  <script id="9" type="text/markdown">
+    In the formula, *y* is the body mass and *x* the flipper length of a penguin. A chart without a caption line uses its title as the caption, which is the case for the next one.
+  </script>
+  <script id="10" type="module" pinned>
+    //| label: lines
+    Plot.plot({
+      title: "A linear fit for each species",
+      color: {legend: true},
+      grid: true,
+      x: {label: "Flipper length (mm)"},
+      y: {label: "Body mass (g)"},
+      marks: [
+        Plot.dot(penguins, {x: "flipper_length_mm", y: "body_mass_g", stroke: "species", strokeOpacity: 0.4}),
+        Plot.linearRegressionY(penguins, {x: "flipper_length_mm", y: "body_mass_g", stroke: "species"})
+      ]
+    })
+  </script>
+  <script id="11" type="text/markdown">
+    ## References
+
+    Type `@` in a Markdown cell or in a caption to choose a label of this notebook. Here @mass and @lines are figures, @means and @islands are tables, and @model is an equation. In `main.tex` each of them becomes a `\ref`, so LaTeX keeps the numbers right when you add more.
+  </script>
+  <script id="12" type="text/markdown">
+    ## The LaTeX project
+
+    The `.zip` holds `main.tex`, one PDF per chart in `figures/` and one file per table in `tables/`. Upload it to Overleaf or compile it with your own LaTeX. A file is named after its label, so you can export again after a change and replace only `figures/` and `tables/`, while you continue to write in your own copy of `main.tex`.
+  </script>
+</notebook>

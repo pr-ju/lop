@@ -11,6 +11,7 @@ notebooks/*
 !notebooks/penguin-explorer.onb.html
 !notebooks/R_in_LOP.onb.html
 !notebooks/Python_in_LOP.onb.html
+!notebooks/LaTeX_in_LOP.onb.html
 
 # your course material (slides, exercises, notebooks): never part of the repository, wherever you keep the courses folder
 courses/
