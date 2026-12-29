@@ -376,6 +376,7 @@ html.st-paper #project .pjh b{font:700 15px Georgia,serif}
 html.st-graphite .cell{border-radius:0 6px 6px 0;padding:4px 10px 4px 10px;margin-top:6px;margin-bottom:6px}
 html.st-graphite .cellnum{font:11px/1 var(--mono)}html.st-graphite .cell.code .cellnum{color:var(--blue);font-weight:600}
 html.st-graphite #project .pjh b{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--c-6b7280, #6b7280)}
+.lop-table{overflow-x:auto;font:13px var(--sans)}.lop-table table{border-collapse:collapse;margin:0;width:auto;border-top:1.5px solid currentColor;border-bottom:1.5px solid currentColor}.lop-table th,.lop-table td{padding:3px 14px 3px 2px;text-align:left;border:0;white-space:nowrap}.lop-table thead tr{border-bottom:1px solid currentColor}.lop-table .lt-num{text-align:right;font-variant-numeric:tabular-nums}.lop-table .note{margin-top:4px;font-size:12px;opacity:.7}
 </style>
 </head>
 <body>
@@ -712,6 +713,27 @@ const rShow = (r) => {   // what the code printed and the plots it drew, as one 
   for (const svg of r.images ?? []) { const w = el("div"); w.append(svgImage(svg)); d.append(w); }
   return d;
 };
+// R.table("x") / Py.table("x"): the finished table the session made of a variable {columns, rows, stub, p, note}, as a real table.
+// The element's value is the rows as objects; .table keeps the parts (stub: the first columns label the rows).
+const TABLE_ROWS = 200;
+function langTable(t) {
+  const whole = t.columns.map((_, j) => t.rows.every((r) => typeof r[j] !== "number" || Number.isInteger(r[j])));
+  const num = t.columns.map((_, j) => j >= t.stub && t.rows.some((r) => typeof r[j] === "number"));
+  const show = (v, j) => v == null ? "" : typeof v !== "number" ? String(v)
+    : t.p.includes(j) ? (v < 0.001 ? "< 0.001" : v.toFixed(3))
+    : whole[j] ? String(v) : v && Math.abs(v) < 0.001 ? v.toExponential(2) : Math.abs(v) >= 1000 ? v.toFixed(1) : String(+v.toPrecision(4));
+  const cell = (tag, text, j) => Object.assign(el(tag), {textContent: text, className: num[j] ? "lt-num" : ""});
+  const line = (tag, values) => { const tr = el("tr"); tr.append(...values.map((v, j) => cell(tag, v, j))); return tr; };
+  const d = el("div"), table = el("table"), head = el("thead"), body = el("tbody");
+  head.append(line("th", t.columns));
+  body.append(...t.rows.slice(0, TABLE_ROWS).map((r) => line("td", r.map(show))));
+  table.append(head, body); d.append(table); d.className = "lop-table";
+  const note = [t.rows.length > TABLE_ROWS ? `${TABLE_ROWS} of ${t.rows.length} rows shown` : "", t.note].filter(Boolean).join(". ");
+  if (note) d.append(Object.assign(el("div"), {className: "note", textContent: note}));
+  d.value = t.rows.map((r) => Object.fromEntries(t.columns.map((k, j) => [k, r[j]])));
+  d.table = t;
+  return d;
+}
 // JavaScript values as code of the language (template holes and R.set / Py.set). Numbers, text, booleans, null, dates, arrays and plain objects.
 const isoOf = (d) => d.toISOString();
 const isPlainRows = (v) => Array.isArray(v) && v.length > 0 && v.every((x) => x && Object.getPrototypeOf(x) === Object.prototype);
@@ -776,6 +798,7 @@ function makeLang(L, cellId) {
   // what you can ask of the notebook's session (R.csv("cars")) and of one piece of code (R`…`.csv())
   const reads = (code) => ({
     csv: (name) => ser("csv", name, code), tsv: (name) => ser("tsv", name, code), json: (name) => ser("json", name, code), get: (name) => ser("get", name, code),
+    table: (name) => call({code, want: "table", name}).then((r) => langTable(JSON.parse(r.data))),
   });
   class Call {
     constructor(code) { this.code = code; Object.assign(this, reads(code)); }
@@ -2280,7 +2303,7 @@ $("#adddata").onclick = () => pickDataFile(() => { const i = cells.indexOf(activ
 $("#menu").onclick = () => { refreshList(); $("#list").classList.toggle("open"); };
 $("#runall").onclick = () => runCells(cells);
 // Restart and run all: the R and Python sessions belong to the notebook, so restarting is a notebook action and sits next to Run all (the ▾ shows only when the notebook uses a language that is on)
-function usedLangs() { return Object.entries(LANGS).filter(([t, L]) => L.on && cells.some((c) => c.type === t || new RegExp("\\b" + L.obj + "(?:`|\\.(?:csv|tsv|json|get|text|image|images|show|set)\\b)").test(c.value ?? ""))).map(([, L]) => L); }
+function usedLangs() { return Object.entries(LANGS).filter(([t, L]) => L.on && cells.some((c) => c.type === t || new RegExp("\\b" + L.obj + "(?:`|\\.(?:csv|tsv|json|get|table|text|image|images|show|set)\\b)").test(c.value ?? ""))).map(([, L]) => L); }
 function syncRunMore() { $("#runmore").hidden = !usedLangs().length; }
 async function restartAndRun(langs) {
   const res = await Promise.all(langs.map((L) => api(L.api + "/restart", {method: "POST", body: {nb: name}}).catch((e) => ({error: e.message}))));

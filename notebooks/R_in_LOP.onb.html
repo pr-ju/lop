@@ -125,6 +125,16 @@
   <script id="15" type="module" pinned>
     display(iris_r.length + " rows from the Kit-style cell");
   </script>
+  <script id="22" type="text/markdown">
+    ## Tables
+    `R.table("name")` shows a result as a real table: a data frame, a matrix, `table()` counts, a linear model or a test such as `t.test`. In a hybrid cell, the call belongs in the JavaScript part, so R sees only a comment there.
+  </script>
+  <script id="23" type="text/x-r" pinned>
+    #JSHR> R and JavaScript in one cell (LOP)
+    model <- lm(mpg ~ wt + hp, data = mtcars)
+
+    #JS> display(await R.table("model"));
+  </script>
   <script id="16" type="text/markdown">
     ## Errors
     If R code fails, the error appears in the cell where it happened, just like a JavaScript error. The session keeps running, so the variables you defined before stay available.

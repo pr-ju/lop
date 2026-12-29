@@ -109,6 +109,18 @@
   <script id="16" type="module" pinned>
     display(data_py.length + " rows from the Kit-style cell");
   </script>
+  <script id="19" type="text/markdown">
+    ## Tables
+    `Py.table("name")` shows a result as a real table: a DataFrame, a Series, a NumPy array, or a fitted statsmodels model or SciPy test. In a hybrid cell, the call belongs in the JavaScript part, so Python sees only a comment there.
+  </script>
+  <script id="20" type="text/x-python" pinned>
+    #JSHR> Python and JavaScript in one cell (LOP)
+    import pandas as pd
+    cars = pd.DataFrame({"cyl": [4, 4, 6, 6, 8, 8], "mpg": [30.4, 22.8, 21.4, 19.2, 15.0, 14.3]})
+    summary = cars.groupby("cyl")["mpg"].agg(["count", "mean", "std"])
+
+    #JS> display(await Py.table("summary"));
+  </script>
   <script id="17" type="text/markdown">
     ## Errors
     If Python code fails, the error appears in the cell where it happened, just like a JavaScript error. The message shows the exception first and the traceback below it. The session keeps running, so the variables you defined before stay available.

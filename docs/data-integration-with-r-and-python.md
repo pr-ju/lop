@@ -78,10 +78,22 @@ A placeholder (a dollar sign and braces, as in any template literal) inserts a J
 |---|---|
 | `R.csv("name")`, `R.tsv("name")` | The R variable `name` (a data frame, matrix, table or vector) as an array of objects, numbers and dates typed. |
 | `R.json("name")`, `R.get("name")` | Any R value as JavaScript data: a data frame as an array of rows, a list as an object (named) or array, a vector as an array, one value as itself. Written without packages. |
+| `R.table("name")` | The R object `name` as a finished table to `display`: data frames, matrices, `table()` counts, `lm` and `glm` models (coefficients and fit), `anova`, `aov`, `TukeyHSD` and tests such as `t.test`. Without a name, the value of the latest run's last expression. |
 | `R.text()` | What R printed. |
 | `R.image()`, `R.images()` | The plot (or all plots) the R code drew, as `<img>` elements (SVG). `R.image()` throws if nothing was drawn. |
 | `R.show()` | What R printed and drew, as one element to `display`. |
-| ``R`code`.csv()``, ``.tsv()``, ``.json()``, ``.get()``, ``.text()``, ``.image()``, ``.images()``, ``.show()`` | The same for one piece of code. `.csv()`, `.tsv()`, `.json()` and `.get()` take the value of its last expression (or a variable name as the argument). Each call runs the code once. |
+| ``R`code`.csv()``, ``.tsv()``, ``.json()``, ``.get()``, ``.table()``, ``.text()``, ``.image()``, ``.images()``, ``.show()`` | The same for one piece of code. `.csv()`, `.tsv()`, `.json()` and `.get()` take the value of its last expression (or a variable name as the argument). Each call runs the code once. |
+
+**Tables.** `R.table()` shows a result as a real table instead of printed text. In an R JS Hybrid cell it goes into the JavaScript part, so RStudio sees only a comment there:
+
+```r
+model <- lm(mpg ~ wt + hp, data = mtcars)
+
+# JavaScript ----
+display(await R.table("model"));
+```
+
+Numbers show four significant digits, and p-values below 0.001 show as `< 0.001`. The element's value is the rows as objects. A table of more than 200 rows shows the first 200. Another object, such as a mixed model, must be made into a data frame first, for example with `broom::tidy()`.
 
 **Sending data into R.** Data can also go the other way: `R.set("name", value)` creates the variable `name` in the R session from a JavaScript value, so it is the counterpart of `R.csv("name")`. The data travels in the body of the request, so large tables are fine. Because any JavaScript cell can read from one language and write into the other, JavaScript also connects R and Python:
 
@@ -130,6 +142,19 @@ The notebook `notebooks/Python_in_LOP.onb.html` shows everything below with runn
 - **A Python cell** (type `text/x-python`, badge *Py*; Add cell → **Python**) works like a Jupyter cell: what the code prints appears below the cell, followed by the value of its last expression (unless the line ends with `;`) and every matplotlib figure it draws.
 - **A Python JS Hybrid cell** (badge *HP*; Add cell → **Python JS Hybrid**) works exactly like the R JS Hybrid, with `# Python ----` instead of `# R ----`; `#js` and `#py` complete the section lines. In the file it is a `text/x-python` cell whose first line is `#JSHR> Python and JavaScript in one cell (LOP)` and whose JavaScript lines start with `#JS> `, so Python and the Notebook Kit see only comments.
 - **Python in a JavaScript cell** (Add cell → **Python in JavaScript**) uses a `Py` template literal. The editor colours the code as Python, and you can indent multi-line code to match the surrounding JavaScript, because LOP removes the common indentation before Python runs it.
+
+**Tables.** `Py.table("name")` shows a result as a real table, like `R.table` in R. In a Python JS Hybrid cell it goes into the JavaScript part:
+
+```python
+import pandas as pd
+cars = pd.DataFrame({"cyl": [4, 4, 6, 6], "mpg": [30.4, 22.8, 21.4, 19.2]})
+summary = cars.groupby("cyl")["mpg"].agg(["count", "mean"])
+
+# JavaScript ----
+display(await Py.table("summary"));
+```
+
+It takes DataFrames, Series, NumPy arrays, lists and dictionaries, fitted statsmodels models (coefficients and fit) and SciPy test results. statsmodels and SciPy are not part of `npm run setup:python`, so install them into `.venv-lop` if you need them.
 
 ```js
 const cars = await Py`

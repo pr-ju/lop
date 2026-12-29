@@ -74,7 +74,7 @@ export function createSession({label, exe, ext, driver, args, env = {}, name: NA
 
   // One request of the page. o: {code, raw, want, name}
   //   code (may be empty): run in the session; raw: stdout is the answer (`out`), otherwise printed text and plots are
-  //   want "csv" | "tsv" | "json": then the variable `name` (default: the value of the last expression) is serialised as `data`
+  //   want "csv" | "tsv" | "json" | "table": then the variable `name` (default: the value of the last expression) is serialised as `data`
   //   want "last": the printed text and plots of the latest run of the session
   // -> {ok, text, out (base64, raw only), data, err, images}
   async function run(key, cwd, o) {
@@ -95,7 +95,7 @@ export function createSession({label, exe, ext, driver, args, env = {}, name: NA
       if (!x.ok) return res;
     }
     if (o.want === "last") { res.text = s.last.text; res.images = s.last.images; }
-    else if (["csv", "tsv", "json"].includes(o.want)) {
+    else if (["csv", "tsv", "json", "table"].includes(o.want)) {
       const name = o.name || LAST;
       if (!NAME.test(name)) { res.ok = false; res.err = `"${name}" is not a name of ${label === "R" ? "an" : "a"} ${label} variable`; return res; }
       const x = await exec(s, emit(o.want, name), "raw");

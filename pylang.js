@@ -11,7 +11,7 @@ export const venvPython = (venv) => path.join(venv, process.platform === "win32"
 export const pythonOf = (p) => { try { return statSync(p).isDirectory() ? venvPython(p) : p; } catch { return p; } };
 
 const DRIVER = String.raw`
-import sys, os, io, ast, json, csv, math, datetime, decimal, textwrap, traceback, linecache, warnings
+import sys, os, io, re, ast, json, csv, math, datetime, decimal, textwrap, traceback, linecache, warnings
 
 nonce = sys.argv[1]
 proto = os.fdopen(os.dup(0), "r", encoding="utf-8")   # the requests; the code of a cell must not read them (its stdin is empty)
@@ -85,10 +85,56 @@ def _isna(v):
         except Exception: return False
     return False
 
+# Py.table("name"): a value as a finished table {columns, rows, stub (how many of the first columns label the rows), p (the columns with p-values), note}
+def _tab(columns, rows, stub=0, note=""):
+    cols = [str(c) for c in columns]
+    p = [i for i, c in enumerate(cols) if re.match(r"(pr\(|pr>|pr\(>|p[ ._>|-]*(val|adj|unc|corr)|p$|p>\|)", c.strip(), re.I)]
+    return {"columns": cols, "rows": [[_clean(v.item() if hasattr(v, "item") else v) for v in r] for r in rows], "stub": stub, "p": p, "note": note}
+
+def _label(c): return " ".join(str(k) for k in c if str(k) != "") if isinstance(c, tuple) else str(c)
+
+def _frame(df, note=""):
+    idx = df.index
+    pd = sys.modules.get("pandas")
+    plain = idx.nlevels == 1 and idx.name is None and pd is not None and isinstance(idx, pd.RangeIndex)
+    cols = [_label(c) for c in df.columns]
+    values = df.astype(object).where(df.notna(), None).values.tolist()
+    if plain: return _tab(cols, values, 0, note)
+    names = ["" if n is None else str(n) for n in idx.names]
+    keys = [list(k) if idx.nlevels > 1 else [k] for k in idx.tolist()]
+    return _tab(names + cols, [k + r for k, r in zip(keys, values)], idx.nlevels, note)
+
+def _table(x):
+    if _is_series(x): return _frame(x.to_frame(name=x.name if x.name is not None else "value"))
+    if _is_df(x): return _frame(x)
+    if all(hasattr(x, a) for a in ("params", "bse", "pvalues", "conf_int")):   # a fitted statsmodels model
+        names = list(getattr(x.model, "exog_names", [])) or [str(i) for i in range(len(x.params))]
+        ci = x.conf_int(); ci = ci.values.tolist() if hasattr(ci, "values") else ci.tolist()
+        stat = "t" if getattr(x, "use_t", True) else "z"
+        rows = [[n, a, b, c, d, lo, hi] for n, a, b, c, d, (lo, hi) in zip(names, list(x.params), list(x.bse), list(x.tvalues), list(x.pvalues), ci)]
+        note = "n = %d" % x.nobs
+        for label, attr in (("R\u00b2", "rsquared"), ("adjusted R\u00b2", "rsquared_adj"), ("pseudo R\u00b2", "prsquared"), ("AIC", "aic")):
+            v = getattr(x, attr, None)
+            if v is not None: note += ", %s = %.4g" % (label, v)
+        return _tab(["Term", "Estimate", "Std. error", stat, "p-value", "CI low", "CI high"], rows, 1, note)
+    if hasattr(x, "statistic") and hasattr(x, "pvalue"):   # a SciPy test result
+        cols, row = ["statistic"], [x.statistic]
+        df = getattr(x, "df", getattr(x, "dof", None))
+        if df is not None: cols.append("df"); row.append(df)
+        return _tab(cols + ["p-value"], [row + [x.pvalue]], 0, type(x).__name__.replace("Result", " result"))
+    if getattr(x, "ndim", None) in (1, 2) and hasattr(x, "tolist"):   # a NumPy array
+        v = x.tolist()
+        if x.ndim == 1: return _tab(["value"], [[i] for i in v])
+        return _tab(range(x.shape[1]), v)
+    cols, rows = _rows(x)
+    return _tab(cols, rows, 1 if isinstance(x, dict) and cols == ["key", "value"] else 0)
+
 def _emit(kind, name):
     if name not in G: raise LopError("there is no variable " + repr(name) + " (run the cell that makes it first)")
     x = G[name]
-    if kind == "json":
+    if kind == "table":
+        sys.stdout.write(json.dumps(_table(x), ensure_ascii=False, allow_nan=False))
+    elif kind == "json":
         sys.stdout.write(json.dumps(_clean(x), ensure_ascii=False, allow_nan=False))
     else:
         cols, rows = _rows(x)
