@@ -4,6 +4,7 @@
 import {promises as fs} from "node:fs";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
+import {cellNote} from "./refs.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const RUNNABLE = new Set(["module", "text/x-typescript", "text/markdown", "text/html", "application/x-tex", "text/vnd.graphviz", "application/vnd.observable.javascript"]);
@@ -38,9 +39,8 @@ main{width:90%;margin:0 auto;padding:24px 0 80px}
 // `print` (the print preview): {name, code, w}; the page then also gets every cell's source and exportprint.js, which lays it out in pages
 export async function buildExport(nb, {compileCell, embed, print = null, dtSource, readData, assetsDir = here}) {
   const refsjs = await fs.readFile(path.join(assetsDir, "refs.js"), "utf8");
-  const refs = await import("./refs.js");
   const compiled = await Promise.all(nb.cells.map(async (c, i) => {
-    const base = {id: i + 1, hidden: !!c.hidden, width: c.attrs?.width, type: c.type, note: refs.cellNote(c.type, c.value)};   // width: the share of a row (side by side), see index.html
+    const base = {id: i + 1, hidden: !!c.hidden, width: c.attrs?.width, type: c.type, note: cellNote(c.type, c.value)};   // width: the share of a row (side by side), see index.html
     if (!RUNNABLE.has(c.type) || !c.value.trim()) return {...base, skip: true};
     const t = await compileCell({id: i + 1, type: c.type, value: c.value});
     return t.error ? {...base, error: t.error} : {...base, name: t.name, body: t.body, inputs: t.inputs, outputs: t.outputs, module: /\bimport\.meta\b/.test(t.body)};

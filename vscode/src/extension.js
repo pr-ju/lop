@@ -113,10 +113,10 @@ class NotebookEditorProvider {
         const f = await core.readData(rel);
         return f ? {type: f.type, bytes: new Uint8Array(f.bytes)} : {};
       },
-      async saveFile({fileName, text}) {
+      async saveFile({fileName, text, bytes}) {   // bytes: a binary file (the LaTeX .zip)
         const uri = await saveDialog({defaultUri: vscode.Uri.file(path.join(dir, fileName)), saveLabel: "Save"});
         if (!uri) return {};
-        await vscode.workspace.fs.writeFile(uri, Buffer.from(text, "utf8"));
+        await vscode.workspace.fs.writeFile(uri, bytes ? Buffer.from(bytes) : Buffer.from(text, "utf8"));
         vscode.window.setStatusBarMessage(`Saved ${path.basename(uri.fsPath)}`, 3000);
         return {};
       },
@@ -183,7 +183,7 @@ async function pageHtml(webview, mediaUri, name, lang) {
   const swap = (from, to) => { if (!html.includes(from)) throw new Error(`index.html changed: cannot find ${from}`); html = html.split(from).join(to); };
   swap("https://cdn.jsdelivr.net/npm/@observablehq/runtime@5.9.9/dist/runtime.js", uri("runtime.js"));
   swap("https://cdn.jsdelivr.net/npm/@observablehq/inspector@5/dist/inspector.css", uri("inspector.css"));
-  for (const f of ["editor.js", "datatable.js", "dtcode.js", "lop-marks.js", "lop-data.js"]) swap(`"./${f}"`, `"${uri(f)}"`);
+  for (const f of ["editor.js", "datatable.js", "dtcode.js", "refs.js", "latex.js", "lop-marks.js", "lop-data.js"]) swap(`"./${f}"`, `"${uri(f)}"`);
   // the page's font and the standard library's packages are files of the extension (see build.mjs); without them (an old build) the page falls back to the CDNs
   if (fs.existsSync(path.join(mediaUri.fsPath, "fonts", "poppins.css"))) {
     swap(`<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n`, "");

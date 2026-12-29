@@ -264,12 +264,23 @@ exports.run = async () => {
   opened = null;
   await api.evalIn(vscode.Uri.file(fresh), "document.querySelector('#exportbtn').click(); document.querySelector('#exportmenu [data-k=print]').click()");
   await until("the Export menu prints too", () => opened);
-  assert.strictEqual(await api.evalIn(vscode.Uri.file(fresh), "[...document.querySelectorAll('#exportmenu [data-k]')].map((e) => e.dataset.k).join()"), "notebook,download,print", "no preview link in VS Code");
+  assert.strictEqual(await api.evalIn(vscode.Uri.file(fresh), "[...document.querySelectorAll('#exportmenu [data-k]')].map((e) => e.dataset.k).join()"), "notebook,download,print,latex", "no preview link in VS Code");
   const copy = path.join(ws, "copy.onb.html"); api.hooks.saveDialog = async () => vscode.Uri.file(copy);
   await api.evalIn(vscode.Uri.file(fresh), "document.querySelector('#exportbtn').click(); document.querySelector('#exportmenu [data-k=notebook]').click()");
   await until("the notebook file is exported", () => fs.existsSync(copy) && fs.readFileSync(copy, "utf8") === fs.readFileSync(fresh, "utf8"));
   api.hooks.openExternal = null;
   console.log("ok  Print / Save as PDF");
+  // Export LaTeX: a chart with a caption becomes a PDF in the .zip, which goes through a save dialog
+  const texNb = path.join(nbDir, "latex.onb.html"), texUri = vscode.Uri.file(texNb), texZip = path.join(ws, "latex.zip");
+  fs.writeFileSync(texNb, `<!doctype html>\n<notebook theme="air">\n  <title>LaTeX</title>\n  <script id="7" type="module" pinned>\n    //| label: bars\n    //| caption: Three bars.\n    Plot.barY([3, 1, 2]).plot()\n  </script>\n</notebook>\n`);
+  api.hooks.saveDialog = async () => vscode.Uri.file(texZip);
+  await vscode.commands.executeCommand("vscode.openWith", texUri, "lop.notebook");
+  await until("the chart has its caption", async () => (await api.evalIn(texUri, "document.querySelector('.lop-caption')?.textContent")) === "Figure 1: Three bars.");
+  await api.evalIn(texUri, "document.querySelector('#exportbtn').click(); document.querySelector('#exportmenu [data-k=latex]').click()");
+  await until("the .zip is saved", () => fs.existsSync(texZip) && fs.statSync(texZip).size > 500);
+  const zipped = fs.readFileSync(texZip);
+  assert.ok(zipped.subarray(0, 2).toString() === "PK" && zipped.includes("main.tex") && zipped.includes("figures/bars.pdf"), "main.tex and the figure as PDF");
+  console.log("ok  Export LaTeX");
   // ---- the Notebook Kit's built-in sample datasets: plain variables in every notebook (local copies in media/datasets)
   const dsFile = path.join(nbDir, "datasets.onb.html"), dsUri = vscode.Uri.file(dsFile);
   fs.writeFileSync(dsFile, `<!doctype html>\n<notebook theme="air">\n  <title>Datasets</title>\n${[b("penguins", "penguins.length"), b("pizza", "pizza.length")].map((c, i) => cell("module", c, " pinned").replace('id="X"', `id="${i + 1}"`)).join("\n")}\n</notebook>\n`);

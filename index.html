@@ -2342,7 +2342,7 @@ $("#runmore").onclick = (e) => {
 document.addEventListener("click", () => $("#runmenu").classList.remove("open"));
 // Export: the notebook file itself, or the page that /api/export builds (the notebook's results and inputs only; "preview" opens it, the download embeds the data files), or that page on paper.
 // In VS Code there is no preview tab: the two files go through a save dialog of the extension, and printing opens the print page in the browser
-if (VS) document.querySelectorAll("#exportmenu a, #exportmenu [data-k=latex]").forEach((x) => x.remove());
+if (VS) $("#exportmenu a").remove();
 // LaTeX: made here, from what the page shows (latex.js), and downloaded as a .zip
 async function exportLatex() {
   status("Making the LaTeX files…");
@@ -2350,9 +2350,15 @@ async function exportLatex() {
     const {buildLatex, zip} = await import("./latex.js");
     refs.update();
     const {files, problems} = await buildLatex({title: $("#title").value || "Untitled", cells: refCells(), info: refs.info, all: refs.all});
-    const a = Object.assign(el("a"), {href: URL.createObjectURL(zip(files)), download: name.split("/").pop().replace(/\.onb$/, "") + "-latex.zip"});
-    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    status(problems.length ? "LaTeX: " + problems.join(". ") : "LaTeX files downloaded");
+    const blob = zip(files), fileName = name.split("/").pop().replace(/\.onb$/, "") + "-latex.zip";
+    if (VS) {   // a webview cannot download: the extension saves the file
+      const r = await call({type: "saveFile", fileName, bytes: new Uint8Array(await blob.arrayBuffer())});
+      if (r?.error) throw new Error(r.error);
+    } else {
+      const a = Object.assign(el("a"), {href: URL.createObjectURL(blob), download: fileName});
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    }
+    status(problems.length ? "LaTeX: " + problems.join(". ") : VS ? "" : "LaTeX files downloaded");
   } catch (e) { status("Export failed: " + e.message); }
 }
 // Print / Save as PDF: the preview prints the code of the cells whose code is open here, and lays the page out as wide as this notebook if asked

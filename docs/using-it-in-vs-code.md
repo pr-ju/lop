@@ -59,6 +59,7 @@ The folders are copied into the extension (`media/courses`), so the file `lop-<v
 | Data table **Export** (CSV) | Browser download | A *Save As* dialog. |
 | Page **Export** | **Export** in the header | **Export ▸ Notebook file** saves a copy; **Export ▸ Standalone HTML page** or the command **LOP: Export as HTML Page…** (no preview link) |
 | Print / Save as PDF | **Export ▸ Print / Save as PDF…** | The same entry, or the command **LOP: Print / Save as PDF…**. The preview opens in your default browser. |
+| LaTeX | **Export ▸ LaTeX** downloads a `.zip`. | The same entry, with a save dialog. |
 | Editing the file elsewhere | – | Changes from the text editor, undo/redo or git appear in the notebook after a moment. |
 | R and Python cells | Flags `--rlang` and `--python` | Settings `lop.r.enabled` and `lop.python.enabled` (and `lop.r.path`, `lop.python.path`), plus the commands *Check R*, *Check Python environment* and *Set up Python environment*; see [vscode/README.md](https://github.com/pr-ju/lop/blob/main/vscode/README.md#r-and-python-cells-optional). |
 | Data folder | `FILES` | Setting `lop.filesFolder` (default `files`, relative to the workspace folder); the notebook's own folder is searched too. |
