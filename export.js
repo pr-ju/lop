@@ -31,13 +31,16 @@ main{width:90%;margin:0 auto;padding:24px 0 80px}
 .out .lop-text :is(pre,table,blockquote,figure,img,li){break-inside:avoid}
 /* a Data table here is for looking: filter / sort / columns / slice and search work, saving settings into code does not exist */
 .dt-save,.dt-name,.dt-src,.dt-db,.dt-addcol,.dt-run{display:none!important}
+.lop-caption{margin:2px 0 6px;font-size:14px;line-height:1.45}.lop-caption b{font-weight:600}.lop-caption .warn{color:#c0392b}.lop-ref{color:var(--blue);cursor:pointer}
 @media print{main{width:100%;padding:0}}
 `;
 
 // `print` (the print preview): {name, code, w}; the page then also gets every cell's source and exportprint.js, which lays it out in pages
 export async function buildExport(nb, {compileCell, embed, print = null, dtSource, readData, assetsDir = here}) {
+  const refsjs = await fs.readFile(path.join(assetsDir, "refs.js"), "utf8");
+  const refs = await import("./refs.js");
   const compiled = await Promise.all(nb.cells.map(async (c, i) => {
-    const base = {id: i + 1, hidden: !!c.hidden, width: c.attrs?.width};   // width: the share of a row (side by side), see index.html
+    const base = {id: i + 1, hidden: !!c.hidden, width: c.attrs?.width, type: c.type, note: refs.cellNote(c.type, c.value)};   // width: the share of a row (side by side), see index.html
     if (!RUNNABLE.has(c.type) || !c.value.trim()) return {...base, skip: true};
     const t = await compileCell({id: i + 1, type: c.type, value: c.value});
     return t.error ? {...base, error: t.error} : {...base, name: t.name, body: t.body, inputs: t.inputs, outputs: t.outputs, module: /\bimport\.meta\b/.test(t.body)};
@@ -58,7 +61,7 @@ export async function buildExport(nb, {compileCell, embed, print = null, dtSourc
   }
 
   const client = await fs.readFile(path.join(assetsDir, "exportclient.js"), "utf8");
-  const data = {cells: compiled, files, datatable: dtSource, lopmarks: await fs.readFile(path.join(assetsDir, "lop-marks.js"), "utf8"), lopdata: await fs.readFile(path.join(assetsDir, "lop-data.js"), "utf8")};
+  const data = {cells: compiled, files, datatable: dtSource, refsjs, lopmarks: await fs.readFile(path.join(assetsDir, "lop-marks.js"), "utf8"), lopdata: await fs.readFile(path.join(assetsDir, "lop-data.js"), "utf8")};
   if (print) { data.print = {...print, title: nb.title || "Notebook", src: nb.cells.map((c) => ({type: c.type, value: c.value}))}; data.printjs = await fs.readFile(path.join(assetsDir, "exportprint.js"), "utf8"); }
   return `<!doctype html>
 <html lang="en">

@@ -115,5 +115,9 @@ for (const p of done) {
   else define(p.c, p.c, p.fn);
 }
 
+// captions and @references, as in the editor
+const {startRefs} = await import(URL.createObjectURL(new Blob([D.refsjs], {type: "text/javascript"})));
+startRefs({root: nb, cells: () => cells.map((c) => ({el: c.out.parentElement, out: c.out, type: c.type, note: c.note, hidden: c.hidden})), tex: async (s) => (await builtin("tex"))`${s}`});
+
 // Export ▸ Print / Save as PDF: the notebook keeps running out of view, and exportprint.js copies it into pages (with an options panel)
 if (D.print) (await import(URL.createObjectURL(new Blob([D.printjs], {type: "text/javascript"})))).startPrint(D.print, nb);

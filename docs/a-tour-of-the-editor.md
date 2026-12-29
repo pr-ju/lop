@@ -100,6 +100,8 @@ The title bar of the frame says **Stage**, or **Edit Stage** while the code area
 
 **Undo a deletion.** When you delete a cell, a message "Cell N deleted · **Undo**" appears at the bottom left for 12 seconds. Its **Undo** button puts the cell back at its old position, and so does **Cmd/Ctrl+Z** when the cursor is not in a text field. Pressing it again restores the cell deleted before that, up to 50 cells. Both only know the cells deleted since the page was opened; older deletions are in **Deleted cells** at the end of the notebook (see above), which also survives reloads. In the VS Code version the editor's own **Edit ▸ Undo** (Cmd+Z) brings a deleted cell back as well, because deleting a cell is an ordinary edit of the file.
 
+**Cell numbers.** The number beside a cell is its id, saved in the file as `<script id="…">`. A cell keeps its number for good, and a new cell gets the next free one, so the numbers don't have to be in order. The order of the cells is their order in the `.onb.html` file.
+
 **Cells side by side.** Cells can share a row. For that, a cell gets a **width**, a percentage that is saved as the `width` attribute (`<script id="2" type="module" width="50">`). Cells with a width are placed next to each other, from left to right, until their widths add up to 100; a cell that does not fit starts the next row. A cell without a width, or with 100, has a row of its own. You rarely set a width by hand, because the layout tools do it for you:
 
 <img src="screenshots/side-by-side.png" alt="Three cells side by side (34 / 33 / 33), with the layout tools of the middle cell open in the gap" width="100%">
@@ -220,11 +222,12 @@ The place is the first of these that applies: for a **syntax error** the token t
 
 ## Exporting and previewing
 
-The **Export** menu in the header hands the notebook on: as it is, to work on in LOP, or as a page or PDF for readers. It has three entries:
+The **Export** menu in the header hands the notebook on: as it is, to work on in LOP, or as a page or PDF for readers, or as LaTeX for a paper. It has four entries:
 
 - **Notebook file** downloads the notebook itself, `<notebook name>.onb.html`. It holds the cells, not the data files they read.
 - **Standalone HTML page** downloads a page for readers as `<notebook name>.html`. This file is self-contained, with the data files in it: you can send it to someone, put it on a web server, or open it from disk. The **preview** link on the same line opens the page in a new tab, so you can check it first.
 - **Print / Save as PDF…** opens the page laid out on paper; see [Printing and saving as PDF](#printing-and-saving-as-pdf).
+- **LaTeX** downloads the notebook as a `.zip` for a LaTeX project; see [LaTeX export](#latex-export).
 
 The notebook is saved first, so the page always shows the current state. What the page contains:
 
@@ -260,6 +263,47 @@ The options in the panel:
 | **Title and page numbers** | The notebook title at the bottom left and *page / pages* at the bottom right of every page, or nothing. |
 
 The choices are remembered per notebook in the browser. The preview loads its page layout library ([Paged.js](https://pagedjs.org)) from the CDN, so it needs an internet connection.
+
+## Captions and references
+
+A chart, a table or a formula gets a caption and a label from comment lines in its cell:
+
+```js
+//| label: penguins
+//| caption: Body mass against **flipper** length.
+Plot.dot(penguins, {x: "flipper_length_mm", y: "body_mass_g"}).plot()
+```
+
+R and Python cells use `#|`, and TeX cells use `%| label: growth`. In a hybrid cell, the lines go into the JavaScript part, next to `R.table` or `Py.table`. An indented line `//|   …` continues the caption.
+
+A table or an image in a Markdown or HTML cell takes the same two keys, in comments directly above it:
+
+```markdown
+<!--| label: sizes -->
+<!--| caption: Body sizes by species. -->
+| Species | Mass |
+|---------|-----:|
+| Adelie  | 3701 |
+```
+
+- The caption appears below the output, numbered in the order of the cells: *Figure 1: Body mass against flipper length.* Figures, tables and equations are counted separately.
+- Without a caption comment, the title of a plot serves as the caption.
+- **`@penguins`** in a Markdown cell or in a caption becomes *Figure 1*. Type `@` to choose from the labels of the notebook. Labels consist of lowercase letters, digits and hyphens. An unknown label stays as it is written, and so do code and email addresses.
+- One cell has one caption. A cell that shows a chart and a table gives the caption to the chart.
+
+## LaTeX export
+
+**Export ▸ LaTeX** makes a `.zip` from the notebook as it is open, so nothing runs again and the results of R and Python are included.
+
+| File | Content |
+|---|---|
+| `main.tex` | The text of the Markdown and HTML cells, the formulas, and the figures and tables with their captions. `@label` becomes `\ref`. |
+| `figures/` | One vector PDF per chart. A chart with letters that the PDF's standard font doesn't have, such as Greek ones, becomes a PNG. |
+| `tables/` | One `booktabs` table per file. |
+
+A file is named after its label, or else after the id of its cell, such as `cell-12.pdf`. The id is the number beside the cell. A cell keeps it when cells are moved, added or deleted, so both kinds of name stay the same. Upload the folder to Overleaf or compile it with your own LaTeX. When you export again after you have edited `main.tex`, copy only `figures/` and `tables/`.
+
+Inputs are left out, and code is included only where its area is open. A Data table gives the rows that are visible. The export loads its PDF libraries from the CDN, so it needs an internet connection. It is not part of the VS Code extension yet.
 
 ## Readonly notebooks
 

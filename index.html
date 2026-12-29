@@ -377,6 +377,7 @@ html.st-graphite .cell{border-radius:0 6px 6px 0;padding:4px 10px 4px 10px;margi
 html.st-graphite .cellnum{font:11px/1 var(--mono)}html.st-graphite .cell.code .cellnum{color:var(--blue);font-weight:600}
 html.st-graphite #project .pjh b{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--c-6b7280, #6b7280)}
 .lop-table{overflow-x:auto;font:13px var(--sans)}.lop-table table{border-collapse:collapse;margin:0;width:auto;border-top:1.5px solid currentColor;border-bottom:1.5px solid currentColor}.lop-table th,.lop-table td{padding:3px 14px 3px 2px;text-align:left;border:0;white-space:nowrap}.lop-table thead tr{border-bottom:1px solid currentColor}.lop-table .lt-num{text-align:right;font-variant-numeric:tabular-nums}.lop-table .note{margin-top:4px;font-size:12px;opacity:.7}
+.lop-caption{margin:2px 0 6px;font-size:14px;line-height:1.45}.lop-caption b{font-weight:600}.lop-caption .warn{color:var(--c-c0392b,#c0392b)}.lop-ref{color:var(--blue);cursor:pointer}#ac i.ref{background:var(--c-dbe7ff,#dbe7ff);color:var(--c-1a4fb5,#1a4fb5)}
 </style>
 </head>
 <body>
@@ -400,7 +401,7 @@ html.st-graphite #project .pjh b{font-size:11px;text-transform:uppercase;letter-
   <button id="outlinebtn" title="Show or hide the outline of this notebook" aria-expanded="false"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px"><path d="M10 6h11M14 12h7M14 18h7"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor" stroke="none"/><circle cx="8.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="8.5" cy="18" r="1.3" fill="currentColor" stroke="none"/></svg><span class="lbl">Outline</span></button>
 </header>
 <div id="runmenu"></div>
-<div id="exportmenu"><div data-k="notebook">Notebook file<small>.onb.html</small></div><div data-k="download">Standalone HTML page<a data-k="tab">preview</a></div><div data-k="print">Print / Save as PDF…</div></div>
+<div id="exportmenu"><div data-k="notebook">Notebook file<small>.onb.html</small></div><div data-k="download">Standalone HTML page<a data-k="tab">preview</a></div><div data-k="print">Print / Save as PDF…</div><div data-k="latex">LaTeX<small>.zip</small></div></div>
 <aside id="outline" aria-label="Outline"><div class="oh"><b>Outline</b><button id="outlineclose" title="Close the outline">✕</button></div><div class="items"></div></aside>
 <main><div id="infobar" hidden><span><b id="ibkind">Info notebook</b> · read only. <i>Fork</i> makes your own copy in your notebook folder.</span><button class="ibback" hidden></button></div><div id="problems"></div><div id="nb"></div><footer id="trashfoot"><div id="footrow"><button id="trashbtn" title="Cells you deleted from this notebook: look at them and restore them" aria-expanded="false"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.2em;margin-right:4px"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12.2a2 2 0 0 0 2 1.8h6a2 2 0 0 0 2-1.8L18 7M9 7V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V7"/></svg><span class="lbl">Deleted cells</span></button><span id="footname">LOP - Local Observable Plot</span><img id="footlogo" alt="lop" title="lop: Local Observable Plot" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4IiB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCI+PGRlZnM+CjxyYWRpYWxHcmFkaWVudCBpZD0iaGVhZCIgY3g9Ii41IiBjeT0iLjQyIiByPSIuNjUiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2I0YjRiNCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzhhOGE4YSIvPjwvcmFkaWFsR3JhZGllbnQ+CjxyYWRpYWxHcmFkaWVudCBpZD0iYm9keSIgY3g9Ii41IiBjeT0iLjMiIHI9Ii44Ij48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNhOWE5YTkiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM3ZjdmN2YiLz48L3JhZGlhbEdyYWRpZW50Pgo8bGluZWFyR3JhZGllbnQgaWQ9ImVhciIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzdhN2E3YSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzVlNWU1ZSIvPjwvbGluZWFyR3JhZGllbnQ+CjxsaW5lYXJHcmFkaWVudCBpZD0idGlsZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2Y0ZjRmNCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2RjZGNkYyIvPjwvbGluZWFyR3JhZGllbnQ+CjwvZGVmcz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2NCA2NCkgc2NhbGUoMS4xNykgdHJhbnNsYXRlKC02NCAtNzUpIj4KPGVsbGlwc2UgY3g9IjY0IiBjeT0iMTIyIiByeD0iMzAiIHJ5PSIzLjUiIGZpbGw9IiMwMDAiIG9wYWNpdHk9Ii4xMiIvPgo8ZWxsaXBzZSBjeD0iNjQiIGN5PSI5MyIgcng9IjMxIiByeT0iMjgiIGZpbGw9InVybCgjYm9keSkiLz4KPGVsbGlwc2UgY3g9IjY0IiBjeT0iMTAxIiByeD0iMTYiIHJ5PSIxOSIgZmlsbD0iI2M0YzRjNCIvPgo8Zz48cGF0aCBkPSJNNDcgMzNDMzcgMjggMjcgMzYgMjUgNTVDMjMgNzEgMjQgODcgMzIgOTBDNDAgOTEgNDMgNzcgNDUgNjNDNDcgNTIgNDkgNDIgNDcgMzNaIiBmaWxsPSJ1cmwoI2VhcikiLz48cGF0aCBkPSJNNDMgNDFDMzUgNDAgMzAgNDkgMzAgNjJDMzAgNjkgMzEgNzcgMzQgNzhDMzggNzcgNDAgNjggNDEgNThDNDIgNTEgNDQgNDYgNDMgNDFaIiBmaWxsPSIjOWE5YTlhIiBvcGFjaXR5PSIuNSIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMjggMCkgc2NhbGUoLTEgMSkiPjxwYXRoIGQ9Ik00NyAzM0MzNyAyOCAyNyAzNiAyNSA1NUMyMyA3MSAyNCA4NyAzMiA5MEM0MCA5MSA0MyA3NyA0NSA2M0M0NyA1MiA0OSA0MiA0NyAzM1oiIGZpbGw9InVybCgjZWFyKSIvPjxwYXRoIGQ9Ik00MyA0MUMzNSA0MCAzMCA0OSAzMCA2MkMzMCA2OSAzMSA3NyAzNCA3OEMzOCA3NyA0MCA2OCA0MSA1OEM0MiA1MSA0NCA0NiA0MyA0MVoiIGZpbGw9IiM5YTlhOWEiIG9wYWNpdHk9Ii41Ii8+PC9nPgo8ZWxsaXBzZSBjeD0iNjQiIGN5PSI1OCIgcng9IjMxIiByeT0iMjUiIGZpbGw9InVybCgjaGVhZCkiLz4KPGVsbGlwc2UgY3g9IjU2IiBjeT0iNjkiIHJ4PSIxMC41IiByeT0iOC41IiBmaWxsPSIjZDBkMGQwIi8+PGVsbGlwc2UgY3g9IjcyIiBjeT0iNjkiIHJ4PSIxMC41IiByeT0iOC41IiBmaWxsPSIjZDBkMGQwIi8+CjxlbGxpcHNlIGN4PSI0OSIgY3k9IjU1IiByeD0iMyIgcnk9IjMuNSIgZmlsbD0iIzI2MjYyNiIvPjxlbGxpcHNlIGN4PSI3OSIgY3k9IjU1IiByeD0iMyIgcnk9IjMuNSIgZmlsbD0iIzI2MjYyNiIvPgo8Y2lyY2xlIGN4PSI0OS45IiBjeT0iNTMuOCIgcj0iMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjg1Ii8+PGNpcmNsZSBjeD0iNzkuOSIgY3k9IjUzLjgiIHI9IjEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii44NSIvPgo8cGF0aCBkPSJNNjAuNiA2Mi41aDYuOGMwIDIuNi0xLjUgNC0zLjQgNHMtMy40LTEuNC0zLjQtNHoiIGZpbGw9IiM2ZjZmNmYiLz4KPHBhdGggZD0iTTY0IDY2LjV2M002NCA2OS41Yy0xLjYgMi42LTQuOCAyLjgtNi40LjRNNjQgNjkuNWMxLjYgMi42IDQuOCAyLjggNi40LjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzY2NiIgc3Ryb2tlLXdpZHRoPSIxLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8cGF0aCBkPSJNNTMgNjlsLTEyIC0yTTUzIDcybC0xMiAzTTc1IDY5bDEyIC0yTTc1IDcybDEyIDMiIHN0cm9rZT0iI2VjZWNlYyIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9Ii44NSIvPgo8Zz48ZWxsaXBzZSBjeD0iNTEiIGN5PSIxMTYiIHJ4PSI5LjUiIHJ5PSI2IiBmaWxsPSIjYjliOWI5Ii8+PHBhdGggZD0iTTQ3IDExM3Y1TTUxIDExMi41djUuNU01NSAxMTN2NSIgc3Ryb2tlPSIjOGE4YThhIiBzdHJva2Utd2lkdGg9IjEuMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEyOCAwKSBzY2FsZSgtMSAxKSI+PGVsbGlwc2UgY3g9IjUxIiBjeT0iMTE2IiByeD0iOS41IiByeT0iNiIgZmlsbD0iI2I5YjliOSIvPjxwYXRoIGQ9Ik00NyAxMTN2NU01MSAxMTIuNXY1LjVNNTUgMTEzdjUiIHN0cm9rZT0iIzhhOGE4YSIgc3Ryb2tlLXdpZHRoPSIxLjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvZz48L2c+PC9zdmc+"></div></footer></main>
 <div id="ac"></div>
@@ -412,6 +413,7 @@ import {mountDataTable, DataTable, Stats} from "./datatable.js";
 import {createLop, Coordinator} from "./lop-marks.js";
 import {titanic} from "./lop-data.js";   // sample data that the Notebook Kit does not have
 import {patchDataTable, dataArgOf} from "./dtcode.js";
+import {startRefs, cellNote} from "./refs.js";
 
 const DT = "application/x-datatable"; // Data table cell: its "code" is a small JSON settings object (source, filters, sort, …)
 const TYPES = {"module": "JavaScript", [TS]: "TypeScript", [OJS]: "Observable JS (classic)", "text/markdown": "Markdown", "text/html": "HTML", "application/x-tex": "TeX", "text/vnd.graphviz": "DOT", [DT]: "Data table"};
@@ -426,7 +428,7 @@ const hrFile = (text, type = RT) => LANGS[type].mark + "\n" + rToFile(text);
 const hrText = (file, type = RT) => { const i = file.indexOf("\n"); return i < 0 ? "" : rFromFile(file.slice(i + 1), LANGS[type].name); };
 const BADGE = {"module": "JS", [RT]: "R", [PT]: "Py", [TS]: "TS", "text/markdown": "MD", "text/html": "HTML", "application/x-tex": "TeX", "text/vnd.graphviz": "DOT", [OJS]: "OJS", [DT]: "DT"};
 const EYE = (slash) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/>${slash ? '<path d="M3 3l18 18"/>' : ""}</svg>`;
-const KIND = {function: "ƒ", variable: "v", property: "p", builtin: "b", global: "g", keyword: "k", text: "w"};
+const KIND = {ref: "@", function: "ƒ", variable: "v", property: "p", builtin: "b", global: "g", keyword: "k", text: "w"};
 const NOOP = {pending() {}, fulfilled() {}, rejected() {}};
 const $ = (s) => document.querySelector(s);
 const el = (tag, cls, html) => Object.assign(document.createElement(tag), {className: cls ?? "", innerHTML: html ?? ""});
@@ -832,6 +834,9 @@ const builtinSet = new Set([...Object.keys(lib), "DataTable", "Stats", "Lop", "C
 const values = new Map(); // last value of every top-level name, for member completion
 
 const render = (v) => { const d = el("div"); new Inspector(d).fulfilled(v); return d; };
+// Captions and references (refs.js): what each cell says about itself, numbered in the order of the cells
+const refCells = () => cells.map((c) => ({id: c.fid, el: c.el, out: c.out, type: c.type, source: c.value, hidden: c.hidden, open: c.open, note: cellNote(c.type, c.value)}));
+let refs;
 const renderError = (e) => { const d = el("div"); new Inspector(d).rejected(e); return d; };
 
 let name = null, cells = [], uid = 0, timer;
@@ -855,7 +860,7 @@ function unwrapLayout(v) {
 const layoutStyle = (l) => [l.measure && `max-width:${l.measure}ch`, l.measure && l.center && "margin-inline:auto", l.columns > 1 && `column-count:${l.columns};column-gap:2.5em`].filter(Boolean).join(";");
 const wrapLayout = (value, l) => l ? `<div class="lop-text" style="${layoutStyle(l)}">\n\n${value}\n\n</div>` : value;
 const fullValue = (c) => c.type === "text/markdown" ? wrapLayout(c.value, c.layout) : c.type in LANGS && c.hybrid ? hrFile(c.value, c.type) : c.value;   // what is saved, run and exported
-const snapshot = () => ({title: $("#title").value || "Untitled", cells: cells.map((c) => ({type: c.type, value: fullValue(c), pinned: c.pinned, hidden: c.hidden, attrs: c.attrs}))});
+const snapshot = () => ({title: $("#title").value || "Untitled", cells: cells.map((c) => ({id: c.fid, type: c.type, value: fullValue(c), pinned: c.pinned, hidden: c.hidden, attrs: c.attrs}))});
 let saving = false;   // a change that has not been sent yet
 function save() {
   syncRunMore();
@@ -1238,6 +1243,14 @@ async function showAC(c, force = false) {
     const L = LANGS[c.type], sw = /^#\s*(js>?|javascript)$/i.test(line) ? {label: "# JavaScript ----", detail: "switch to JavaScript"} : (L.obj === "R" ? /^#\s*r$/i : /^#\s*py(thon)?$/i).test(line) ? {label: `# ${L.name} ----`, detail: "switch to " + L.name} : null;
     if (sw) { Object.assign(ac, {open: true, c, items: [{...sw, type: "keyword", insert: sw.label + "\n"}], i: 0, from: pos - line.length}); drawAC(); return; }
   }
+  const at = ta.selectionStart === ta.selectionEnd && (c.type === "text/markdown" || /^\s*(\/\/|#|%)\|/.test(line)) && /(?:^|[^\w@./\\`-])@([a-z0-9-]*)$/i.exec(before);
+  if (at) {   // "@" in Markdown or in a caption: the labels of the notebook
+    refs.update();
+    const typed = at[1].toLowerCase(), found = refs.labels().filter((r) => r.label.includes(typed) || r.name.toLowerCase().startsWith(typed)).sort((a, b) => a.label.startsWith(typed) === b.label.startsWith(typed) ? 0 : a.label.startsWith(typed) ? -1 : 1);
+    if (!found.length || (found.length === 1 && found[0].label === typed)) return hideAC();
+    Object.assign(ac, {open: true, c, items: found.map((r) => ({label: r.label, type: "ref", detail: r.name + (r.caption ? " · " + r.caption.slice(0, 40) : "")})), i: 0, from: pos - typed.length});
+    return drawAC();
+  }
   if (!isCode(c.type) || ta.selectionStart !== ta.selectionEnd || (!path && !word && !force) || /^\d/.test(word)
     || /\/\//.test(line) || (line.match(/"/g) || []).length % 2 || (line.match(/'/g) || []).length % 2) return hideAC();
   const pool = path ? await members(path) : sourceItems(cells, cells.indexOf(c), builtinSet, values);
@@ -1254,6 +1267,8 @@ function acceptAC() {
 }
 acBox.addEventListener("mousedown", (e) => { e.preventDefault(); const j = e.target.closest("[data-j]")?.dataset.j; if (j != null) { ac.i = +j; acceptAC(); } });
 addEventListener("scroll", hideAC);
+
+refs = startRefs({root: $("#nb"), cells: refCells, tex: async (s) => (await builtinValue("tex"))`${s}`});
 
 // ---------- problems banner: group identical errors, and point "X is not defined" at the cell that should define X ----------
 let probTimer, probDismissed = "";
@@ -1281,7 +1296,7 @@ function refreshProblems() {
 
 $("#problems").onclick = (e) => { if (e.target.closest(".px")) { probDismissed = $("#problems").dataset.key; $("#problems").classList.remove("show"); } };
 
-const renumber = () => { cells.forEach((c, i) => { c.num.textContent = i + 1; c.num.title = `Cell ${i + 1}`; }); layout(); outlineSoon(); syncRunMore(); };
+const renumber = () => { cells.forEach((c) => { c.num.textContent = c.fid; c.num.title = `Cell ${c.fid}`; })   /* the number is the cell's id: the order is that of the cells in the file */; layout(); outlineSoon(); syncRunMore(); };
 
 // ---------- rows: cells side by side ----------
 const MIN_W = 10, MAX_COLS = 6;
@@ -1698,11 +1713,15 @@ function makeBar(getIndex) {
 }
 const topBar = makeBar(() => 0);
 
+let lastFid = 0;   // the highest cell id given in this notebook
 function makeCell(spec, before) {
   const hybrid = spec.type in LANGS && spec.value.startsWith("#JSHR>");   // an R or Python cell that also holds JavaScript (see HR_MARK)
   const un = spec.type === "text/markdown" ? unwrapLayout(spec.value) : {value: hybrid ? hrText(spec.value, spec.type) : spec.value, layout: null};
   const c = {id: ++uid, type: spec.type, hybrid, value: un.value, layout: un.layout, pinned: spec.pinned ?? isJs(spec.type), open: spec.open ?? false, hidden: !!spec.hidden, attrs: spec.attrs ?? {}, vars: [], dgen: 0, compiled: []};
   if (c.type === DT) c.open = false;
+  // the id in the file: the cell keeps it; a new cell (or a copy of one that is there) gets the next number
+  c.fid = Number.isInteger(spec.id) && spec.id > 0 && !cells.some((x) => x.fid === spec.id) ? spec.id : ++lastFid;
+  lastFid = Math.max(lastFid, c.fid);
   c.pinned = c.open;       // `pinned` in the file = the code is open (one state, saved)
   c.el = el("section", c.type === DT ? "cell cell-dt" : "cell");
   c.el.innerHTML = `<div class="cellnum"></div><div class="linehit" title="Show / hide code"></div><div class="gutter"><div class="gslot"><div class="gcol gout gcellcol"><button class="qbtn tool" title="Stage: show the output big, and edit the cell there (Space over the cell, Alt+Space while editing)"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 1.5h5v5M14.5 1.5L9 7M6.5 14.5h-5v-5M1.5 14.5L7 9"/></svg></button><button class="hid tool" title="Hide output"></button><button class="typebtn" title="Cell type"></button><button class="cons tool" title="Console: show what this cell logs under its output (turning it on runs the cell again)" aria-pressed="false"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M4.5 6.3l2.2 1.7-2.2 1.7M8.4 10h3"/></svg></button><button class="lay tool" title="Text layout: width of the text and columns" hidden><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M8 2.5v11M3.8 5.5h2.5M3.8 8h2.5M9.7 5.5h2.5M9.7 8h2.5"/></svg></button><button class="del tool" title="Delete cell">✕</button></div><div class="gcol gout glaycol"><button class="up tool" title="Move up">↑</button><button class="down tool" title="Move down">↓</button><button class="left tool" title="Move left">←</button><button class="right tool" title="Move right">→</button><button class="merge tool" title="Merge with the row above: side by side"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><rect x="1.5" y="1.5" width="5.5" height="6.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="6.5" rx="1"/><path d="M8 14.5v-4M5.8 12.6L8 10.4l2.2 2.2"/></svg></button><button class="mergedown tool" title="Merge with the row below: side by side"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><g transform="translate(0 16) scale(1 -1)"><rect x="1.5" y="1.5" width="5.5" height="6.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="6.5" rx="1"/><path d="M8 14.5v-4M5.8 12.6L8 10.4l2.2 2.2"/></g></svg></button></div></div>
@@ -1802,10 +1821,10 @@ const hideToast = () => { clearTimeout(toastTimer); toast.classList.remove("show
 toast.querySelector("button").onclick = () => undoDelete();
 const trashUrl = (n, id) => "notebooks/" + encodeURIComponent(n) + "/trash" + (id ? "/" + id : "");
 function rememberDeleted(c) {
-  const row = rowsOf().find((r) => r.includes(c)), d = {spec: {type: c.type, value: fullValue(c), pinned: c.pinned, open: c.open, hidden: c.hidden, attrs: {...c.attrs}}, index: cells.indexOf(c), nb: name,
+  const row = rowsOf().find((r) => r.includes(c)), d = {spec: {id: c.fid, type: c.type, value: fullValue(c), pinned: c.pinned, open: c.open, hidden: c.hidden, attrs: {...c.attrs}}, index: cells.indexOf(c), nb: name,
     row: row.length > 1 ? row.filter((x) => x !== c).map((x) => [x, x.attrs.width]) : null};   // the others in its row and their widths, to put the row back on Undo
   deleted.push(d); if (deleted.length > 50) deleted.shift();
-  showToast(`Cell ${d.index + 1} deleted`, true);
+  showToast(`Cell ${d.spec.id} deleted`, true);
   // also kept on the server (notebooks/.trash), so the cell can be restored from "Deleted cells" later, after a reload too
   d.saved = api(trashUrl(d.nb), {method: "POST", body: {cell: d.spec, index: d.index}}).then((r) => { d.id = r?.id; if (trashPanel.classList.contains("open")) showTrash(); }).catch(() => {});
 }
@@ -1817,7 +1836,7 @@ function restoreCell(spec, index, row) {
   else normalizeWidths();
   renumber(); paintAll(); save(); run(c);
   c.el.scrollIntoView({block: "center", behavior: "smooth"});
-  showToast(`Cell ${i + 1} restored`, false);
+  showToast(`Cell ${c.fid} restored`, false);
 }
 function undoDelete() { const d = deleted.pop(); if (!d) return; restoreCell(d.spec, d.index, d.row); forget(d); }
 
@@ -2118,6 +2137,7 @@ async function open(n) {
   if (nb.error) { status(nb.error); return; }
   $("#title").value = nb.title; document.title = nb.title;
   readonlyNb = "readonly" in (nb.nbAttrs ?? {}) || isInfo(n); document.documentElement.classList.toggle("readonly", readonlyNb); $("#title").readOnly = readonlyNb; $("#robadge").hidden = !readonlyNb;
+  lastFid = Math.max(0, +nb.nbAttrs?.["last-id"] || 0, ...nb.cells.map((s) => s.id || 0));
   nb.cells.forEach((s) => cells.push(makeCell({...s, open: s.pinned || !s.value.trim()}))); // code open if pinned (and for empty cells)
   renumber(); applySearch();
   paintAll(); runCells(cells); sstat("Saved");
@@ -2322,7 +2342,19 @@ $("#runmore").onclick = (e) => {
 document.addEventListener("click", () => $("#runmenu").classList.remove("open"));
 // Export: the notebook file itself, or the page that /api/export builds (the notebook's results and inputs only; "preview" opens it, the download embeds the data files), or that page on paper.
 // In VS Code there is no preview tab: the two files go through a save dialog of the extension, and printing opens the print page in the browser
-if (VS) $("#exportmenu a").remove();
+if (VS) document.querySelectorAll("#exportmenu a, #exportmenu [data-k=latex]").forEach((x) => x.remove());
+// LaTeX: made here, from what the page shows (latex.js), and downloaded as a .zip
+async function exportLatex() {
+  status("Making the LaTeX files…");
+  try {
+    const {buildLatex, zip} = await import("./latex.js");
+    refs.update();
+    const {files, problems} = await buildLatex({title: $("#title").value || "Untitled", cells: refCells(), info: refs.info, all: refs.all});
+    const a = Object.assign(el("a"), {href: URL.createObjectURL(zip(files)), download: name.split("/").pop().replace(/\.onb$/, "") + "-latex.zip"});
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    status(problems.length ? "LaTeX: " + problems.join(". ") : "LaTeX files downloaded");
+  } catch (e) { status("Export failed: " + e.message); }
+}
 // Print / Save as PDF: the preview prints the code of the cells whose code is open here, and lays the page out as wide as this notebook if asked
 const printState = () => ({code: cells.flatMap((c, i) => (c.open && c.type !== DT ? [i] : [])), w: Math.round(document.querySelector("main")?.clientWidth || 1000)});
 const vsExport = async (kind) => { const r = await call({type: "export", kind, ...printState()}); if (r?.error) status("Export failed: " + r.error); };   // the extension saves the notebook itself
@@ -2334,6 +2366,7 @@ $("#exportbtn").onclick = (e) => {   // the menu opens below the button
 document.addEventListener("click", () => { $("#exportmenu").classList.remove("open"); $("#exportbtn").setAttribute("aria-expanded", "false"); });
 $("#exportmenu").onclick = async (e) => {
   const kind = e.target.closest("[data-k]")?.dataset.k; if (!kind || !name) return;
+  if (kind === "latex") return exportLatex();
   if (VS) return vsExport(kind);
   let url = "/api/export/" + encodeURIComponent(name);
   if (kind === "print") { const p = printState(); url += `?print=1&code=${p.code.join(",")}&w=${p.w}`; }
@@ -2469,13 +2502,13 @@ function buildOutline() {
   cells.forEach((c, i) => {
     if (per[i].length) {
       for (const h of per[i]) {
-        const it = el("a", "it head l" + (h.level - base), `<span class="n">${i + 1}</span><span class="ht">${esc(h.text)}</span>`); it.style.setProperty("--l", h.level - base); it._h = h; it.title = h.text; it.onclick = go(h);
+        const it = el("a", "it head l" + (h.level - base), `<span class="n">${c.fid}</span><span class="ht">${esc(h.text)}</span>`); it.style.setProperty("--l", h.level - base); it._h = h; it.title = h.text; it.onclick = go(h);
         rows.push(it); depth = h.level - base + 1;
       }
       return;
     }
     const k = kindOf(c), text = previewOf(c), h = {c, text: null};
-    const it = el("a", "it cellrow", `<span class="n">${i + 1}</span><span class="kind k-${k}">${OUTLINE_KIND[k]}</span><span class="txt${text ? "" : " empty"}">${text ? esc(text) : "empty cell"}</span>`);
+    const it = el("a", "it cellrow", `<span class="n">${c.fid}</span><span class="kind k-${k}">${OUTLINE_KIND[k]}</span><span class="txt${text ? "" : " empty"}">${text ? esc(text) : "empty cell"}</span>`);
     it.style.setProperty("--l", depth); it._h = h; it.title = text || "empty cell"; it.onclick = go(h);
     rows.push(it);
   });

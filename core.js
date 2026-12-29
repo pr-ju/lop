@@ -8,7 +8,7 @@ import {promises as fs} from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import {transpile} from "@observablehq/notebook-kit";
-import {parse, serialize} from "./format.js";
+import {parse, serialize, lastId} from "./format.js";
 import {ojsToModern, ojsToExpression} from "./ojs.js";
 import {rewriteImports} from "./imports.js";
 import {buildExport} from "./export.js";
@@ -143,7 +143,7 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
   }));
   const plainCell = (x) => { // only what a cell is made of
     if (!x || typeof x.type !== "string" || typeof x.value !== "string") throw new Error("a cell needs a type and a value");
-    return {type: x.type, value: x.value, pinned: !!x.pinned, open: !!x.open, hidden: !!x.hidden, attrs: x.attrs && typeof x.attrs === "object" ? JSON.parse(JSON.stringify(x.attrs)) : {}};
+    return {...(Number.isInteger(x.id) ? {id: x.id} : {}), type: x.type, value: x.value, pinned: !!x.pinned, open: !!x.open, hidden: !!x.hidden, attrs: x.attrs && typeof x.attrs === "object" ? JSON.parse(JSON.stringify(x.attrs)) : {}};
   };
 
   // ---- "Add cell" menu: templates/ holds menu.json, cells/<id>.<ext>, datasets/<name>.js and icons/<id>.svg (kept apart from the notebooks)
@@ -324,7 +324,9 @@ export function createCore({dir, filesDir, tplDir, assetsDir, store, local, tras
   // The file text for what the page sends (title and cells): the notebook's own settings (theme, readonly, …) stay as they are in the file.
   async function notebookText(n, body) {
     const prev = await st.read(n).then(parse, () => null);
-    return serialize({...body, theme: body.theme ?? prev?.theme, nbAttrs: body.nbAttrs ?? prev?.nbAttrs});
+    const nbAttrs = {...(body.nbAttrs ?? prev?.nbAttrs)}, last = lastId(prev);   // ids of cells that were just deleted are not given again
+    if (last) nbAttrs["last-id"] = String(last);
+    return serialize({...body, theme: body.theme ?? prev?.theme, nbAttrs});
   }
 
   // ---- the project folder as a tree: folders, notebooks (.html) and other files; names that start with a dot and node_modules are left out
