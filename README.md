@@ -1301,6 +1301,16 @@ The notebook `notebooks/Python_in_LOP.onb.html` shows everything below with runn
 - **A Python JS Hybrid cell** (badge *HP*; Add cell → **Python JS Hybrid**) works exactly like the R JS Hybrid, with `# Python ----` instead of `# R ----`; `#js` and `#py` complete the section lines. In the file it is a `text/x-python` cell whose first line is `#JSHR> Python and JavaScript in one cell (LOP)` and whose JavaScript lines start with `#JS> `, so Python and the Notebook Kit see only comments.
 - **Python in a JavaScript cell** (Add cell → **Python in JavaScript**) uses a `Py` template literal. The editor colours the code as Python, and you can indent multi-line code to match the surrounding JavaScript, because LOP removes the common indentation before Python runs it.
 
+```js
+const cars = await Py`
+  import pandas as pd
+  pd.DataFrame({"x": range(1, 9), "y": [2, 3, 5, 4, 8, 9, 7, 12]})
+`.csv();
+const squares = await Py`[i * i for i in range(${n})]`.json();
+```
+
+A placeholder works as in R but produces Python: `null` becomes `None`, a date a `datetime`, and an array of objects a list of dicts.
+
 **Tables.** `Py.table("name")` shows a result as a real table, like `R.table` in R. In a Python JS Hybrid cell it goes into the JavaScript part:
 
 ```python
@@ -1313,16 +1323,6 @@ display(await Py.table("summary"));
 ```
 
 It takes DataFrames, Series, NumPy arrays, lists and dictionaries, fitted statsmodels models (coefficients and fit) and SciPy test results. statsmodels and SciPy are not part of `npm run setup:python`, so install them into `.venv-lop` if you need them.
-
-```js
-const cars = await Py`
-  import pandas as pd
-  pd.DataFrame({"x": range(1, 9), "y": [2, 3, 5, 4, 8, 9, 7, 12]})
-`.csv();
-const squares = await Py`[i * i for i in range(${n})]`.json();
-```
-
-A placeholder works as in R but produces Python: `null` becomes `None`, a date a `datetime`, and an array of objects a list of dicts.
 
 **Sending data into Python.** `Py.set("name", value)` creates the variable `name` from a JavaScript value, like `R.set` but with Python types: an array of objects becomes a **list of dicts**, an object a `dict`, an array a `list`, a `Date` a `datetime` (UTC), and `null` becomes `None`. If you want a pandas DataFrame instead of a list of dicts, add the option `{as: "dataframe"}`: `Py.set("df", rows, {as: "dataframe"})`.
 
