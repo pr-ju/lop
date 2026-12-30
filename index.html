@@ -142,6 +142,7 @@ html.tb-icons header .lbl,html.tb-icons #footrow .lbl{display:none}html.tb-icons
 #list .nbt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}   /* the title above, the file name small beneath; long ones are cut with … */
 #list .nbt>span,#list small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #list small{display:block;font-size:11px;color:var(--c-888888, #888)}
+#list div.cur{background:var(--c-f3f3f3, #f3f3f3);box-shadow:inset 3px 0 var(--blue);scroll-margin-top:48px}#list .cur .nbt>span{font-weight:600;color:var(--blue)}   /* the open notebook; the margin keeps it clear of the sticky head */
 #list .lsth{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;margin:0;padding:6px 8px 6px 12px;background:inherit;border-bottom:1px solid var(--c-eeeeee, #eee)}#list .lsth b{font-weight:600}#list .lsth .cnt{flex:1;font-size:12px;color:var(--c-888888, #888)}   /* the head of the list: title, number of notebooks, + for a new one */
 #list .lsth button{border:0;background:none;color:var(--c-666666, #666);border-radius:5px;padding:4px;line-height:0;cursor:pointer}#list .lsth button:hover{background:var(--c-f3f3f3, #f3f3f3);color:var(--blue)}
 #list .nbdel{border:0;background:none;color:var(--c-b5b5b5, #b5b5b5);font:12px var(--sans);padding:0 4px;border-radius:4px;visibility:hidden;cursor:pointer}
@@ -2172,7 +2173,7 @@ async function refreshList() {
   box.replaceChildren(head);
   for (const nb of list) {
     const row = el("div", "", `<span class="nbt"><span>${esc(nb.title)}</span>${nb.title === nb.name ? "" : `<small>${esc(nb.name)}</small>`}</span>`);
-    row.title = nb.name;
+    if (nb.name === name) { row.className = "cur"; row.setAttribute("aria-current", "true"); }   // the notebook that is open
     row.onclick = () => { box.classList.remove("open"); open(nb.name); };
     // delete: the first click arms the button, the second one deletes (the file is removed for good)
     const del = el("button", "nbdel", "✕"); let armTimer;
@@ -2320,7 +2321,7 @@ addEventListener("resize", closeCourse);
 loadCourses();
 $("#lecture").onclick = openLecture;
 $("#adddata").onclick = () => pickDataFile(() => { const i = cells.indexOf(activeCell); return i >= 0 ? i + 1 : cells.length; });
-$("#menu").onclick = () => { refreshList(); $("#list").classList.toggle("open"); };
+$("#menu").onclick = async () => { const box = $("#list"); box.classList.toggle("open"); await refreshList(); box.querySelector(".cur")?.scrollIntoView({block: "nearest"}); };
 $("#runall").onclick = () => runCells(cells);
 // Restart and run all: the R and Python sessions belong to the notebook, so restarting is a notebook action and sits next to Run all (the ▾ shows only when the notebook uses a language that is on)
 function usedLangs() { return Object.entries(LANGS).filter(([t, L]) => L.on && cells.some((c) => c.type === t || new RegExp("\\b" + L.obj + "(?:`|\\.(?:csv|tsv|json|get|table|text|image|images|show|set)\\b)").test(c.value ?? ""))).map(([, L]) => L); }
